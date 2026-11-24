@@ -18,7 +18,9 @@
         "height": 760,
         "minWidth": 900,
         "minHeight": 600,
-        "decorations": false
+        "decorations": false,
+        "transparent": true,
+        "shadow": false
       },
       {
         "label": "tray-menu",

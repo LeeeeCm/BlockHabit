@@ -1,14 +1,9 @@
-import { useId } from 'react'
-import type { AppSettings, PetModel } from '../../types'
-import { blueprintProgress } from '../../logic/blueprint'
-import { PET_MODELS, petBlueprintId, resolvePetModel } from '../../logic/petModels'
-import { useAppStore } from '../../store/appStore'
+import { Group } from './Group'
 import type { TranslationSchema } from '../../i18n'
+import type { AppSettings } from '../../types'
 import { triggerHaptic } from '../../platform'
 import { resetGuideTips } from '../../platform/guideTips'
-import { MINI_SIZE_ORDER } from '../../platform/miniWindow'
 import { DiagnosticsExportPanel } from '../ArchiveDataPanel'
-import { Group } from './Group'
 
 interface Props {
   settings: AppSettings
@@ -30,19 +25,10 @@ export function LabGroup({
   t,
   defaultOpen = false,
   onUpdateSettings,
-  onOpenPetBlueprints,
   onToast
 }: Props) {
   return (
     <Group title={t.settings.labTitle} collapsible defaultOpen={defaultOpen}>
-      {!isMobile && (
-        <PetModelPicker
-          choice={settings.petModel}
-          t={t}
-          onUpdateSettings={onUpdateSettings}
-          onOpenPetBlueprints={onOpenPetBlueprints}
-        />
-      )}
       {/* 时段感知昼夜光照 */}
       <div className="field" style={{ marginBottom: 12 }}>
         <label>{t.settings.ambientLightingLabel}</label>
@@ -193,7 +179,7 @@ export function LabGroup({
       </div>
 
       {/* 移动端专属陀螺仪开关 或 桌面端悬浮摆件开关 */}
-      {isMobile ? (
+      {isMobile && (
         <div className="field" style={{ marginBottom: 0 }}>
           <label>{t.settings.gyroscopeLabel}</label>
           <div className="seg">
@@ -222,97 +208,6 @@ export function LabGroup({
             {t.settings.gyroscopeHint}
           </div>
         </div>
-      ) : (
-        <>
-          <div className="field" style={{ marginBottom: 0 }}>
-            <label>{t.settings.miniWidgetLabel}</label>
-            <div className="seg">
-              <button
-                type="button"
-                className={Boolean(settings.enableMiniWidget) ? 'active' : ''}
-                onClick={() => {
-                  triggerHaptic('selection')
-                  onUpdateSettings({ enableMiniWidget: true })
-                }}
-              >
-                {t.settings.miniWidgetOn}
-              </button>
-              <button
-                type="button"
-                className={!settings.enableMiniWidget ? 'active' : ''}
-                onClick={() => {
-                  triggerHaptic('selection')
-                  onUpdateSettings({ enableMiniWidget: false })
-                }}
-              >
-                {t.settings.miniWidgetOff}
-              </button>
-            </div>
-            <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)', marginTop: 3 }}>
-              {t.settings.miniWidgetHint}
-            </div>
-          </div>
-
-          {/* D-20261110-059：三档尺寸 + 置顶 */}
-          <div className="field" style={{ marginTop: 12, marginBottom: 0 }}>
-            <label>{t.settings.miniSizeLabel}</label>
-            <div className="seg">
-              {MINI_SIZE_ORDER.map((size) => {
-                const label =
-                  size === 'pocket'
-                    ? t.settings.miniSizePocket
-                    : size === 'display'
-                      ? t.settings.miniSizeDisplay
-                      : t.settings.miniSizeStandard
-                return (
-                  <button
-                    key={size}
-                    type="button"
-                    className={(settings.miniWidgetSize ?? 'standard') === size ? 'active' : ''}
-                    onClick={() => {
-                      triggerHaptic('selection')
-                      onUpdateSettings({ miniWidgetSize: size })
-                    }}
-                  >
-                    {label}
-                  </button>
-                )
-              })}
-            </div>
-            <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)', marginTop: 3 }}>
-              {t.settings.miniSizeHint}
-            </div>
-          </div>
-
-          <div className="field" style={{ marginTop: 12, marginBottom: 0 }}>
-            <label>{t.settings.miniAlwaysOnTopLabel}</label>
-            <div className="seg">
-              <button
-                type="button"
-                className={settings.miniWidgetAlwaysOnTop === true ? 'active' : ''}
-                onClick={() => {
-                  triggerHaptic('selection')
-                  onUpdateSettings({ miniWidgetAlwaysOnTop: true })
-                }}
-              >
-                {t.settings.miniAlwaysOnTopOn}
-              </button>
-              <button
-                type="button"
-                className={settings.miniWidgetAlwaysOnTop !== true ? 'active' : ''}
-                onClick={() => {
-                  triggerHaptic('selection')
-                  onUpdateSettings({ miniWidgetAlwaysOnTop: false })
-                }}
-              >
-                {t.settings.miniAlwaysOnTopOff}
-              </button>
-            </div>
-            <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)', marginTop: 3 }}>
-              {t.settings.miniAlwaysOnTopHint}
-            </div>
-          </div>
-        </>
       )}
 
       <DiagnosticsExportPanel onToast={onToast} />
@@ -338,75 +233,3 @@ export function LabGroup({
   )
 }
 
-interface PetModelPickerProps extends Pick<
-  Props,
-  't' | 'onUpdateSettings' | 'onOpenPetBlueprints'
-> {
-  choice: PetModel | undefined
-}
-
-function PetModelPicker({ choice, t, onUpdateSettings, onOpenPetBlueprints }: PetModelPickerProps) {
-  const titleId = useId()
-  const builds = useAppStore((s) => s.builds)
-  const equipped = resolvePetModel(choice, builds)
-
-  function equip(model: PetModel): void {
-    // 读最新投影，以免选择按钮和同步/撤销恰在同一拍执行。
-    if (resolvePetModel(model, useAppStore.getState().builds) !== model) return
-    triggerHaptic('selection')
-    onUpdateSettings({ petModel: model })
-  }
-
-  return (
-    <section className="field" aria-labelledby={titleId}>
-      <h4 id={titleId} style={{ margin: 0, fontSize: 'var(--fs-subhead)' }}>
-        {t.pet.modelsTitle}
-      </h4>
-      {PET_MODELS.map((model) => {
-        const id = petBlueprintId(model)
-        const progress = id ? blueprintProgress(builds, id) : null
-        const isLocked = progress !== null && !progress.complete
-        const isEquipped = model === equipped
-        const statusId = titleId + '-' + model
-        const name = t.pet.modelNames[model]
-        const count = progress ? t.build.blocksCount(progress.placed, progress.total) : ''
-        const source = progress
-          ? t.pet.blueprints + ' · ' + (isLocked ? t.pet.locked(count) : count)
-          : ''
-        const status = [isEquipped ? t.pet.equipped : '', source].filter(Boolean).join(' · ')
-        return (
-          <div
-            key={model}
-            style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}
-          >
-            <button
-              className={`btn ${isEquipped ? 'primary' : 'ghost'}`}
-              type="button"
-              aria-pressed={isEquipped}
-              aria-describedby={status ? statusId : undefined}
-              disabled={isLocked}
-              onClick={() => equip(model)}
-            >
-              {name}
-            </button>
-            {status && (
-              <span id={statusId} style={{ color: 'var(--ink-2)', fontSize: 'var(--fs-caption)' }}>
-                {status}
-              </span>
-            )}
-            {isLocked && onOpenPetBlueprints && (
-              <button
-                className="btn ghost"
-                type="button"
-                aria-label={`${t.pet.viewBlueprints} · ${name}`}
-                onClick={onOpenPetBlueprints}
-              >
-                {t.pet.viewBlueprints}
-              </button>
-            )}
-          </div>
-        )
-      })}
-    </section>
-  )
-}

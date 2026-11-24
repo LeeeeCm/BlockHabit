@@ -441,6 +441,7 @@ export interface TranslationSchema {
     updateCopyFailed: string
     /** D4：实验性开关组（默认折叠） */
     labTitle: string
+    petTitle: string
     /** D4：声音分组（音效开关 + 音量） */
     soundGroupTitle: string
     /** F9 本地诊断包 */

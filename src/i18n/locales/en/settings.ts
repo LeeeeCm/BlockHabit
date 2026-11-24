@@ -86,6 +86,7 @@ export const settings: TranslationSchema['settings'] = {
   updateCopied: 'Copied',
   updateCopyFailed: 'Copy failed — select the text manually',
   labTitle: 'Lab',
+  petTitle: 'Desktop pet',
   soundGroupTitle: 'Sound',
   diagnosticsLabel: 'Diagnostics',
   diagnosticsHint:
@@ -121,10 +122,11 @@ export const settings: TranslationSchema['settings'] = {
   gyroscopeOn: 'Parallax',
   gyroscopeOff: 'Static',
   gyroscopeHint: 'Subtle tilt depth effect honoring accessibility reduce-motion standards',
-  miniWidgetLabel: 'Floating Desk Toy / StandBy Mode',
+  miniWidgetLabel: 'Floating desktop pet',
   miniWidgetOn: 'Enabled',
   miniWidgetOff: 'Disabled',
-  miniWidgetHint: 'Launch straight into the floating desk toy; exiting it disables auto-enter',
+  miniWidgetHint:
+    'Opens as a transparent pet you can drag anywhere; exiting it disables auto-enter',
   miniSizeLabel: 'Widget size',
   miniSizePocket: 'Pocket',
   miniSizeStandard: 'Standard',

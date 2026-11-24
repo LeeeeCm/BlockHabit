@@ -18,6 +18,7 @@ import { Group } from './settings/Group'
 import { PreferencesGroup } from './settings/PreferencesGroup'
 import { SoundGroup } from './settings/SoundGroup'
 import { LabGroup } from './settings/LabGroup'
+import { PetGroup } from './settings/PetGroup'
 import { SystemGroup } from './settings/SystemGroup'
 import { SettingsFooter } from './settings/SettingsFooter'
 const inTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
@@ -115,16 +116,25 @@ export function SettingsDialog({ onClose, openPetModels = false, onOpenPetBluepr
       settings={settings}
       isMobile={isMobile}
       t={t}
-      defaultOpen={openPetModels}
+      defaultOpen={false}
       onUpdateSettings={updateSettings}
       onOpenPetBlueprints={onOpenPetBlueprints}
       onToast={showMsg}
     />
   )
 
+  const petGroup = (
+    <PetGroup
+      settings={settings}
+      t={t}
+      onUpdateSettings={updateSettings}
+      onOpenPetBlueprints={onOpenPetBlueprints}
+    />
+  )
+
   const bodyContent = (
     <>
-      {openPetModels && labGroup}
+      {openPetModels && petGroup}
       {/* 1. 界面与感官偏好 */}
       <PreferencesGroup
         settings={settings}
@@ -138,7 +148,8 @@ export function SettingsDialog({ onClose, openPetModels = false, onOpenPetBluepr
 
       <SoundGroup muted={muted} volume={volume} t={t} onUpdateSettings={updateSettings} />
 
-      {!openPetModels && labGroup}
+      {!openPetModels && petGroup}
+      {labGroup}
 
       {/* 2. 系统与常驻 */}
       {inTauri && (

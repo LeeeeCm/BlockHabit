@@ -22,6 +22,59 @@
   flex-direction: column;
 }
 
+/* 透明悬浮桌宠：没有卡片描边/底板，只保留宠物与气泡 */
+.pet-window[data-floating] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+.pet-window[data-floating] .pet-column,
+.pet-window[data-floating] .pet-stage {
+  background: transparent;
+}
+
+.pet-window[data-floating] .pet-stage-hint {
+  display: none;
+}
+
+.pet-floating-layer {
+  position: absolute;
+  inset: 4px 4px auto;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.pet-floating-bubble {
+  pointer-events: auto;
+  max-height: 150px;
+  overflow: auto;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  font-size: var(--fs-small);
+}
+
+.pet-floating-bubble .pet-bubble,
+.pet-floating-bubble .pet-focus-bubble {
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.pet-floating-bubble .pet-bubble::before {
+  display: none;
+}
+
+html[data-win='pet'],
+html[data-win='pet'] body,
+html[data-win='pet'] #root {
+  background: transparent !important;
+}
+
 .pet-column,
 .pet-stage {
   flex: 1 1 0;

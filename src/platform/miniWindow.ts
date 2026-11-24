@@ -22,6 +22,18 @@ export interface MiniPreset {
 
 export const MINI_SIZE_ORDER: MiniSize[] = ['pocket', 'standard', 'display']
 
+/** 透明悬浮桌宠的收敛尺寸：只容纳宠物与上方气泡，不再保留卡片信息区 */
+export const PET_FLOAT_PRESET: MiniPreset = {
+  w: 260,
+  h: 260,
+  headerH: 0,
+  footerH: 0,
+  stageMinH: 120,
+  maxPills: 0,
+  showProgressText: false,
+  showTodayList: false
+}
+
 export const MINI_PRESETS: Record<MiniSize, MiniPreset> = {
   // footer 含 32px 命中区（D-059 验收：胶囊/清单行 ≥32px），预算按真实内容高度修正
   pocket: {

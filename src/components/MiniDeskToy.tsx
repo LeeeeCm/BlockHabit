@@ -1,4 +1,7 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import { inTauri } from '../app/inTauri'
+import { usePetRoamWindow } from '../app/usePetRoamWindow'
 import { useTransient } from '../platform/useTransient'
 import { useAppStore } from '../store/appStore'
 import { useTimerStore } from '../store/timerStore'
@@ -45,6 +48,8 @@ interface Props {
   onSettings?: () => void
   onPanelChange?: (open: boolean) => void
   panelArrangement?: PetPanelLayout['arrangement']
+  /** 透明悬浮桌宠：隐藏卡片头尾，只保留宠物、气泡与右键面板 */
+  floating?: boolean
 }
 
 function currentReminder(item: PendingReminder, now = new Date()): boolean {
@@ -73,7 +78,8 @@ export function MiniDeskToy({
   onToday,
   onSettings,
   onPanelChange,
-  panelArrangement
+  panelArrangement,
+  floating = false
 }: Props) {
   const { lang, t } = useI18n()
   const preset = MINI_PRESETS[size]
@@ -92,6 +98,7 @@ export function MiniDeskToy({
   const [abandonKey, setAbandonKey] = useState<string | null>(null)
   const [dismissedFocusKeys, setDismissedFocusKeys] = useState<Record<string, string>>({})
   const [menuOpen, setMenuOpen] = useState(false)
+  const [hovered, setHovered] = useState(false)
   const avatarRef = useRef<HTMLButtonElement>(null)
 
   const day = useTodayKey()
@@ -235,7 +242,7 @@ export function MiniDeskToy({
       <FocusPanel
         focusView={focusView}
         focusHabit={focusHabit}
-        size={menuOpen ? 'pocket' : size}
+        size={floating ? 'pocket' : menuOpen ? 'pocket' : size}
         otherFocusCount={focus.otherCount}
         canConfirm={rows.some(({ habit, canRecord }) => habit.id === focusHabit.id && canRecord)}
         canExtend={Boolean(focusSession && normalizeExtensions(focusSession) < MAX_EXTENSIONS)}
@@ -253,6 +260,10 @@ export function MiniDeskToy({
   const showReminderBubble =
     !menuOpen && !suppressed && visibleReminders.length > 0 && !showFocusBubble
   const activeFocusIds = new Set(focus.ordered.map(({ id }) => id))
+  usePetRoamWindow(
+    floating,
+    menuOpen || hovered || Boolean(focusCard) || showFocusBubble || showReminderBubble || Boolean(toast)
+  )
   const reminderContent = (dismissible: boolean) => (
     <PetReminders
       reminders={visibleReminders}
@@ -270,6 +281,7 @@ export function MiniDeskToy({
       data-testid="mini-desk-toy"
       data-size={size}
       data-focus={focusCard ? 'active' : 'idle'}
+      data-floating={floating || undefined}
       data-arrangement={menuOpen ? (panelArrangement ?? 'side') : undefined}
       style={{ '--pet-panel-width': `${PET_SIDE_WIDTH}px` } as CSSProperties}
       onKeyDown={(event) => {
@@ -278,16 +290,20 @@ export function MiniDeskToy({
           toggleMenu(false)
         }
       }}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
     >
       <div className="pet-column">
-        <MiniHeader
-          size={size}
-          pinned={pinned}
-          onTogglePin={onTogglePin}
-          onExpand={onExpand}
-          onClose={onClose}
-          dragDisabled={menuOpen}
-        />
+        {!floating && (
+          <MiniHeader
+            size={size}
+            pinned={pinned}
+            onTogglePin={onTogglePin}
+            onExpand={onExpand}
+            onClose={onClose}
+            dragDisabled={menuOpen}
+          />
+        )}
         <div className="pet-stage">
           <PetAvatar
             model={model}
@@ -304,13 +320,21 @@ export function MiniDeskToy({
             menuOpen={menuOpen}
             onToggleMenu={() => toggleMenu(!menuOpen)}
             buttonRef={avatarRef}
+            onBeginDrag={
+              floating
+                ? () => {
+                    if (inTauri) void getCurrentWindow().startDragging().catch(() => {})
+                  }
+                : undefined
+            }
           />
           <span className="pet-stage-hint" aria-hidden="true">
             {t.pet.menuHint}
           </span>
         </div>
 
-        {!menuOpen && showFocusBubble ? (
+        {!floating &&
+          (!menuOpen && showFocusBubble ? (
           <section
             className="pet-bubble pet-focus-bubble"
             data-testid="pet-focus-bubble"
@@ -364,6 +388,19 @@ export function MiniDeskToy({
             pendingHabits={rows.slice(0, preset.maxPills)}
             onQuickCheckIn={(id) => applyPetAction(id)}
           />
+        ))}
+        {floating && (
+          <div className="pet-floating-layer">
+            {!menuOpen && showFocusBubble && (
+              <div className="pet-floating-bubble">{focusCard}</div>
+            )}
+            {!menuOpen && showReminderBubble && (
+              <div className="pet-floating-bubble">{reminderContent(true)}</div>
+            )}
+            {!menuOpen && !showFocusBubble && !showReminderBubble && focusCard && !ready && (
+              <div className="pet-floating-bubble">{focusCard}</div>
+            )}
+          </div>
         )}
       </div>
       {menuOpen && (

@@ -47,7 +47,7 @@ import { BottomTabBar, type MobileTab } from './components/BottomTabBar'
 import { habitMetOnDay } from './logic/checkin'
 import { useTodayKey } from './logic/useTodayKey'
 import {
-  MINI_PRESETS,
+  PET_FLOAT_PRESET,
   clampMiniPosition,
   defaultMiniPosition,
   loadWindowLayout,
@@ -96,7 +96,7 @@ export default function App() {
     layout: petPanel,
     setOpen: setPetPanelOpen,
     isTemporary: isPetPanelTemporary
-  } = usePetPanelWindow(miniWidgetSize)
+  } = usePetPanelWindow(PET_FLOAT_PRESET)
   const miniModeRef = useRef(false)
   const miniWindowQueue = useRef<Promise<void>>(Promise.resolve())
   const pendingMiniModes = useRef(0)
@@ -123,7 +123,7 @@ export default function App() {
   /** 三档 preset + 显式最小尺寸 + 位置钳制（D-20261110-059）。 */
   async function applyMiniWindow(enable: boolean, sizeOverride?: MiniSize): Promise<void> {
     const size = sizeOverride ?? useAppStore.getState().settings.miniWidgetSize ?? 'standard'
-    const preset = MINI_PRESETS[size]
+    const preset = PET_FLOAT_PRESET
     const wasMini = miniModeRef.current
     if (!inTauri) {
       updateSettings(
@@ -171,6 +171,8 @@ export default function App() {
         .setAlwaysOnTop(useAppStore.getState().settings.miniWidgetAlwaysOnTop === true)
         .catch(() => {})
       await win.setResizable(false)
+      await win.setSkipTaskbar(true).catch(() => {})
+      await win.setAlwaysOnTop(true).catch(() => {})
       saveWindowLayout({ ...loadWindowLayout(), mini: point ?? undefined })
       updateSettings({ enableMiniWidget: true, miniWidgetSize: size })
     } else {
@@ -179,6 +181,7 @@ export default function App() {
       await win.setMinSize(new LogicalSize(900, 600)).catch(() => {})
       await win.setSize(new LogicalSize(main.w, main.h))
       await win.setAlwaysOnTop(false)
+      await win.setSkipTaskbar(false).catch(() => {})
       if (main.x !== undefined && main.y !== undefined) {
         await win.setPosition(new LogicalPosition(main.x, main.y)).catch(() => {})
       } else {
@@ -203,7 +206,7 @@ export default function App() {
     if (!inTauri || !miniModeRef.current) return
     if (isPetPanelTemporary() || pendingMiniModes.current > 0) return
     const win = getCurrentWindow()
-    const preset = MINI_PRESETS[miniWidgetSize]
+    const preset = PET_FLOAT_PRESET
     void (async () => {
       await win.setMinSize(new LogicalSize(preset.w, preset.h)).catch(() => {})
       await win.setSize(new LogicalSize(preset.w, preset.h))
@@ -293,6 +296,9 @@ export default function App() {
     document.documentElement.dataset.theme = themeSetting
     clearCubeSpriteCache()
   }, [themeSetting])
+  useEffect(() => {
+    document.documentElement.dataset.win = miniMode ? 'pet' : ''
+  }, [miniMode])
   useEffect(() => {
     document.documentElement.lang = langSetting
   }, [langSetting])
@@ -393,14 +399,15 @@ export default function App() {
     return <div className="app" aria-busy="true" />
   }
 
-  const preview = MINI_PRESETS[miniWidgetSize]
+  const preview = PET_FLOAT_PRESET
   const desktopPet = miniMode ? (
     <div
       className="app"
+      data-win="pet"
       style={{
         height: '100vh',
         padding: 0,
-        background: 'var(--bg)',
+        background: 'transparent',
         display: inTauri ? 'block' : 'flex',
         alignItems: 'center',
         justifyContent: 'center'
@@ -435,6 +442,7 @@ export default function App() {
               if (!open || pendingMiniModes.current === 0) void setPetPanelOpen(open)
             }}
             panelArrangement={petPanel?.arrangement}
+            floating
             onClose={handleWindowCloseRequest}
           />
         </Suspense>
