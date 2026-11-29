@@ -1288,6 +1288,33 @@
       "owner": "Claude Code",
       "reviewer": "pending",
       "file": "design/records/D-20261130-143-runtime-download-touch-echo.md"
+    },
+    {
+      "id": "D-20261130-144",
+      "date": "2026-11-30",
+      "title": "落成结算去重：checkIn 与 checkInDay 共用 applyCompletionBlock",
+      "status": "proposed",
+      "owner": "Claude Code",
+      "reviewer": "pending",
+      "file": "design/records/D-20261130-144-completion-helper.md"
+    },
+    {
+      "id": "D-20261130-145",
+      "date": "2026-11-30",
+      "title": "Keyring 探测失败时在设置会话内有限重试，避免整会话退回明文",
+      "status": "proposed",
+      "owner": "Claude Code",
+      "reviewer": "pending",
+      "file": "design/records/D-20261130-145-keyring-retry.md"
+    },
+    {
+      "id": "D-20261130-146",
+      "date": "2026-11-30",
+      "title": "发布自检增加 minisign 公钥验签（--download）",
+      "status": "proposed",
+      "owner": "Claude Code",
+      "reviewer": "pending",
+      "file": "design/records/D-20261130-146-release-signature-verify.md"
     }
   ]
 }

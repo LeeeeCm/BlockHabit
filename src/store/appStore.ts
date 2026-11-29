@@ -8,13 +8,12 @@ import type {
   ShowcasePlacement
 } from '../types'
 import { canCheckIn, canClaimDay, habitMetOnDay } from '../logic/checkin'
-import { REPAIR_MAX, refreshMonthlyAllowance, repairBricksForStreak } from '../logic/repairBricks'
+import { refreshMonthlyAllowance, repairBricksForStreak } from '../logic/repairBricks'
 import { currentStreak, dayClaimStreak } from '../logic/streak'
 import {
   awardBlock,
   canSelectBlueprint,
   currentBuildBlueprintId,
-  isComplete,
   nextSlot
 } from '../logic/blueprint'
 import {
@@ -41,7 +40,7 @@ import { prepareImport } from '../storage/adapter'
 import { clearHabitSliceCache } from './habitSelectors'
 import { serializeState } from './serializeState'
 import type { AppStore } from './appStoreTypes'
-import { defaultState, reconcileCompletion, uid } from './appStoreHelpers'
+import { defaultState, applyCompletionBlock, reconcileCompletion, uid } from './appStoreHelpers'
 import {
   removePlacementsEverywhere,
   resolveShowcaseState,
@@ -226,7 +225,6 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const placedCount = builds.filter((b) => b.blueprintId === buildTargetId).length
     const slot = shouldAwardBlock ? nextSlot(blueprint.blocks, placedCount) : null
 
-    const wasComplete = completedBlueprintIds.includes(buildTargetId)
     let nextBuilds = builds
     let complete = false
     let nextCompleted = completedBlueprintIds
@@ -248,9 +246,13 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     nextRepair = repairBricksForStreak(nextRepair, prevStreak, streakAfter)
 
     if (slot) {
-      nextBuilds = [
-        ...builds,
-        {
+      const applied = applyCompletionBlock({
+        builds,
+        completedBlueprintIds,
+        repairBricks: nextRepair,
+        blueprintId: buildTargetId,
+        totalBlocks: blueprint.blocks.length,
+        block: {
           id: blockId,
           blueprintId: buildTargetId,
           index: placedCount,
@@ -258,19 +260,17 @@ export const useAppStore = create<AppStore>()((set, get) => ({
           fromHabitId: habitId,
           bonus: isBonus
         }
-      ]
-      const nowComplete = isComplete(blueprint.blocks, placedCount + 1)
-      complete = !wasComplete && nowComplete
-      if (nowComplete && !completedBlueprintIds.includes(buildTargetId)) {
-        nextCompleted = [...completedBlueprintIds, buildTargetId]
-        nextRepair = Math.min(REPAIR_MAX, nextRepair + 1) // 落成奖励 1 块修复积木（F8 上限放宽到 4 块）
-        if (!nextPlacements.some((p) => p.blueprintId === buildTargetId)) {
-          const placement = findNextAvailablePlacement(buildTargetId, nextPlacements, blueprints)
-          // 展台已满：跳过自动上展台（不阻塞落成）
-          if (placement) {
-            nextPlacements = [...nextPlacements, placement]
-            nextSandboxes = setSandboxPlacements(nextSandboxes, showcase.activeId, nextPlacements)
-          }
+      })
+      nextBuilds = applied.builds
+      nextCompleted = applied.completedBlueprintIds
+      nextRepair = applied.repairBricks
+      complete = applied.complete
+      if (applied.complete && !nextPlacements.some((p) => p.blueprintId === buildTargetId)) {
+        const placement = findNextAvailablePlacement(buildTargetId, nextPlacements, blueprints)
+        // 展台已满：跳过自动上展台（不阻塞落成）
+        if (placement) {
+          nextPlacements = [...nextPlacements, placement]
+          nextSandboxes = setSandboxPlacements(nextSandboxes, showcase.activeId, nextPlacements)
         }
       }
     } else {
@@ -591,7 +591,6 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const placedCount = builds.filter((b) => b.blueprintId === buildTargetId).length
     const slot = nextSlot(blueprint.blocks, placedCount)
 
-    const wasComplete = completedBlueprintIds.includes(buildTargetId)
     let nextBuilds = builds
     let complete = false
     let nextCompleted = completedBlueprintIds
@@ -600,9 +599,13 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const blockId = slot ? uid() : ''
 
     if (slot) {
-      nextBuilds = [
-        ...builds,
-        {
+      const applied = applyCompletionBlock({
+        builds,
+        completedBlueprintIds,
+        repairBricks: nextRepair,
+        blueprintId: buildTargetId,
+        totalBlocks: blueprint.blocks.length,
+        block: {
           id: blockId,
           blueprintId: buildTargetId,
           index: placedCount,
@@ -610,19 +613,17 @@ export const useAppStore = create<AppStore>()((set, get) => ({
           fromHabitId: '__day__',
           bonus: true // 全勤专属奖励块自带高亮/点缀
         }
-      ]
-      const nowComplete = isComplete(blueprint.blocks, placedCount + 1)
-      complete = !wasComplete && nowComplete
-      if (nowComplete && !completedBlueprintIds.includes(buildTargetId)) {
-        nextCompleted = [...completedBlueprintIds, buildTargetId]
-        nextRepair = Math.min(REPAIR_MAX, nextRepair + 1)
-        if (!nextPlacements.some((p) => p.blueprintId === buildTargetId)) {
-          const placement = findNextAvailablePlacement(buildTargetId, nextPlacements, blueprints)
-          // 展台已满：跳过自动上展台（不阻塞落成）
-          if (placement) {
-            nextPlacements = [...nextPlacements, placement]
-            nextSandboxes = setSandboxPlacements(nextSandboxes, showcase.activeId, nextPlacements)
-          }
+      })
+      nextBuilds = applied.builds
+      nextCompleted = applied.completedBlueprintIds
+      nextRepair = applied.repairBricks
+      complete = applied.complete
+      if (applied.complete && !nextPlacements.some((p) => p.blueprintId === buildTargetId)) {
+        const placement = findNextAvailablePlacement(buildTargetId, nextPlacements, blueprints)
+        // 展台已满：跳过自动上展台（不阻塞落成）
+        if (placement) {
+          nextPlacements = [...nextPlacements, placement]
+          nextSandboxes = setSandboxPlacements(nextSandboxes, showcase.activeId, nextPlacements)
         }
       }
     }

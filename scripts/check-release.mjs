@@ -19,6 +19,7 @@
  */
 import crypto from 'node:crypto'
 import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
 
 export const DEFAULT_REPO = 'LeeeeCm/BlockHabit'
 export const REQUIRED_ASSETS = [
@@ -40,6 +41,52 @@ export function requiredAssetSuffixes() {
 }
 
 /**
+ * Minisign 验签（D-20261130-146）。
+ * Tauri updater 的 `.sig` 资产是 minisign 文本的 base64；公钥配置也是 public key 文本的 base64。
+ * `Ed` = Ed25519 over raw bytes，`ED` = Ed25519 over BLAKE2b-512 prehash（Tauri 当前使用 ED）。
+ * 返回 false 表示格式/公钥/签名任一不匹配，不抛异常。
+ */
+export function verifyMinisignSignature({ publicKeyBase64, signatureText, data }) {
+  try {
+    if (!publicKeyBase64 || !signatureText || !data) return false
+    const pubText = String(publicKeyBase64).includes('untrusted comment:')
+      ? String(publicKeyBase64)
+      : Buffer.from(String(publicKeyBase64), 'base64').toString('utf8')
+    const sigText = String(signatureText).trim().startsWith('untrusted comment:')
+      ? String(signatureText)
+      : Buffer.from(String(signatureText), 'base64').toString('utf8')
+
+    const pubLines = pubText.split(/\r?\n/).filter((line) => line.trim())
+    const pubRaw = Buffer.from(pubLines[pubLines.length - 1] ?? '', 'base64')
+    if (pubRaw.length !== 42 || pubRaw.subarray(0, 2).toString() !== 'Ed') return false
+    const keyId = pubRaw.subarray(2, 10)
+
+    const sigLine = sigText
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find(
+        (line) =>
+          line && !line.startsWith('untrusted comment:') && !line.startsWith('trusted comment:')
+      )
+    const sigRaw = Buffer.from(sigLine ?? '', 'base64')
+    if (sigRaw.length !== 74) return false
+    const algorithm = sigRaw.subarray(0, 2).toString()
+    if (algorithm !== 'Ed' && algorithm !== 'ED') return false
+    if (!keyId.equals(sigRaw.subarray(2, 10))) return false
+
+    const payload =
+      algorithm === 'ED' ? crypto.createHash('blake2b512').update(data).digest() : Buffer.from(data)
+    const key = crypto.createPublicKey({
+      key: { kty: 'OKP', crv: 'Ed25519', x: pubRaw.subarray(10).toString('base64url') },
+      format: 'jwk'
+    })
+    return crypto.verify(null, payload, key, sigRaw.subarray(10))
+  } catch {
+    return false
+  }
+}
+
+/**
  * 纯逻辑：把「抓到的事实」变成一组可读的检查项。
  * 失败项不抛异常，全部收集后由 CLI 汇总，保证一次跑完能看到所有问题。
  */
@@ -53,7 +100,8 @@ export function buildChecks({
   sha256Text,
   exeHeadStatus,
   exeSha256,
-  expectedSha256
+  expectedSha256,
+  signatureVerified
 }) {
   const checks = []
   const push = (name, ok, detail) => checks.push({ name, ok: Boolean(ok), detail: detail ?? '' })
@@ -125,6 +173,14 @@ export function buildChecks({
     )
   }
 
+  if (typeof signatureVerified === 'boolean') {
+    push(
+      '安装包 minisign 签名验证通过',
+      signatureVerified,
+      signatureVerified ? '' : '公钥/签名/文件不匹配'
+    )
+  }
+
   return checks
 }
 
@@ -158,6 +214,17 @@ function parseArgs(argv) {
   }
   if (!out.version) throw new Error('缺少 --version（例如 --version 0.2.1）')
   return out
+}
+
+function readUpdaterPubkey() {
+  try {
+    const conf = JSON.parse(
+      fs.readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8')
+    )
+    return conf?.plugins?.updater?.pubkey ?? ''
+  } catch {
+    return ''
+  }
 }
 
 function ghRelease(repo, version) {
@@ -222,11 +289,19 @@ async function runCli(argv) {
     .toLowerCase()
 
   let exeSha256 = ''
+  let exeBytes = null
   if (args.download && exeUrl) {
     const res = await fetch(exeUrl, { redirect: 'follow' })
-    const buf = Buffer.from(await res.arrayBuffer())
-    exeSha256 = crypto.createHash('sha256').update(buf).digest('hex')
+    exeBytes = Buffer.from(await res.arrayBuffer())
+    exeSha256 = crypto.createHash('sha256').update(exeBytes).digest('hex')
   }
+  const signatureVerified = exeBytes
+    ? verifyMinisignSignature({
+        publicKeyBase64: readUpdaterPubkey(),
+        signatureText: sigText,
+        data: exeBytes
+      })
+    : undefined
 
   const checks = buildChecks({
     version: args.version,
@@ -238,7 +313,8 @@ async function runCli(argv) {
     sha256Text,
     exeHeadStatus,
     exeSha256,
-    expectedSha256
+    expectedSha256,
+    signatureVerified
   })
   const result = summarize(checks)
 

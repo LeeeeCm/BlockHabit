@@ -219,7 +219,7 @@ export default function Stats() {
           </button>
         </div>
 
-        <StatsEchoCapsule t={t} echoEntry={echoEntry} echoDaysAgo={echoDaysAgo} habits={habits} />
+        <StatsEchoCapsule echoEntry={echoEntry} echoDaysAgo={echoDaysAgo} habits={habits} />
 
         {/* D-20261110-054：首次进入说明热图灰阶与点击行为 */}
         {guideTipVisible && (

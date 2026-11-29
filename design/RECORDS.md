@@ -161,5 +161,8 @@
 | D-20261130-141 | 2026-11-30 | 低优先级清理：死代码、死 CSS、死 i18n 与测试盲区 | proposed | global | pending |
 | D-20261130-142 | 2026-11-30 | 读档失败/需升级挂起后，导入备份必须恢复持久化并立即落盘 | proposed | settings | pending |
 | D-20261130-143 | 2026-11-30 | 低优先级架构清理：Tauri 判定、下载、触摸手势与回声去重 | proposed | global | pending |
+| D-20261130-144 | 2026-11-30 | 落成结算去重：checkIn 与 checkInDay 共用 applyCompletionBlock | proposed | global | pending |
+| D-20261130-145 | 2026-11-30 | Keyring 探测失败时在设置会话内有限重试，避免整会话退回明文 | proposed | settings | pending |
+| D-20261130-146 | 2026-11-30 | 发布自检增加 minisign 公钥验签（--download） | proposed | — | pending |
 
 > 后续设计请按 `README.md` §3 模板新增记录，并在此表追加一行。

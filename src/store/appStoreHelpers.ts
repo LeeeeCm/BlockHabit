@@ -1,6 +1,7 @@
 import type { AppState, Language, PlacedBlock } from '../types'
 import { getBlueprint } from '../logic/blueprints'
 import { CONTENT_VERSION } from '../logic/blueprints/manifest'
+import { REPAIR_MAX } from '../logic/repairBricks'
 import { DEFAULT_SANDBOX_ID, createShowcaseSandbox } from '../logic/showcase'
 
 /**
@@ -32,6 +33,37 @@ export function reconcileCompletion(
     }
   }
   return { completed, removed }
+}
+
+/**
+ * 追加一块积木并结算落成奖励（D-20261130-144）：
+ * checkIn 与 checkInDay 共用，避免“落成 +1 修复砖”两处实现再次漂移。
+ */
+export function applyCompletionBlock(params: {
+  builds: PlacedBlock[]
+  completedBlueprintIds: string[]
+  repairBricks: number
+  blueprintId: string
+  totalBlocks: number
+  block: PlacedBlock
+}): {
+  builds: PlacedBlock[]
+  completedBlueprintIds: string[]
+  repairBricks: number
+  complete: boolean
+} {
+  const { builds, completedBlueprintIds, repairBricks, blueprintId, totalBlocks, block } = params
+  const nextBuilds = [...builds, block]
+  const nowComplete = totalBlocks > 0 && block.index + 1 >= totalBlocks
+  const firstComplete = nowComplete && !completedBlueprintIds.includes(blueprintId)
+  return {
+    builds: nextBuilds,
+    completedBlueprintIds: firstComplete
+      ? [...completedBlueprintIds, blueprintId]
+      : completedBlueprintIds,
+    repairBricks: firstComplete ? Math.min(REPAIR_MAX, repairBricks + 1) : repairBricks,
+    complete: firstComplete
+  }
 }
 
 export function defaultState(): AppState {

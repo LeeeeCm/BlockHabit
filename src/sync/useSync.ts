@@ -11,6 +11,7 @@ import {
 import { fetchRemoteState, isInsecureHttpEndpoint, pushRemoteState, WebDavError } from './webdav'
 import { mergeAppState } from './merge'
 import { serializeState } from '../store/serializeState'
+import { isTauriRuntime } from '../platform/runtime'
 import {
   credentialAccount,
   getCredential,
@@ -223,6 +224,33 @@ export function useSync() {
       cancelled = true
     }
   }, [])
+
+  // D-20261130-145：探测失败不应锁死整个会话。设置页打开期间最多重试 3 次；
+  // 成功则立刻把明文字段迁进 keyring，并把配置重写成 credentialStore='os'。
+  useEffect(() => {
+    if (!isTauriRuntime() || isOsCredentialStoreReady() || config.rememberPassword === false) {
+      return
+    }
+    let cancelled = false
+    let attempts = 0
+    let timer: number | undefined
+    const retry = async () => {
+      if (cancelled) return
+      attempts++
+      const current = configRef.current
+      const hydrated = await hydrateWebDavCredentials(current)
+      if (cancelled) return
+      if (hydrated !== current) setConfigState(hydrated)
+      if (!isOsCredentialStoreReady() && attempts < 3) {
+        timer = window.setTimeout(retry, 5000)
+      }
+    }
+    timer = window.setTimeout(retry, 400)
+    return () => {
+      cancelled = true
+      if (timer !== undefined) window.clearTimeout(timer)
+    }
+  }, [config.endpoint, config.username, config.password, config.rememberPassword])
 
   const applyError = useCallback((code: SyncErrorCode) => {
     const currentConfig = configRef.current

@@ -1,10 +1,12 @@
+import crypto from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
   buildChecks,
   DEFAULT_REPO,
   latestJsonUrl,
   requiredAssetSuffixes,
-  summarize
+  summarize,
+  verifyMinisignSignature
 } from './check-release.mjs'
 
 /**
@@ -132,5 +134,43 @@ describe('check-release：判定', () => {
       baseArgs({ sha256Text: '0000000  BlockHabit_0.2.1_x64-setup.exe\n' })
     )
     expect(failedNames(checks)).toContain('.sha256 资产的 hash 与 GitHub 记录的 digest 一致')
+  })
+})
+
+describe('check-release：minisign 验签（D-20261130-146）', () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519')
+  const pubJwk = publicKey.export({ format: 'jwk' })
+  const keyId = Buffer.from('0102030405060708', 'hex')
+  const publicRaw = Buffer.concat([Buffer.from('Ed'), keyId, Buffer.from(pubJwk.x, 'base64url')])
+  const publicKeyText = `untrusted comment: minisign public key\n${publicRaw.toString('base64')}\n`
+  const publicKeyBase64 = Buffer.from(publicKeyText).toString('base64')
+  const data = Buffer.from('BlockHabit installer bytes')
+  const signature = crypto.sign(
+    null,
+    crypto.createHash('blake2b512').update(data).digest(),
+    privateKey
+  )
+  const signatureRaw = Buffer.concat([Buffer.from('ED'), keyId, signature])
+  const signatureText = Buffer.from(
+    `untrusted comment: signature from tauri secret key\n${signatureRaw.toString('base64')}\ntrusted comment: timestamp:0\n${Buffer.from('global').toString('base64')}\n`
+  ).toString('base64')
+
+  it('正确的 ED（BLAKE2b 预哈希）签名通过', () => {
+    expect(verifyMinisignSignature({ publicKeyBase64, signatureText, data })).toBe(true)
+  })
+
+  it('篡改文件后验签失败', () => {
+    expect(
+      verifyMinisignSignature({
+        publicKeyBase64,
+        signatureText,
+        data: Buffer.from('tampered')
+      })
+    ).toBe(false)
+  })
+
+  it('下载并验签失败时 buildChecks 给出失败项', () => {
+    const checks = buildChecks(baseArgs({ signatureVerified: false }))
+    expect(failedNames(checks)).toContain('安装包 minisign 签名验证通过')
   })
 })

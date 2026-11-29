@@ -1,9 +1,7 @@
 import type { CheckIn, Habit } from '../../types'
-import type { TranslationSchema } from '../../i18n/types'
 import { EchoCapsule } from '../../components/EchoCapsule'
 
 interface Props {
-  t: TranslationSchema
   echoEntry: CheckIn | null
   echoDaysAgo: number
   habits: Habit[]
