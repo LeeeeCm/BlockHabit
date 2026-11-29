@@ -23,7 +23,8 @@ interface Props {
  */
 export function PolaroidModal({ blueprint, onClose }: Props) {
   const { lang, t } = useI18n()
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const frontCanvasRef = useRef<HTMLCanvasElement>(null)
+  const backCanvasRef = useRef<HTMLCanvasElement>(null)
   const [toast, showToast] = useTransient<string>(2500)
   const [copying, setCopying] = useState(false)
   const [isBack, setIsBack] = useState(false)
@@ -61,9 +62,7 @@ export function PolaroidModal({ blueprint, onClose }: Props) {
     return list.slice(0, 4)
   }, [builds, checkIns, blueprint.id])
 
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
+  function paintPolaroid(canvas: HTMLCanvasElement, back: boolean) {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
@@ -81,7 +80,7 @@ export function PolaroidModal({ blueprint, onClose }: Props) {
     const completionDate =
       completionDateOfBuilds(builds, blueprint.id) ?? t.buildingArchive.unknownDate
 
-    if (!isBack) {
+    if (!back) {
       // ==================== 正面：3D 拍立得相纸 ====================
       // 1. 卡片底纸
       ctx.fillStyle = '#ffffff'
@@ -236,20 +235,30 @@ export function PolaroidModal({ blueprint, onClose }: Props) {
           ctx.fillStyle = entry.starred ? readCssVar('--accent', '#f5b301') : '#a8a29e'
           ctx.fill()
 
-          // 标题行：日期 + 习惯 + 心境
+          // 标题行：日期 + 习惯 + 心境。每次都先归位左对齐，避免上一条心境把这条画到左边外侧。
+          ctx.textAlign = 'left'
           ctx.fillStyle = '#78716c'
           ctx.font = '600 11px "Rubik", "MiSans", sans-serif'
-          const metaText = t.reflections.brickInspectFrom(h?.name || '—', entry.date)
+          const rawMeta = t.reflections.brickInspectFrom(h?.name || '—', entry.date)
+          const moodLabel = entry.mood ? t.microMood[entry.mood as MicroMood] : ''
+          const metaMax = moodLabel
+            ? W - 44 - 62 - 12 - ctx.measureText(moodLabel).width
+            : W - 44 - 62
+          const metaText = truncateToWidth(ctx, rawMeta, Math.max(60, metaMax), {
+            minLength: 8,
+            ensureEllipsis: true
+          })
           ctx.fillText(metaText, 62, itemY + 10)
 
-          if (entry.mood) {
+          if (moodLabel) {
             ctx.fillStyle = '#b45309'
             ctx.font = '600 10.5px "Rubik", "MiSans", sans-serif'
             ctx.textAlign = 'right'
-            ctx.fillText(t.microMood[entry.mood as MicroMood], W - 44, itemY + 10)
+            ctx.fillText(moodLabel, W - 44, itemY + 10)
           }
 
-          // 随笔正文
+          // 随笔正文：先恢复左对齐，否则会从 x=62 向左溢出
+          ctx.textAlign = 'left'
           ctx.fillStyle = '#292524'
           ctx.font = '400 12px "Rubik", "MiSans", sans-serif'
           const maxNoteW = W - 110
@@ -289,10 +298,15 @@ export function PolaroidModal({ blueprint, onClose }: Props) {
       ctx.fillText('BLOCKHABIT CHRONICLE', W - 38, footerY + 20)
       ctx.textAlign = 'left'
     }
-  }, [blueprint, builds, lang, t, isBack, foundationNote, blueprintNotes, habits])
+  }
+
+  useEffect(() => {
+    if (frontCanvasRef.current) paintPolaroid(frontCanvasRef.current, false)
+    if (backCanvasRef.current) paintPolaroid(backCanvasRef.current, true)
+  }, [blueprint, builds, lang, t, foundationNote, blueprintNotes, habits])
 
   async function handleCopy() {
-    const canvas = canvasRef.current
+    const canvas = isBack ? backCanvasRef.current : frontCanvasRef.current
     if (!canvas) return
     setCopying(true)
     canvas.toBlob(async (blob) => {
@@ -311,7 +325,7 @@ export function PolaroidModal({ blueprint, onClose }: Props) {
   }
 
   function handleDownload() {
-    const canvas = canvasRef.current
+    const canvas = isBack ? backCanvasRef.current : frontCanvasRef.current
     if (!canvas) return
     const url = canvas.toDataURL('image/png')
     const a = document.createElement('a')
@@ -374,19 +388,17 @@ export function PolaroidModal({ blueprint, onClose }: Props) {
           </button>
         </div>
 
-        {/* 拍立得预览画布 */}
-        <canvas
-          ref={canvasRef}
-          style={{
-            width: 320,
-            height: 410,
-            borderRadius: 8,
-            boxShadow: '0 16px 48px rgba(0,0,0,0.18)',
-            border: '1px solid var(--line)',
-            display: 'block',
-            transition: 'transform var(--dur-lg) var(--ease-bounce)'
-          }}
-        />
+        {/* 拍立得预览：双面画布 + 3D 翻转（D-20261129-137） */}
+        <div className="polaroid-flip" style={{ width: 320, height: 410 }}>
+          <div className={`polaroid-flip-inner${isBack ? ' is-flipped' : ''}`}>
+            <canvas ref={frontCanvasRef} className="polaroid-face" aria-hidden={isBack} />
+            <canvas
+              ref={backCanvasRef}
+              className="polaroid-face polaroid-face-back"
+              aria-hidden={!isBack}
+            />
+          </div>
+        </div>
 
         <div
           style={{
@@ -399,7 +411,10 @@ export function PolaroidModal({ blueprint, onClose }: Props) {
         >
           <button
             className="btn ghost"
-            onClick={() => setIsBack((prev) => !prev)}
+            onClick={() => {
+              triggerHaptic('light')
+              setIsBack((prev) => !prev)
+            }}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
             title={t.polaroid.flipTooltip}
           >

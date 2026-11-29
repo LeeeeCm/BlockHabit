@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useAppStore } from '../store/appStore'
 import { useReminderStore } from '../store/reminderStore'
 import { getBlueprint } from '../logic/blueprints'
+import { currentBuildBlueprintId } from '../logic/blueprint'
 import { habitMetOnDay } from '../logic/checkin'
 import { trayStatusFor } from '../logic/focusSession'
 import { useTodayKey } from '../logic/useTodayKey'
@@ -16,7 +17,7 @@ export function TraySync() {
   const checkIns = useAppStore((s) => s.checkIns)
   const dayClaims = useAppStore((s) => s.dayClaims)
   const builds = useAppStore((s) => s.builds)
-  const activeBlueprintId = useAppStore((s) => s.activeBlueprintId)
+  const completedBlueprintIds = useAppStore((s) => s.completedBlueprintIds)
   const pendingReminders = useReminderStore((s) => s.pending.length)
   // 专注相位只随相位变化进 effect 依赖 → tooltip 只在 focusing/ready 切换时 update_tray，
   // 不做每秒倒计时 IPC（每秒 invoke 会变成高频跨进程调用）
@@ -30,9 +31,10 @@ export function TraySync() {
     // 与 Today 页同一判定口径（周频/计数习惯达标即算完成）
     const done = active.filter((h) => habitMetOnDay(h, checkIns, day)).length
     const claimed = dayClaims.some((c) => c.date === day)
-    const bp = getBlueprint(activeBlueprintId)
-    const placed = builds.filter((b) => b.blueprintId === activeBlueprintId).length
-    const bpName = getBlueprintName(activeBlueprintId, lang)
+    const buildTargetId = currentBuildBlueprintId(completedBlueprintIds)
+    const bp = getBlueprint(buildTargetId)
+    const placed = builds.filter((b) => b.blueprintId === buildTargetId).length
+    const bpName = getBlueprintName(buildTargetId, lang)
     let status = claimed
       ? t.tray.tooltipDone
       : `${t.tray.tooltipProgress(done, active.length)} · ${bpName} ${placed}/${bp.blocks.length}`
@@ -54,7 +56,7 @@ export function TraySync() {
     checkIns,
     dayClaims,
     builds,
-    activeBlueprintId,
+    completedBlueprintIds,
     lang,
     t,
     day,

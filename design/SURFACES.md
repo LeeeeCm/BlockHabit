@@ -3,7 +3,7 @@
 # SURFACES.md —— 界面表面规格
 
 **共 14 个表面**。每节：用途 / 结构骨架 / 复用组件 / 关键尺寸 / 必须遵守 / 已知例外。
-**全局骨架**（App.tsx:400–497）：`.app`（flex 列、`background: var(--bg)`）→ 标题栏（桌面 `.titlebar` `10px 12px 10px 20px` ui.css:16；移动端 44px 高可点设置键 App.tsx:403–436）→ `main.content`（唯一滚动容器 ui.css:57–61）→ 底部导航（桌面 `.tabbar` / 移动 `BottomTabBar`）。所有弹窗挂 `main` 之外。`body{overflow:hidden}`（theme.css:122–125）。
+**全局骨架**（App.tsx:400–497）：`.app`（flex 列、`background: var(--bg)`）→ 标题栏（桌面 `.titlebar` `10px 12px 10px 20px` ui.css:16；移动端 44px 高可点设置键 App.tsx:403–436）→ `main.content`（唯一滚动容器 ui.css:57–61）→ 底部导航（桌面 `.tabbar` / 移动 `BottomTabBar`）。桌面 `.tabbar` 顶边 `1px --line` 与标题栏下边线同一视觉语法（D-20261129-136）。所有弹窗挂 `main` 之外。`body{overflow:hidden}`（theme.css:122–125）。
 
 ## 1. 今日页 Today.tsx
 
@@ -51,6 +51,7 @@
 - **复用**：`ShowcaseScene`（26×26 网格、slabH 12）、`BlueprintThumb`（堆场）、`.btn.ghost`、`.toast`、`.sc-*`（`ui-showcase.css`）。
 - **尺寸**：顶栏 `14px 20px` + 1px 底边；抽屉 360px 高（左右一致），标签 44×360；颜色 chip 两列等分；右键菜单最小 184px。
 - **必须**：落位必须过 `canPlaceModel`（AABB 无重叠 + 不出界，按各 placement 的持久化旋转计算）；非法落位画红虚线脚印 + `haptic('warning')`；满位要 toast（`fullHint` / `yardFull`）而不是静默覆盖；沙盘颜色只影响底座，不上 UI、建筑或抽屉背景。
+- **自适应取景（D-20261130-140）**：未手动拖拽/缩放时，窗口或 DPR 变化重新 `fitShowcaseView` 居中；已手动操作后走 `followShowcaseResize` 保持相对位置；切沙盘重置交互标记并重新取景。
 - **窄屏（D-20261124-087）**：顶栏 `flex-wrap`，标题 `white-space:nowrap`，hint 可整段换行；画布容器 `min-height:0 + overflow:hidden`，不得溢出到 tab bar 之后；抽屉标签保持 ≥44px 触控目标。
 - **历史（D-20261111-068，已退役）**：全落成解锁的「装饰模式」、会话旋转与「换一组植被」已由本方案取代；D-20261128-129 进一步移除展台植被与植被种子，只保留底座颜色。旧入口、会话旋转、植被与相关文案不再存在。原文保留在本记录与 SURFACES 历史版本中。
 - **例外**：拖拽提示图标、自动排列图标用 accent——越界。
@@ -61,6 +62,7 @@
 - **结构**：`.overlay > .dialog`（宽 **500**）→ `.dialog-header`（标题 + 总数 + 关闭）→ `.dialog-body > .gallery-grid`（**3 列**）→ 每卡：`BlueprintThumb` 缩略图 + 名称 14px/600 + 状态 11.5px → `.dialog-footer`（关闭）。
 - **尺寸**：`gap:10px`、卡片 `padding:14px 12px`（ui.css:570–586）；锁定态 `opacity:.5` 且 hover 不动。
 - **必须**：解锁顺序 = `blueprintOrder`（logic/blueprints/index.ts:30–43），前一座未落成才锁；锁定态不加锁图标（用状态行表达）。
+- **查看与施工解耦（D-20261129-136）**：已完成卡片仍可点击查看；「建造中」标记与状态行跟随 `currentBuildBlueprintId`，不跟随查看目标。打卡/全勤落块也以该目标为准，施工目标完成后自动顺延。
 - **缩略图（D-20261124-092）**：缩略图 132×92、外层 `.gallery-thumb` 裁剪；建造中只画已落块（`placedCount`），并叠一层极淡完整轮廓提示计划形态；fit `pad=12 / maxScale=0.72`，高模型不得顶到卡片边。
 - **例外**：无。
 
@@ -87,7 +89,7 @@
 ## 7. 习惯弹窗 HabitDialog.tsx
 
 - **用途**：新建/编辑习惯（瞬时 / 专注 / 步进三种类型）。
-- **结构**：桌面 `.dialog.habit-dialog`（宽 **460**，ui.css:237–240）· 移动 `BottomSheet` → `.dialog-header` → `.dialog-body` 表单流（名称 → 类型 seg → 频率 seg + 星期/次数 → 时段 seg → 到点提醒 → 目标时长/目标数值 → 分类 → 备注）→ 底栏（归档 / 取消 / 保存）。
+- **结构**：桌面 `.dialog.habit-dialog`（宽 **460**，ui.css:237–240）· 移动 `BottomSheet` → `.dialog-header` → `.dialog-body` 表单流（名称 → 类型 seg → 频率 seg + 星期/次数 → 时段 seg → 到点提醒 → 目标时长/目标数值 → 分类 → 备注）→ 底栏（取消 / 保存）。归档动作在今日页习惯卡右上角（D-20261128-134）。
 - **复用**：`.field`、`.seg`、`TimeStepper`（`.ts-btn/.ts-num`，22px 方块、等宽数字）。
 - **尺寸**：输入 `padding:9px 12px` + `1.5px` 描边、聚焦变 `--ink`（ui.css:279–292）；星期格 `height:34px; border-radius:8px`（HabitDialog.tsx:279–290）。
 - **必须**：校验错误就地显示在字段下方（`--danger` 11.5px）；未选星期必须拦住保存；关闭前不丢已填内容（仅 Esc/取消丢弃）。
@@ -114,6 +116,7 @@
 
 - **用途**：可导出的两件"印刷品"，是产品唯一的分享出口。
 - **拍立得**：画布 **500×640 @2x**（预览 320×410、r8）→ 正面：白纸 + 440×430 照片框 + 题名 + 铭言 + 品牌水印；背面：`#faf8f5` 米黄 + 双层虚线框 + 奠基石印章卡 + 时间轴（节点圆点、每行 82px）+ 页脚档案行。
+- **双面翻转（D-20261129-137）**：正反两张画布叠放，外层 `perspective:1200px`，内层 `rotateY(180deg)` 在 `--dur-lg` / `--ease-standard` 内翻转；背面文字每条先归位 `textAlign='left'`，元信息按心境标签宽度截断。
 - **画报**：`4:5 600×750 / 9:16 540×960 / 1:1 600×600` @2x；`margin:24`；年月 36px + 英文月 15px + 分隔线 → 模型舞台 + 进度 → 30 日矩阵（cell 25 / gap 5 / r4）→ 4 张指标卡（43px 高、r8）→ 引言 → 页脚。
 - **必须**：画布内所有颜色都必须来自 `getComputedStyle` 读主题变量（MonthlyPosterModal.tsx:83–90 是正确范式）；导出前显式 `spriteScale:2` 否则图块面模糊；中英文书名号差异必须注释说明（MonthlyPosterModal.tsx:208–209）。
 - **例外（已批准）**：拍立得正反面硬编码米白/米黄纸色（`#ffffff/#f8faf5/#faf8f5/#e7e2d7` 等 33 处）是"实体相纸隐喻"，2026-09-30 方案 §7.6 明确保留；**仅限这两个导出表面，不得扩散到 UI**。

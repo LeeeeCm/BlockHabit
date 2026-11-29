@@ -7,6 +7,7 @@ import { useTimerStore } from '../store/timerStore'
 import { useTodayKey } from '../logic/useTodayKey'
 import { canCheckInHabit, habitMetOnDay, isHabitDueOnDay } from '../logic/checkin'
 import { noBlockReason } from '../logic/blockHints'
+import { currentBuildBlueprintId } from '../logic/blueprint'
 import { buildTodayBrief } from '../logic/todayBrief'
 import { templateFrequency, type HabitTemplate } from '../logic/habitTemplates'
 import { getNudgeConsent, setNudgeConsent, type NudgeConsent } from '../platform/eveningNudgePrefs'
@@ -48,7 +49,6 @@ export default function Today({ onCelebrate, onGoBuild, focusHabitId, onFocusCon
   const habits = useAppStore((s) => s.habits)
   const checkIns = useAppStore((s) => s.checkIns)
   const builds = useAppStore((s) => s.builds)
-  const activeBlueprintId = useAppStore((s) => s.activeBlueprintId)
   const dayClaims = useAppStore((s) => s.dayClaims)
   const checkInDay = useAppStore((s) => s.checkInDay)
   const completedBlueprintIds = useAppStore((s) => s.completedBlueprintIds)
@@ -88,8 +88,13 @@ export default function Today({ onCelebrate, onGoBuild, focusHabitId, onFocusCon
   // memo 化：下游 categories/filteredActive/metCount/grouped 的 useMemo 依赖此引用
   const active = useMemo(() => habits.filter((h) => !h.archivedAt), [habits])
   const archived = habits.filter((h) => h.archivedAt)
-  const blueprint = getBlueprint(activeBlueprintId)
-  const placedCount = builds.filter((b) => b.blueprintId === activeBlueprintId).length
+  // D-20261129-136：今日页永远显示主线第一座未完成建筑，不受图鉴当前查看的建筑影响
+  const buildBlueprintId = useMemo(
+    () => currentBuildBlueprintId(completedBlueprintIds),
+    [completedBlueprintIds]
+  )
+  const blueprint = getBlueprint(buildBlueprintId)
+  const placedCount = builds.filter((b) => b.blueprintId === buildBlueprintId).length
   const total = blueprint.blocks.length
   const percent = Math.min(100, Math.round((placedCount / total) * 100))
   const placedCountRef = useRef(placedCount)
@@ -159,11 +164,11 @@ export default function Today({ onCelebrate, onGoBuild, focusHabitId, onFocusCon
         habits,
         checkIns,
         builds,
-        activeBlueprintId,
+        activeBlueprintId: buildBlueprintId,
         targetHabits: dueActive,
         completedBlueprintIds
       }),
-    [now, day, habits, checkIns, builds, activeBlueprintId, dueActive, completedBlueprintIds]
+    [now, day, habits, checkIns, builds, buildBlueprintId, dueActive, completedBlueprintIds]
   )
   const hasAnyCheckIn = useMemo(() => checkIns.some((c) => !c.deletedAt), [checkIns])
 
@@ -271,7 +276,7 @@ export default function Today({ onCelebrate, onGoBuild, focusHabitId, onFocusCon
           completedBlueprints: completedBlueprintIds.length,
           blueprintTotal: blueprintOrder.length,
           placedCount: placedCountRef.current,
-          activeBlueprintBlocks: getBlueprint(activeBlueprintId).blocks.length
+          activeBlueprintBlocks: getBlueprint(buildBlueprintId).blocks.length
         })
         showToast(
           reason === 'all-blueprints-complete'
@@ -285,7 +290,7 @@ export default function Today({ onCelebrate, onGoBuild, focusHabitId, onFocusCon
       // B1：连击每满 7 天掉落的积木是点缀色奖励块 —— 让用户知道这块为什么不一样
       if (res.bonus) showToast(t.today.streakBonusToast(7), true)
     },
-    [t, completedBlueprintIds, activeBlueprintId]
+    [t, completedBlueprintIds, buildBlueprintId]
   )
 
   const handleEdit = useCallback((h: Habit) => {

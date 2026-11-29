@@ -88,14 +88,17 @@ describe('图鉴动态总数（B1 / D-20261111-070）', () => {
     view.unmount()
   })
 
-  it('未开始的可建造卡片显示总块数，不把容量读成进度（P3）', () => {
-    setState({ activeBlueprintId: blueprintOrder[1] })
+  it('当前施工目标显示进行中进度，不把容量读成已完成（P3）', () => {
+    setState({
+      completedBlueprintIds: [blueprintOrder[0]],
+      activeBlueprintId: blueprintOrder[0]
+    })
     const view = renderGallery(() => {})
-    const first = view.buildingCards()[0]
-    const total = blueprints[blueprintOrder[0]].blocks.length
-    expect(first.textContent).toContain(zh.build.startBuildBtn)
-    expect(first.textContent).toContain(zh.gallery.totalBlocks(total))
-    expect(first.textContent).not.toContain(`${total} / ${total}`)
+    const target = view.buildingCards()[1]
+    const total = blueprints[blueprintOrder[1]].blocks.length
+    expect(target.textContent).toContain(zh.gallery.inProgress)
+    expect(target.textContent).toContain(`0/${total}`)
+    expect(target.textContent).not.toContain(`${total} / ${total}`)
     view.unmount()
   })
 

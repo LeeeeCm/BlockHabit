@@ -2,7 +2,7 @@
  * 展台沙盘的相机约束（纯拆分自 ShowcaseScene.tsx）：
  * 初始取景、以光标/双指中心为焦点的缩放与视图平移公式。
  */
-import { worldToScreen, type IsoConfig, type IsoView } from '../iso'
+import { followResize, worldToScreen, type IsoConfig, type IsoView } from '../iso'
 import { clampZoom } from '../touchGesture'
 
 /** 初始取景：展台整体居中（视口 48px 内边距，最大 1.2 倍） */
@@ -22,6 +22,21 @@ export function fitShowcaseView(
     panX: w / 2 - ((p0.sx + pXY.sx) / 2) * scale,
     panY: h / 2 - ((p0.sy + pXY.sy) / 2) * scale - 20,
     fitted: true
+  }
+}
+
+/** 已手动取景后窗口尺寸变化：沙盘随窗口等比缩放并保持窗口内相对位置（与建造页同法） */
+export function followShowcaseResize(
+  view: IsoView & { fitted: boolean },
+  prev: { w: number; h: number },
+  next: { w: number; h: number },
+  cfg: IsoConfig,
+  G: number
+): IsoView & { fitted: boolean } {
+  const c = worldToScreen(G / 2, G / 2, 0, cfg)
+  return {
+    ...followResize(view, { w: prev.w, h: prev.h }, { w: next.w, h: next.h }, { x: c.sx, y: c.sy }),
+    fitted: view.fitted
   }
 }
 

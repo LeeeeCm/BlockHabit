@@ -21,6 +21,16 @@ export function firstIncompleteIndex(completed: readonly string[]): number {
   return index < 0 ? blueprintOrder.length : index
 }
 
+/**
+ * 当前施工目标：主线第一座未完成蓝图（D-20261129-136）。
+ * 全部完成时回退到最后一座，调用方用 allBlueprintsDone 处理“无块可掉”的提示。
+ * 图鉴可以查看已完成建筑，但打卡落块必须走这个目标，而不是图鉴当前查看的建筑。
+ */
+export function currentBuildBlueprintId(completed: readonly string[]): string {
+  const index = firstIncompleteIndex(completed)
+  return blueprintOrder[Math.min(index, blueprintOrder.length - 1)] ?? blueprintOrder[0]
+}
+
 export function canSelectBlueprint(id: string, completed: readonly string[]): boolean {
   const idx = blueprintOrder.indexOf(id)
   return idx >= 0 && idx <= firstIncompleteIndex(completed)

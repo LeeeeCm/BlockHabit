@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTransient } from '../platform/useTransient'
 import { useAppStore } from '../store/appStore'
 import { getBlueprint } from '../logic/blueprints'
+import { currentBuildBlueprintId } from '../logic/blueprint'
 import { DEFAULT_ISO_CONFIG, paletteFromDocument } from '../render/iso'
 import { paintModelStage } from '../render/modelStage'
 import { prepareCanvas, readCssVar, truncateToWidth } from '../render/print/canvasKit'
@@ -30,7 +31,6 @@ export function MonthlyPosterModal({ onClose }: Props) {
   const habits = useAppStore((s) => s.habits)
   const checkIns = useAppStore((s) => s.checkIns)
   const builds = useAppStore((s) => s.builds)
-  const activeBlueprintId = useAppStore((s) => s.activeBlueprintId)
   const completed = useAppStore((s) => s.completedBlueprintIds)
 
   const now = new Date()
@@ -138,9 +138,10 @@ export function MonthlyPosterModal({ onClose }: Props) {
     ctx.stroke()
 
     // 渲染当前建造目标的真实进度
-    const blueprint = getBlueprint(activeBlueprintId)
-    const bpName = getBlueprintName(activeBlueprintId, lang)
-    const placedCount = builds.filter((b) => b.blueprintId === activeBlueprintId).length
+    const buildTargetId = currentBuildBlueprintId(completed)
+    const blueprint = getBlueprint(buildTargetId)
+    const bpName = getBlueprintName(buildTargetId, lang)
+    const placedCount = builds.filter((b) => b.blueprintId === buildTargetId).length
     const totalBlocks = blueprint.blocks.length
     const isComplete = placedCount >= totalBlocks
     const palette = paletteFromDocument()
@@ -323,17 +324,7 @@ export function MonthlyPosterModal({ onClose }: Props) {
     const rightTag = currentNote ? t.poster.builderRecord(currentNote.date) : 'BLOCKHABIT CHRONICLE'
     ctx.fillText(rightTag, W - margin, footerY + 22)
     ctx.textAlign = 'left'
-  }, [
-    habits,
-    checkIns,
-    builds,
-    activeBlueprintId,
-    completed,
-    lang,
-    monthNotes,
-    quoteIdx,
-    aspectRatio
-  ])
+  }, [habits, checkIns, builds, completed, lang, monthNotes, quoteIdx, aspectRatio])
 
   async function handleCopy() {
     const canvas = canvasRef.current

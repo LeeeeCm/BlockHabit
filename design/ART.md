@@ -79,8 +79,7 @@
 
 ## 7. bonus 积木、粒子、落成仪式、微生态
 
-- **bonus（连击奖励块）**：B1/B5 后分两级，共用同一枚 `--accent`——连击里程碑单环 1.5px，全勤（`fromHabitId === '__day__'`）双环 2.4px + 内缩 1.1px（`render/isoCube.ts:419–432`）。数据层见 `store/appStore.ts`（连击 7 天 / 全勤块），渲染链路已接通：BuildScene（`render/buildscene/sceneDraw.ts:97–104` 传 `bonus` / `bonusTier`）、ShowcaseScene（`bonusByBlueprint`）、PolaroidModal、MonthlyPosterModal、BuildingArchiveCanvas 均按蓝图序位传入；图鉴缩略图 `BlueprintThumb` 刻意不显示奖励环。
-  > 2026-11-24 校准：此前本节写「所有调用点都没传 bonus」，该断线已在 B5 收尾时接回，旧结论作废。
+- **bonus（连击/全勤奖励块）**：B1/B5 后在数据层仍分两级（连击里程碑 / 全勤），但 D-20261130-138/139 起**不再绘制顶面黄色方框或凸点**；`bonus` / `bonusTier` / `starred` 仅作为元数据保留，所有静态积木外观一致。悬停、透视考古与新落块高亮仍使用临时剪影描边。
 - 落成仪式（Build.tsx:250–299、311–344）：全屏 `color-mix(var(--bg) 82%)`；标题 26px / letter-spacing .04em；副标 14px ink-2；四按钮（奠基铭言 / 纪念相纸 / 下一个目标 / 关闭）；粒子 **36 片**，色板 `[--ink, --ink-2, --line, --accent]` 循环，尺寸 5–12px，时长 1.4–2.6s，随机 rotate + 下落 110vh / 340° 收尾。
 - **微生态已下线（D-20261128-130）**：建造页与展台都不再生成任何迷你植被；原「逐建筑环带、绿/石/暖光花三套调色板、1/7/21/100 天阶段」只保留在历史记录与 git 历史中。建筑自身的材质色块、窗户、门、灯、接触阴影与虚线地基不受影响。
   > 历史实现（已下线，D-20261128-130）：`logic/eco.ts` + `isoGround.drawEcoProps`；阶段 1/7/21/100 天；迷你积木 16×8×7；绿 `#8fce8f/#57a457/#2f7d3a`、石 `#d6d3d1/#a8a29e/#78716c`、暖光花 `#e9c46a/#f59e0b/#d97706`；back/front 两层；margin 环带距积木中心 ≥1.4 格；`settings.enableEcoProps` 默认开（D-20261127-127 删除）。代码已删除，参数在此保留供追溯。

@@ -1216,6 +1216,51 @@
       "owner": "Claude Code",
       "reviewer": "pending",
       "file": "design/records/D-20261128-135-medium-data-fixes.md"
+    },
+    {
+      "id": "D-20261129-136",
+      "date": "2026-11-29",
+      "title": "建造目标与图鉴查看解耦，桌面底栏补分割线",
+      "status": "proposed",
+      "owner": "Claude Code",
+      "reviewer": "pending",
+      "file": "design/records/D-20261129-136-build-target-divider.md"
+    },
+    {
+      "id": "D-20261129-137",
+      "date": "2026-11-29",
+      "title": "拍立得双面 3D 翻转与手账背面排版修正",
+      "status": "proposed",
+      "owner": "Claude Code",
+      "reviewer": "pending",
+      "file": "design/records/D-20261129-137-polaroid-flip-layout.md"
+    },
+    {
+      "id": "D-20261130-138",
+      "date": "2026-11-30",
+      "title": "移除积木上方的黄色方框标记（奖励块与星标块）",
+      "status": "proposed",
+      "owner": "Claude Code",
+      "reviewer": "pending",
+      "file": "design/records/D-20261130-138-remove-block-frames.md"
+    },
+    {
+      "id": "D-20261130-139",
+      "date": "2026-11-30",
+      "title": "移除星标积木的黄色凸点，所有积木统一无特殊标记",
+      "status": "proposed",
+      "owner": "Claude Code",
+      "reviewer": "pending",
+      "file": "design/records/D-20261130-139-remove-star-stud.md"
+    },
+    {
+      "id": "D-20261130-140",
+      "date": "2026-11-30",
+      "title": "展台复用建造页取景策略：窗口缩放时沙盘重新居中或保持相对位置",
+      "status": "proposed",
+      "owner": "Claude Code",
+      "reviewer": "pending",
+      "file": "design/records/D-20261130-140-showcase-resize-fit.md"
     }
   ]
 }

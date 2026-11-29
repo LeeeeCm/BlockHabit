@@ -153,5 +153,10 @@
 | D-20261128-133 | 2026-11-28 | 高优先级数据修复：同步墓碑、删除习惯、统计过滤、WebDAV HTTPS 与修复砖上限 | proposed | today, stats, settings | pending |
 | D-20261128-134 | 2026-11-28 | 中优先级 UI 修复：下拉展开动画、习惯卡归档入口、归档统计保留与全勤块描边 | proposed | today, stats, gallery, habit-dialog | pending |
 | D-20261128-135 | 2026-11-28 | 中优先级数据与交互修复：counter 墓碑、嵌套弹窗、快捷键/输入法、统计口径与导入校验 | proposed | today, stats, settings | pending |
+| D-20261129-136 | 2026-11-29 | 建造目标与图鉴查看解耦，桌面底栏补分割线 | proposed | today, build, gallery, global | pending |
+| D-20261129-137 | 2026-11-29 | 拍立得双面 3D 翻转与手账背面排版修正 | proposed | polaroid, showcase, build, memorabilia | pending |
+| D-20261130-138 | 2026-11-30 | 移除积木上方的黄色方框标记（奖励块与星标块） | proposed | build, showcase, polaroid, archive | pending |
+| D-20261130-139 | 2026-11-30 | 移除星标积木的黄色凸点，所有积木统一无特殊标记 | proposed | build, showcase, polaroid, archive | pending |
+| D-20261130-140 | 2026-11-30 | 展台复用建造页取景策略：窗口缩放时沙盘重新居中或保持相对位置 | proposed | showcase | pending |
 
 > 后续设计请按 `README.md` §3 模板新增记录，并在此表追加一行。

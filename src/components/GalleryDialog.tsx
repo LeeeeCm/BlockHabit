@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTransient } from '../platform/useTransient'
 import { useAppStore } from '../store/appStore'
 import { blueprintOrder, getBlueprint } from '../logic/blueprints'
-import { canSelectBlueprint } from '../logic/blueprint'
+import { canSelectBlueprint, currentBuildBlueprintId } from '../logic/blueprint'
 import { getBlueprintName, useI18n } from '../i18n'
 import { IconClose, IconNote } from './Icons'
 import { BlueprintThumb } from './BlueprintThumb'
@@ -14,7 +14,6 @@ export function GalleryDialog({ onClose }: { onClose: () => void }) {
   const { lang, t } = useI18n()
   const builds = useAppStore((s) => s.builds)
   const completed = useAppStore((s) => s.completedBlueprintIds)
-  const activeId = useAppStore((s) => s.activeBlueprintId)
   const choose = useAppStore((s) => s.chooseBlueprint)
   const [toast, showToast] = useTransient<string>(2200)
   const [archiveId, setArchiveId] = useState<string | null>(null)
@@ -41,7 +40,8 @@ export function GalleryDialog({ onClose }: { onClose: () => void }) {
           const bp = getBlueprint(id)
           const placed = builds.filter((b) => b.blueprintId === id).length
           const done = completed.includes(id)
-          const building = id === activeId && !done
+          // D-20261129-136：图鉴可查看已完成建筑，但“正在建造”标记跟随主线目标
+          const building = id === currentBuildBlueprintId(completed) && !done
           const unlocked = canSelectBlueprint(id, completed)
           const locked = !unlocked
           const bpName = getBlueprintName(id, lang)

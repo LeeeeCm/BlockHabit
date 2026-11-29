@@ -24,7 +24,12 @@ import {
 } from './touchGesture'
 import { triggerHaptic } from '../platform'
 import { useAppStore } from '../store/appStore'
-import { applyPinchZoom, applyWheelZoom, fitShowcaseView } from './showcase/camera'
+import {
+  applyPinchZoom,
+  applyWheelZoom,
+  fitShowcaseView,
+  followShowcaseResize
+} from './showcase/camera'
 import {
   buildSandboxBasePalette,
   drawDragFootprint,
@@ -73,6 +78,9 @@ export function ShowcaseScene({
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const viewRef = useRef({ scale: 0.9, panX: 0, panY: 0, fitted: false })
+  /** 用户是否手动拖过/缩放过：未手动时窗口变化重新居中，已手动时保持相对位置 */
+  const interactedRef = useRef(false)
+  const prevSizeRef = useRef<{ w: number; h: number } | null>(null)
   const dragRef = useRef<DragState | null>(null)
   const hoveredIdRef = useRef<string | null>(null)
   const enableAmbient = useAppStore((s) => s.settings.enableAmbientLighting !== false)
@@ -251,6 +259,8 @@ export function ShowcaseScene({
     const w = canvas.clientWidth
     const h = canvas.clientHeight
     if (w === 0 || h === 0) return
+    interactedRef.current = false
+    prevSizeRef.current = null
     viewRef.current = fitShowcaseView(w, h, cfg, G)
     draw()
   }, [viewFitKey, cfg, G, draw])
@@ -266,9 +276,14 @@ export function ShowcaseScene({
       canvas.width = w * dpr
       canvas.height = h * dpr
 
-      if (!viewRef.current.fitted) {
+      const prev = prevSizeRef.current
+      if (!interactedRef.current) {
+        // 与建造页一致：未手动取景时，窗口放大/缩小都重新让沙盘居中
         viewRef.current = fitShowcaseView(w, h, cfg, G)
+      } else if (prev && (prev.w !== w || prev.h !== h)) {
+        viewRef.current = followShowcaseResize(viewRef.current, prev, { w, h }, cfg, G)
       }
+      prevSizeRef.current = { w, h }
       draw()
     }
     resize()
@@ -378,6 +393,7 @@ export function ShowcaseScene({
         if (state.maxDisplacement > 10) clearLongPress()
 
         const view = viewRef.current
+        interactedRef.current = true
         view.panX += dx
         view.panY += dy
         draw()
@@ -390,6 +406,7 @@ export function ShowcaseScene({
         const center = calculateTouchCenter(p1, p2)
 
         if (state.lastPinchDist > 0) {
+          interactedRef.current = true
           applyPinchZoom(
             viewRef.current,
             canvas.getBoundingClientRect(),
@@ -537,6 +554,7 @@ export function ShowcaseScene({
 
       if (panDragging) {
         const view = viewRef.current
+        interactedRef.current = true
         view.panX += mx - panStartX
         view.panY += my - panStartY
         panStartX = mx
@@ -581,6 +599,7 @@ export function ShowcaseScene({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       const rect = canvas.getBoundingClientRect()
+      interactedRef.current = true
       applyWheelZoom(viewRef.current, e.clientX - rect.left, e.clientY - rect.top, e.deltaY)
       draw()
     }

@@ -71,6 +71,8 @@
   gap: 6px;
   padding: 10px 14px calc(12px);
   flex: none;
+  /* D-20261129-136：与标题栏同一条 1px --line 分割线，明确底栏与主页面边界 */
+  border-top: 1px solid var(--line);
 }
 
 .tabbar button {

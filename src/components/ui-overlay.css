@@ -295,3 +295,36 @@ body:has(.overlay) .content,
 body:has(.drop-overlay) .content {
   overflow: hidden;
 }
+
+/* 拍立得双面 3D 翻转（D-20261129-137） */
+.polaroid-flip {
+  perspective: 1200px;
+}
+
+.polaroid-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform var(--dur-lg) var(--ease-standard);
+}
+
+.polaroid-flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.polaroid-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+  backface-visibility: hidden;
+}
+
+.polaroid-face-back {
+  transform: rotateY(180deg);
+}

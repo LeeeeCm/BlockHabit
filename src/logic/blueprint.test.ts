@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { nextSlot, isComplete, awardBlock, canSelectBlueprint } from './blueprint'
+import {
+  nextSlot,
+  isComplete,
+  awardBlock,
+  canSelectBlueprint,
+  currentBuildBlueprintId
+} from './blueprint'
 import { blueprintOrder } from './blueprints'
 import type { BlockDef } from '../types'
 
@@ -42,6 +48,18 @@ describe('awardBlock', () => {
     expect(awardBlock(6)).toBe(false)
     expect(awardBlock(8)).toBe(false)
     expect(awardBlock(-7)).toBe(false)
+  })
+})
+
+describe('currentBuildBlueprintId（D-20261129-136）', () => {
+  it('always returns the first incomplete blueprint, not the viewed completed one', () => {
+    expect(currentBuildBlueprintId([])).toBe(blueprintOrder[0])
+    expect(currentBuildBlueprintId([blueprintOrder[0]])).toBe(blueprintOrder[1])
+    expect(currentBuildBlueprintId(blueprintOrder.slice(0, 2))).toBe(blueprintOrder[2])
+  })
+
+  it('all completed falls back to the last blueprint', () => {
+    expect(currentBuildBlueprintId(blueprintOrder)).toBe(blueprintOrder[blueprintOrder.length - 1])
   })
 })
 

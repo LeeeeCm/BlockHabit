@@ -16,9 +16,9 @@ export interface DrawCubeOptions {
   type?: BlockType
   /** 建筑模型自定义专属配色 */
   color?: string
-  /** 奖励块标记（B5）：streak = 连击里程碑（单环）；attendance = 全勤大满贯（仅保留等级信息，不再画上方框，D-20261128-134） */
+  /** 奖励块等级元数据（D-20261130-138 起不再绘制上方黄框；保留字段供调用方兼容） */
   bonusTier?: 'streak' | 'attendance'
-  /** 兼容旧调用：等价于 bonusTier = 'streak' */
+  /** 兼容旧调用；当前不参与绘制 */
   bonus?: boolean
   /** 虚影绘制（不再用于建造页，保留给预览等场景） */
   ghost?: boolean
@@ -28,7 +28,7 @@ export interface DrawCubeOptions {
   noStuds?: boolean
   /** 铭文印记（附带随笔） */
   hasNote?: boolean
-  /** 星标铭文高光 */
+  /** 星标元数据（D-20261130-139 起不参与绘制；保留字段供调用方兼容） */
   starred?: boolean
   /** 精灵位图密度覆盖：导出画布等固定 2x 变换的上下文传 2（缺省取 devicePixelRatio） */
   spriteScale?: number
@@ -311,13 +311,10 @@ export function drawCube(
   const bh = c.blockH
   const {
     type = 'basic',
-    bonus = false,
-    bonusTier,
     ghost = false,
     highlight = false,
     noStuds = false,
-    hasNote = false,
-    starred = false
+    hasNote = false
   } = opts
 
   // 顶点：T 后 / R 右 / B 前下 / L 左 / F 顶面前角（三面交点）
@@ -330,7 +327,6 @@ export function drawCube(
   const F: Pt = [sx, sy + h]
 
   const sil: Pt[] = [T, R, BR, B, BL, L]
-  const top: Pt[] = [T, R, F, L]
 
   // 外剪影四角圆润倒角 ≈3px（T/B 保持尖角），三面共享精确边，不倒角出透缝
   const cornerR = Math.min(3, c.tileW * 0.0625)
@@ -348,13 +344,6 @@ export function drawCube(
     ctx.stroke()
     ctx.restore()
     return
-  }
-
-  const polyPath = (pts: Pt[]) => {
-    ctx.beginPath()
-    ctx.moveTo(pts[0][0], pts[0][1])
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1])
-    ctx.closePath()
   }
 
   // 精灵密度跟随 ctx 真实变换尺度（dpr × view.scale，量化 0.25 步长防缓存抖动）：
@@ -392,23 +381,6 @@ export function drawCube(
     ctx.restore()
   }
 
-  if (starred) {
-    ctx.save()
-    polyPath(top)
-    ctx.strokeStyle = p.accent
-    ctx.lineWidth = 1.6
-    ctx.stroke()
-    if (!noStuds) {
-      ctx.beginPath()
-      const rx = c.tileW * 0.12
-      const ry = rx * (c.tileH / c.tileW)
-      ctx.ellipse(sx, sy - STUD_H, rx, ry, 0, 0, Math.PI * 2)
-      ctx.fillStyle = p.accent
-      ctx.fill()
-    }
-    ctx.restore()
-  }
-
   if (highlight) {
     ctx.save()
     roundedPoly(ctx, sil, silR)
@@ -416,12 +388,6 @@ export function drawCube(
     ctx.lineWidth = 2.4
     ctx.stroke()
     ctx.restore()
-  } else if ((bonusTier ?? (bonus ? 'streak' : undefined)) === 'streak') {
-    // B5：连击里程碑奖励块保留单环；D-20261128-134 起全勤块不再画上方黄色方框。
-    polyPath(top)
-    ctx.strokeStyle = p.accent
-    ctx.lineWidth = 1.5
-    ctx.stroke()
   }
   ctx.restore()
 }
