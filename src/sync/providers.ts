@@ -30,9 +30,6 @@ export interface ProviderPreset {
   requiresServer: boolean
   /** 是否应提示「用应用专用密码」（2FA 服务商；仅用于 UI 文案） */
   requiresAppPassword: boolean
-  /** i18n 文案键（逻辑层不持有文案） */
-  nameKey: string
-  hintKey: string
   /** 由 base + username 生成集合 URL（以 / 结尾）；信息不足时返回 '' */
   buildEndpoint(input: { base: string; username: string }): string
 }
@@ -105,32 +102,24 @@ export const PROVIDER_PRESETS: Record<ProviderId, ProviderPreset> = {
     id: 'nextcloud',
     requiresServer: true,
     requiresAppPassword: true,
-    nameKey: 'settings.webdav.providers.nextcloud',
-    hintKey: 'settings.webdav.providerHints.nextcloud',
     buildEndpoint: nextcloudEndpoint
   },
   jianguoyun: {
     id: 'jianguoyun',
     requiresServer: false,
     requiresAppPassword: true,
-    nameKey: 'settings.webdav.providers.jianguoyun',
-    hintKey: 'settings.webdav.providerHints.jianguoyun',
     buildEndpoint: () => jianguoyunEndpoint()
   },
   synology: {
     id: 'synology',
     requiresServer: true,
     requiresAppPassword: false,
-    nameKey: 'settings.webdav.providers.synology',
-    hintKey: 'settings.webdav.providerHints.synology',
     buildEndpoint: synologyEndpoint
   },
   generic: {
     id: 'generic',
     requiresServer: true,
     requiresAppPassword: false,
-    nameKey: 'settings.webdav.providers.generic',
-    hintKey: 'settings.webdav.providerHints.generic',
     buildEndpoint: genericEndpoint
   }
 }

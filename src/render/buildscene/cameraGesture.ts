@@ -151,65 +151,6 @@ export function applyPinchZoom(
   view.scale = nextScale
 }
 
-/** 单指落下：初始化手势状态 */
-export function beginSingleTouch(point: TouchPoint): TouchGestureState {
-  return {
-    startTime: performance.now(),
-    startX: point.clientX,
-    startY: point.clientY,
-    lastX: point.clientX,
-    lastY: point.clientY,
-    maxDisplacement: 0,
-    isMultiTouch: false,
-    lastPinchDist: 0,
-    lastPinchCenter: { x: point.clientX, y: point.clientY }
-  }
-}
-
-/** 多指落下：已有手势状态则标记为多点，否则以双指中点初始化 */
-export function beginMultiTouch(
-  p1: TouchPoint,
-  p2: TouchPoint,
-  prev: TouchGestureState | null
-): TouchGestureState {
-  const dist = calculatePinchDistance(p1, p2)
-  const center = calculateTouchCenter(p1, p2)
-  if (prev) {
-    prev.isMultiTouch = true
-    prev.lastPinchDist = dist
-    prev.lastPinchCenter = center
-    prev.maxDisplacement = 999
-    return prev
-  }
-  return {
-    startTime: performance.now(),
-    startX: center.x,
-    startY: center.y,
-    lastX: center.x,
-    lastY: center.y,
-    maxDisplacement: 999,
-    isMultiTouch: true,
-    lastPinchDist: dist,
-    lastPinchCenter: center
-  }
-}
-
-/** 单指拖动：更新 last 坐标与最大位移，返回本帧增量 */
-export function dragSingleTouch(
-  state: TouchGestureState,
-  point: TouchPoint
-): { dx: number; dy: number } {
-  const dx = point.clientX - state.lastX
-  const dy = point.clientY - state.lastY
-  state.lastX = point.clientX
-  state.lastY = point.clientY
-  const disp = Math.hypot(point.clientX - state.startX, point.clientY - state.startY)
-  if (disp > state.maxDisplacement) {
-    state.maxDisplacement = disp
-  }
-  return { dx, dy }
-}
-
 /** 双指移动：有上一帧距离时按比例缩放，返回是否发生了缩放 */
 export function pinchMove(
   state: TouchGestureState,

@@ -78,8 +78,7 @@ export const today: TranslationSchema['today'] = {
   unpinHabit: 'Unpin',
   pinHabit: 'Pin to top',
   addReflectionPlaceholder: 'Add reflection note...',
-  focusedMinutes: (min) => `Focused ${min} min`,
-  timerDoneNotify: (name) => `"${name}" focus completed! Click card to check in`
+  focusedMinutes: (min) => `Focused ${min} min`
 }
 
 export const blockDrop: TranslationSchema['blockDrop'] = {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTransient } from '../platform/useTransient'
+import { downloadBlob } from '../platform/download'
 import { useAppStore } from '../store/appStore'
 import { useI18n } from '../i18n'
 import { triggerHaptic } from '../platform'
@@ -153,15 +154,7 @@ export function YearbookModal({ onClose }: Props) {
     if (!model.hasData) return
     const content = yearbookMarkdown(model, t)
     const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    try {
-      const link = document.createElement('a')
-      link.href = url
-      link.download = yearbookMarkdownFileName(year)
-      link.click()
-    } finally {
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
-    }
+    downloadBlob(yearbookMarkdownFileName(year), blob)
     showToast(t.yearbook.savedToast, 2500)
   }
 

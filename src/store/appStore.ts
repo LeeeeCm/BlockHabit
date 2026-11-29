@@ -51,7 +51,8 @@ import {
 import {
   applyDemoCastleState as applyDemoCastleStateToStore,
   initPersistence as initPersistenceWithStore,
-  requestFlushNow
+  requestFlushNow,
+  resumePersistenceAfterImport
 } from './persistence'
 
 export type { AppStore }
@@ -683,7 +684,15 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       // prepareImport：v2 严格校验直通，v1 旧档迁移后校验，损坏/未来版本拒绝
       const prepared = prepareImport(parsed)
       if (!prepared) return false
-      set({ ...prepared, hydrated: true, needsUpgrade: false, saveError: undefined })
+      set({
+        ...prepared,
+        hydrated: true,
+        needsUpgrade: false,
+        loadFailed: false,
+        saveError: undefined
+      })
+      // 读档失败/需升级时持久化被挂起；导入是用户显式恢复，安装订阅并写一次当前状态
+      resumePersistenceAfterImport()
       requestFlushNow()
       return true
     } catch {

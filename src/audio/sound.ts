@@ -52,10 +52,6 @@ export function setVolume(volume: number): void {
   }
 }
 
-export function getMasterVolume(): number {
-  return masterVolume
-}
-
 /** 所有音效统一经主音量节点输出（新建/复用与 ctx 生命周期绑定） */
 function getMasterGain(ctx: AudioContext): GainNode {
   if (!masterGainRef || masterGainRef.ctx !== ctx) {

@@ -29,16 +29,6 @@ describe('i18n system', () => {
     expect(getBlueprintName('castle', 'en')).toBe('Limestone Castle')
   })
 
-  it('date headers format correctly for both locales', () => {
-    const zhHeader = translations.zh.common.dateHeader(2026, 9, 23, '三')
-    expect(zhHeader).toContain('9 月 23 日')
-    expect(zhHeader).toContain('周三')
-
-    const enHeader = translations.en.common.dateHeader(2026, 9, 23, 'Wed')
-    expect(enHeader).toContain('Sep 23')
-    expect(enHeader).toContain('Wed')
-  })
-
   it('nav, titlebar, today, settings, and polaroid keys are populated in both languages', () => {
     for (const lang of ['zh', 'en'] as const) {
       const t = translations[lang]

@@ -16,7 +16,8 @@ import {
   type PetWorkArea
 } from '../platform/petMotion'
 import { loadPetPosition, savePetPosition } from '../platform/windowLayout'
-import { isTauriRuntime, petOpenMain, togglePetMenu } from '../platform/petWindow'
+import { isTauriRuntime } from '../platform/runtime'
+import { petOpenMain, togglePetMenu } from '../platform/petWindow'
 import './petWindow.css'
 
 function drawBubble(

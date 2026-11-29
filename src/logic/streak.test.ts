@@ -44,6 +44,16 @@ describe('currentStreak (daily)', () => {
     expect(currentStreak(daily, [], new Date(2026, 7, 22))).toBe(0)
   })
 
+  it('ignores tombstoned check-ins for current and best streak', () => {
+    const cs: CheckIn[] = [
+      ci('h1', '2026-08-20'),
+      ci('h1', '2026-08-21'),
+      { ...ci('h1', '2026-08-22'), deletedAt: '2026-08-22T20:00:00.000Z' }
+    ]
+    expect(currentStreak(daily, cs, new Date(2026, 7, 22))).toBe(2)
+    expect(bestStreak(daily, cs)).toBe(2)
+  })
+
   it('ignores other habits check-ins', () => {
     const cs = [ci('h2', '2026-08-22')]
     expect(currentStreak(daily, cs, new Date(2026, 7, 22))).toBe(0)

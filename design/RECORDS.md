@@ -158,5 +158,8 @@
 | D-20261130-138 | 2026-11-30 | 移除积木上方的黄色方框标记（奖励块与星标块） | proposed | build, showcase, polaroid, archive | pending |
 | D-20261130-139 | 2026-11-30 | 移除星标积木的黄色凸点，所有积木统一无特殊标记 | proposed | build, showcase, polaroid, archive | pending |
 | D-20261130-140 | 2026-11-30 | 展台复用建造页取景策略：窗口缩放时沙盘重新居中或保持相对位置 | proposed | showcase | pending |
+| D-20261130-141 | 2026-11-30 | 低优先级清理：死代码、死 CSS、死 i18n 与测试盲区 | proposed | global | pending |
+| D-20261130-142 | 2026-11-30 | 读档失败/需升级挂起后，导入备份必须恢复持久化并立即落盘 | proposed | settings | pending |
+| D-20261130-143 | 2026-11-30 | 低优先级架构清理：Tauri 判定、下载、触摸手势与回声去重 | proposed | global | pending |
 
 > 后续设计请按 `README.md` §3 模板新增记录，并在此表追加一行。

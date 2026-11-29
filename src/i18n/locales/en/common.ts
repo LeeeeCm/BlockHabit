@@ -29,7 +29,6 @@ export const common: TranslationSchema['common'] = {
   weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
   weekdaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
   weekdaysSingle: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
-  dateHeader: (_y, m, d, w) => `${MONTH_NAMES[m - 1]} ${d}, ${w}`,
   monthDay: (m, d) => `${MONTH_NAMES[m - 1]} ${d}`,
   weekdayLabel: (w) => w,
   timeMinutes: (m) => `${m} min`,

@@ -8,6 +8,7 @@ import { useTodayKey } from '../logic/useTodayKey'
 import { canCheckInHabit, habitMetOnDay, isHabitDueOnDay } from '../logic/checkin'
 import { noBlockReason } from '../logic/blockHints'
 import { currentBuildBlueprintId } from '../logic/blueprint'
+import { echoDaysAgo as echoDaysAgoFor, pickEchoEntry } from '../logic/echo'
 import { buildTodayBrief } from '../logic/todayBrief'
 import { templateFrequency, type HabitTemplate } from '../logic/habitTemplates'
 import { getNudgeConsent, setNudgeConsent, type NudgeConsent } from '../platform/eveningNudgePrefs'
@@ -172,21 +173,12 @@ export default function Today({ onCelebrate, onGoBuild, focusHabitId, onFocusCon
   )
   const hasAnyCheckIn = useMemo(() => checkIns.some((c) => !c.deletedAt), [checkIns])
 
-  const echoEntry = useMemo(() => {
-    const candidates = checkIns.filter((c) => !c.deletedAt && c.date < day && c.note?.trim())
-    if (candidates.length === 0) return null
-    const dayOfYear = Math.floor(
-      (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000
-    )
-    return candidates[dayOfYear % candidates.length]
-  }, [checkIns, day])
+  const echoEntry = useMemo(() => pickEchoEntry(checkIns, day, now), [checkIns, day, now])
 
-  const echoDaysAgo = useMemo(() => {
-    if (!echoEntry) return 0
-    const todayMs = new Date(day + 'T00:00:00').getTime()
-    const entryMs = new Date(echoEntry.date + 'T00:00:00').getTime()
-    return Math.max(1, Math.round((todayMs - entryMs) / 86400000))
-  }, [echoEntry, day])
+  const echoDaysAgo = useMemo(
+    () => (echoEntry ? echoDaysAgoFor(echoEntry.date, day) : 0),
+    [echoEntry, day]
+  )
 
   // B4：今日页专注入口 —— 有可开始的专注习惯且当前无任何会话时出现；启动复用 HabitRow 的同一个 timerStore.start
   const { isMobile } = usePlatform()

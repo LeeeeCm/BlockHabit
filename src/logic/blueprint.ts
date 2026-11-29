@@ -1,5 +1,5 @@
-import type { BlockDef, PlacedBlock } from '../types'
-import { blueprintOrder, findBlueprint } from './blueprints'
+import type { BlockDef } from '../types'
+import { blueprintOrder } from './blueprints'
 
 /** 蓝图第 placedCount 块（数组顺序即拼建顺序），越界返回 null */
 export function nextSlot(blocks: BlockDef[], placedCount: number): BlockDef | null {
@@ -34,33 +34,4 @@ export function currentBuildBlueprintId(completed: readonly string[]): string {
 export function canSelectBlueprint(id: string, completed: readonly string[]): boolean {
   const idx = blueprintOrder.indexOf(id)
   return idx >= 0 && idx <= firstIncompleteIndex(completed)
-}
-
-/** 同一蓝图的有效积木，一块只占一个已知槽位；忽略墓碑与重复记录。 */
-export function validPlacedBlocks(builds: readonly PlacedBlock[], id: string): PlacedBlock[] {
-  const capacity = findBlueprint(id)?.blocks.length ?? 0
-  if (!capacity) return []
-  const slots = new Set<number>()
-  const ids = new Set<string>()
-  return builds.filter((block) => {
-    if (block.blueprintId !== id || block.deletedAt || !block.id) return false
-    const { index } = block
-    if (!Number.isInteger(index) || index < 0 || index >= capacity) return false
-    if (slots.has(index) || ids.has(block.id)) return false
-    slots.add(index)
-    ids.add(block.id)
-    return true
-  })
-}
-
-export interface BlueprintProgress {
-  placed: number
-  total: number
-  complete: boolean
-}
-
-export function blueprintProgress(builds: readonly PlacedBlock[], id: string): BlueprintProgress {
-  const total = findBlueprint(id)?.blocks.length ?? 0
-  const placed = validPlacedBlocks(builds, id).length
-  return { placed, total, complete: total > 0 && placed === total }
 }

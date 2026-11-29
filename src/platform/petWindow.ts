@@ -1,15 +1,10 @@
 import { invoke } from '@tauri-apps/api/core'
+import { isTauriRuntime } from './runtime'
 
 /**
  * 桌宠窗口控制（D-20261124-088）。
  * 主窗通过 Rust 命令显示/隐藏 pet 窗口，避免跨窗口 JS 权限与焦点问题。
  */
-
-export const PET_LABEL = 'pet'
-
-export function isTauriRuntime(): boolean {
-  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
-}
 
 export async function setPetVisible(visible: boolean): Promise<boolean> {
   if (!isTauriRuntime()) return false

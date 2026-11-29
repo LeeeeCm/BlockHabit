@@ -3,6 +3,7 @@ import type { TranslationSchema } from '../i18n/types'
 import type { BuildingEntry, YearbookModel } from '../logic/yearbook'
 import { formatPeakHour } from '../logic/yearbook'
 import { blueprints } from '../logic/blueprints'
+import { downloadBlob } from '../platform/download'
 import { paletteFromDocument, withAlpha, type IsoPalette } from './iso'
 import { paintModelStage, type Rect } from './modelStage'
 import {
@@ -662,16 +663,7 @@ function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
 
 /** 用 blob + a[download] 触发一次浏览器下载；返回是否已触发 */
 function downloadPngBlob(blob: Blob, fileName: string): boolean {
-  const url = URL.createObjectURL(blob)
-  try {
-    const link = document.createElement('a')
-    link.href = url
-    link.download = fileName
-    link.click()
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
-  return true
+  return downloadBlob(fileName, blob)
 }
 
 /** 保存 PNG（下载）；返回是否成功。调用方负责 toast 文案 */

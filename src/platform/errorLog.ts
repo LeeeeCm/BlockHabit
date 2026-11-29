@@ -1,4 +1,5 @@
 import packageJson from '../../package.json'
+import { downloadBlob } from './download'
 
 /**
  * 本地崩溃日志（A4 稳定性兜底）。
@@ -199,25 +200,11 @@ function timestampForFilename(): string {
 export function downloadDiagnostics(): void {
   if (typeof document === 'undefined') return
   try {
-    if (typeof Blob === 'undefined' || typeof URL === 'undefined') return
-    if (typeof URL.createObjectURL !== 'function') return
-
-    const blob = new Blob([buildDiagnosticsText()], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `blockhabit-diagnostics-${timestampForFilename()}.txt`
-    anchor.style.display = 'none'
-    document.body.appendChild(anchor)
-    anchor.click()
-    anchor.remove()
-    window.setTimeout(() => {
-      try {
-        URL.revokeObjectURL(url)
-      } catch {
-        // 忽略：回收失败不影响用户
-      }
-    }, 0)
+    if (typeof Blob === 'undefined') return
+    downloadBlob(
+      `blockhabit-diagnostics-${timestampForFilename()}.txt`,
+      new Blob([buildDiagnosticsText()], { type: 'text/plain;charset=utf-8' })
+    )
   } catch {
     // 静默：诊断导出失败时兜底界面保持可用
   }

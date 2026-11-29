@@ -376,7 +376,7 @@ export function ShowcaseScene({
         }
       } else if (e.touches.length >= 2) {
         clearLongPress()
-        touchStateRef.current = beginMultiTouch(touchStateRef.current, e.touches[0], e.touches[1])
+        touchStateRef.current = beginMultiTouch(e.touches[0], e.touches[1], touchStateRef.current)
       }
     },
     [clearLongPress, findModelAtScreenPoint, onModelContextMenu]

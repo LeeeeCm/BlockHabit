@@ -11,6 +11,7 @@ import { SyncProvider } from './sync/SyncProvider'
 import { applyCachedAppearance } from './platform/appearance'
 import { installGlobalErrorHandlers } from './platform/errorLog'
 import { applyDemoCastleState, markDemoMode, useAppStore } from './store/appStore'
+import { inTauri } from './platform/runtime'
 // Rubik 只装 latin + latin-ext 两个子集（E1）：应用是中/英双语，阿拉伯/西里尔/希伯来/越南语
 // 子集从未被请求过。用子集 CSS 替代全量子集 inline，安装包里少 32 个字体文件（约 0.4MB）。
 import '@fontsource/rubik/latin-400.css'
@@ -36,8 +37,6 @@ installGlobalErrorHandlers()
 
 // 首帧外观（C8）：React 挂载前先套用上次的主题/语言，消除暗色/燕麦/雾灰主题的启动闪白
 applyCachedAppearance()
-
-const inTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 
 const windowLabel = inTauri ? getCurrentWindow().label : ''
 const isTrayMenu = windowLabel === 'tray-menu'

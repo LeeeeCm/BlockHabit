@@ -131,8 +131,8 @@ describe('errorLog 本地崩溃日志', () => {
       // 临时 <a> 用后即移除，不污染 DOM
       expect(document.querySelector('a[download^="blockhabit-diagnostics-"]')).toBeNull()
 
-      // 等撤销定时器跑完，URL 被回收
-      await new Promise((resolve) => window.setTimeout(resolve, 0))
+      // 等延迟回收定时器跑完，URL 被回收
+      await new Promise((resolve) => window.setTimeout(resolve, 1100))
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:blockhabit-diagnostics')
     } finally {
       Object.defineProperty(URL, 'createObjectURL', {

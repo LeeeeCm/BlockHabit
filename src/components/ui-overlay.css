@@ -96,17 +96,6 @@
     transform: scale(1) translateY(0);
   }
 }
-@keyframes slideUp {
-  from {
-    transform: translateY(100%);
-    opacity: 0.5;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
 /* 表单 */
 .field {
   display: flex;
@@ -203,8 +192,7 @@
 }
 
 /* 弹窗固定操作底栏：主行动按钮常驻，绝不随着内容滑动而沉底遗失 */
-.dialog-footer,
-.dialog-actions {
+.dialog-footer {
   padding: 14px 24px;
   border-top: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface) 97%, var(--ink));

@@ -15,11 +15,6 @@ export const build: TranslationSchema['build'] = {
   ceremonySubtitle: (total) => `Built with ${total} discipline blocks`,
   dedication: 'Dedication',
   dedicate: 'Dedicate',
-  ambientDawn: 'Dawn',
-  ambientNoon: 'Noon',
-  ambientDusk: 'Dusk',
-  ambientNight: 'Night Light',
-  ambientHint: 'Time-aware ambient lighting: blocks shift with dawn and dusk',
   xray: {
     toggleTooltip: 'Toggle X-Ray Inspection',
     btn: 'X-Ray'

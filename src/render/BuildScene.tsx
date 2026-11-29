@@ -4,15 +4,18 @@ import { rotateCoord } from './iso'
 import { planCascade, type CascadePlan } from './sceneMotion'
 import { useAppStore } from '../store/appStore'
 import { useI18n } from '../i18n'
-import { isQuickTap, type TouchGestureState } from './touchGesture'
+import {
+  beginMultiTouch,
+  beginSingleTouch,
+  dragSingleTouch,
+  isQuickTap,
+  type TouchGestureState
+} from './touchGesture'
 import { triggerHaptic } from '../platform'
 import { prefersReducedMotion } from '../platform/dom'
 import {
   applyZoomAt,
-  beginMultiTouch,
-  beginSingleTouch,
   buildHoveredBlock,
-  dragSingleTouch,
   fitSceneView,
   followSceneResize,
   hitTestCube,

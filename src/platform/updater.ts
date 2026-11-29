@@ -1,4 +1,5 @@
 import type { Update } from '@tauri-apps/plugin-updater'
+import { isTauriRuntime } from './runtime'
 
 /**
  * D-20261111-069：手动检查更新适配层。
@@ -51,13 +52,7 @@ export interface UpdateProgress {
   contentLength: number | null
 }
 
-/** 是否在 Tauri 运行时（浏览器预览 / 单测 jsdom 均为 false） */
-function isTauriRuntime(): boolean {
-  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
-}
-
-/**
- * 更新通道是否启用。
+/** 更新通道是否启用。
  *
  * D-20261126-120：判据从「构建期环境变量」改为「配置是否真的就绪」。
  * 原因：`tauri.conf.json` 里的签名公钥与 latest.json 端点早已配好，

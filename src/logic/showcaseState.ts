@@ -73,15 +73,3 @@ export function removePlacementsEverywhere(
   })
   return changed ? next : sandboxes
 }
-
-/** 找到某座建筑所在的沙盘与落位（用于堆场的「在其他沙盘」分组与移动） */
-export function findPlacementAcrossSandboxes(
-  sandboxes: ShowcaseSandbox[],
-  blueprintId: string
-): { sandbox: ShowcaseSandbox; placement: ShowcasePlacement } | null {
-  for (const sandbox of sandboxes) {
-    const placement = sandbox.placements.find((p) => p != null && p.blueprintId === blueprintId)
-    if (placement) return { sandbox, placement }
-  }
-  return null
-}

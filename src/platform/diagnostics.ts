@@ -2,6 +2,8 @@ import type { AppState } from '../types'
 import { APP_VERSION, buildDiagnosticsText, getCrashLog } from './errorLog'
 import { SCHEMA_VERSION } from '../storage/adapter'
 import { useAppStore } from '../store/appStore'
+import { isTauriRuntime } from './runtime'
+import { downloadBlob } from './download'
 
 /**
  * F9：本地诊断包（纯本地，不上传、不联网）。
@@ -43,7 +45,7 @@ export interface FrameSample {
 /** 当前运行环境的存储后端（只用于诊断展示） */
 export function detectStorageBackend(): string {
   if (typeof window === 'undefined') return 'unknown'
-  if ('__TAURI_INTERNALS__' in window) return 'tauri'
+  if (isTauriRuntime()) return 'tauri'
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('__bh_probe__', '1')
@@ -170,24 +172,8 @@ export async function buildDiagnosticsReport(durationMs = 1200): Promise<string>
 export function downloadTextFile(filename: string, text: string): void {
   if (typeof document === 'undefined') return
   try {
-    if (typeof Blob === 'undefined' || typeof URL === 'undefined') return
-    if (typeof URL.createObjectURL !== 'function') return
-    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = filename
-    anchor.style.display = 'none'
-    document.body.appendChild(anchor)
-    anchor.click()
-    anchor.remove()
-    window.setTimeout(() => {
-      try {
-        URL.revokeObjectURL(url)
-      } catch {
-        // 忽略
-      }
-    }, 0)
+    if (typeof Blob === 'undefined') return
+    downloadBlob(filename, new Blob([text], { type: 'text/plain;charset=utf-8' }))
   } catch {
     // 静默：诊断导出失败不影响应用
   }

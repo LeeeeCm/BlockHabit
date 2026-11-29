@@ -21,7 +21,8 @@ describe('persistence suspension when archive read fails', () => {
     const habit = useAppStore.getState().addHabit('不该被写进磁盘的习惯', { type: 'daily' })
     useAppStore.getState().checkIn(habit.id)
     // 关键动作本应立刻落盘；挂起态必须零写入，否则空态会覆盖真实存档
-    await new Promise((r) => setTimeout(r, 30))
+    // 等待超过 150ms 防抖窗口，避免只验证“30ms 内没写”而漏掉延迟写盘
+    await new Promise((r) => setTimeout(r, 220))
     expect(saveSpy).not.toHaveBeenCalled()
   })
 })

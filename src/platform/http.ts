@@ -9,9 +9,9 @@
  */
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http'
 
-export function isTauriRuntime(): boolean {
-  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
-}
+import { isTauriRuntime } from './runtime'
+
+export { isTauriRuntime } from './runtime'
 
 /** WebDAV 专用取数：桌面端走原生 HTTP（无 CORS），浏览器端回落到标准 fetch */
 export async function httpFetch(input: string, init?: RequestInit): Promise<Response> {

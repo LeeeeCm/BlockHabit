@@ -6,6 +6,7 @@ import { useI18n } from '../i18n'
 import type { Language } from '../i18n'
 import type { Theme } from '../types'
 import logoUrl from '../assets/logo-mark.svg'
+import { isTauriRuntime } from '../platform/runtime'
 
 async function act(action: 'open' | 'quit' | 'close') {
   await invoke('tray_menu', { action })
@@ -38,7 +39,7 @@ export function TrayMenu() {
     // 2. 跨窗口单向事件监听（仅接收主窗口广播，不反向回传）
     let unlistenLang: (() => void) | undefined
     let unlistenTheme: (() => void) | undefined
-    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+    if (isTauriRuntime()) {
       void import('@tauri-apps/api/event').then(async ({ listen }) => {
         unlistenLang = await listen<Language>('language-changed', (event) => {
           useAppStore.setState((s) => ({

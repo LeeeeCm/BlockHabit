@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTransient } from '../platform/useTransient'
 import { useAppStore } from '../store/appStore'
 import { bestStreak, currentStreak } from '../logic/streak'
+import { echoDaysAgo as echoDaysAgoFor, pickEchoEntry } from '../logic/echo'
 import { useTodayKey } from '../logic/useTodayKey'
 import { GuideTip } from '../components/GuideTip'
 import { MemorabiliaDialog } from '../components/MemorabiliaDialog'
 import { IconNote, IconStats } from '../components/Icons'
 import { useI18n } from '../i18n'
 import { triggerHaptic } from '../platform'
+import { downloadBlob } from '../platform/download'
 import { hasSeenTip, markTipSeen } from '../platform/guideTips'
 import { StatsChronicleView } from './stats/StatsChronicleView'
 import { StatsEchoCapsule } from './stats/StatsEchoCapsule'
@@ -81,21 +83,12 @@ export default function Stats() {
   )
 
   // 积木历史回响：提取过往（非今日）具有随笔的打卡记录
-  const echoEntry = useMemo(() => {
-    const candidates = checkIns.filter((c) => !c.deletedAt && c.date < today && c.note?.trim())
-    if (candidates.length === 0) return null
-    const dayOfYear = Math.floor(
-      (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000
-    )
-    return candidates[dayOfYear % candidates.length]
-  }, [checkIns, today])
+  const echoEntry = useMemo(() => pickEchoEntry(checkIns, today, now), [checkIns, today, now])
 
-  const echoDaysAgo = useMemo(() => {
-    if (!echoEntry) return 0
-    const todayMs = new Date(today + 'T00:00:00').getTime()
-    const entryMs = new Date(echoEntry.date + 'T00:00:00').getTime()
-    return Math.max(1, Math.round((todayMs - entryMs) / 86400000))
-  }, [echoEntry, today])
+  const echoDaysAgo = useMemo(
+    () => (echoEntry ? echoDaysAgoFor(echoEntry.date, today) : 0),
+    [echoEntry, today]
+  )
   // 手账长廊项目过滤
   const chronicleItems = useMemo(() => {
     // D-20261126-118：写了自定义心境也算一条手账（不一定有随笔）
@@ -172,12 +165,7 @@ export default function Stats() {
       showToast(t.reflections.exportSuccessToast, 2500)
     } catch {
       const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `blockhabit-chronicle-${new Date().toISOString().slice(0, 10)}.md`
-      a.click()
-      URL.revokeObjectURL(url)
+      downloadBlob(`blockhabit-chronicle-${new Date().toISOString().slice(0, 10)}.md`, blob)
       showToast(t.reflections.exportSuccessToast)
     }
   }

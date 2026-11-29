@@ -50,14 +50,14 @@
 
 | 字族 | 载入方式 | 覆盖 | 降级链位置 |
 |---|---|---|---|
-| **Rubik** | `@fontsource/rubik` 400/500/600/700（main.tsx:8–11） | 拉丁 + 数字 | 第 1 位 |
+| **Rubik** | `@fontsource/rubik` latin/latin-ext 400/500/600/700（main.tsx:16–23，8 个 CSS） | 拉丁 + 数字 | 第 1 位 |
 | **阿里妈妈数黑体** | `@font-face` + @fontpkg woff2（theme.css:1–8），`font-weight: 600 700` | CJK：U+2E80–2EFF、3000–303F、3400–4DBF、4E00–9FFF、F900–FAFF、FF00–FFEF | 第 2 位 |
-| **MiSans** | `misans` Regular/Medium/Semibold/Bold（main.tsx:12–15） | CJK 全字重 | 第 3 位 |
+| **MiSans** | `misans` Medium / Bold（main.tsx:28–29） | CJK：500 / 700 两个字重 | 第 3 位 |
 
 - 降级链原文：`--font-family / --font-body: 'Rubik','AlimamaShuHeiTi','MiSans',-apple-system,BlinkMacSystemFont,sans-serif`；`--font-display` 少一个 MiSans（theme.css:34–36）。
 - **中文按字重路由**（无显式声明，靠 @font-face 的 600–700 区间实现）：`font-weight ≥600` → 数黑体；`400/500` → MiSans。**改字重等于改字族**，这是全仓库最容易踩的坑。
 - 标题族：`h1,h2,h3,.brand,.big-num` 用 `--font-display` + 600 + letter-spacing .01em（theme.css:127–135）；en 收紧到 -0.025em（theme.css:141–149）；`.brand` 强制 Rubik 700 16.5px / -0.015em（ui.css:21–30）。
-- ⚠️ `package.json` 仍声明 4 个**零引用**字族包（@fontsource/fredoka、@fontsource/plus-jakarta-sans、@fontsource/zcool-qingke-huangyou、@fontpkg/alimama-fang-yuan-ti-vf），不得据此认为系统里有这些字体。
+- **字体依赖现状（2026-11-30 复核）**：`package.json` 仅声明实际使用的 `@fontsource/rubik`、`@fontpkg/alimama-shu-hei-ti`、`misans`；fredoka / plus-jakarta-sans / zcool-qingke-huangyou / alimama-fang-yuan-ti-vf 已由 D-20261110-081 清理，不得再按旧文档认为它们仍在依赖里。
 
 ## 4. 字号阶梯 / 字重（D7，2026-11-10 收口）
 

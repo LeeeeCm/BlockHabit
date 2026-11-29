@@ -15,7 +15,6 @@ export interface TranslationSchema {
     weekdays: string[]
     weekdaysShort: string[]
     weekdaysSingle: string[]
-    dateHeader: (year: number, month: number, date: number, weekday: string) => string
     /** 今日页标题的「月 日」部分（zh: 11 月 10 日 / en: Nov 10） */
     monthDay: (month: number, date: number) => string
     /** 今日页标题的星期部分（zh: 周一 / en: Mon） */
@@ -121,7 +120,6 @@ export interface TranslationSchema {
     pinHabit: string
     addReflectionPlaceholder: string
     focusedMinutes: (mins: number) => string
-    timerDoneNotify: (name: string) => string
   }
   blockDrop: {
     plusOne: string
@@ -147,11 +145,6 @@ export interface TranslationSchema {
     ceremonySubtitle: (total: number) => string
     dedication: string
     dedicate: string
-    ambientDawn: string
-    ambientNoon: string
-    ambientDusk: string
-    ambientNight: string
-    ambientHint: string
     xray: {
       toggleTooltip: string
       btn: string
@@ -358,15 +351,7 @@ export interface TranslationSchema {
       interval30m: string
       interval1h: string
       interval3h: string
-      /** D-20261110-061：服务商预设与分步自检 */
-      providerLabel: string
-      providerNextcloud: string
-      providerJianguoyun: string
-      providerSynology: string
-      providerGeneric: string
-      appPasswordHint: string
       testButton: string
-      testing: string
       testSuccess: string
       testFail: string
       clearCredentials: string
@@ -799,16 +784,7 @@ export interface TranslationSchema {
     startHint: string
     focusing: string
     ready: string
-    remaining: (text: string) => string
-    confirmCheckIn: string
-    extendFive: string
-    giveUp: string
-    giveUpConfirm: string
-    gaveUp: string
-    persistedHint: string
     notificationBody: (name: string) => string
-    /** B4：多会话展示副行 */
-    moreSessions: (n: number) => string
   }
   pet: { hint: string }
 }

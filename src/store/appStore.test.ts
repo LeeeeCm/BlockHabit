@@ -15,7 +15,9 @@ describe('appStore checkIn & uncheckIn block economy', () => {
       completedBlueprintIds: [],
       settings: { theme: 'light', language: 'zh' },
       dayClaims: [],
-      deletedDayClaims: []
+      deletedDayClaims: [],
+      repairBricks: 0,
+      repairBrickMonth: monthKeyOf()
     })
   })
 

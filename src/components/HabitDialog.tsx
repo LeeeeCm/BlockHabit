@@ -50,7 +50,7 @@ function FieldLabel({
 }
 
 /** "HH:mm" + n 分钟 → "HH:mm"，封顶 23:59（跨午夜不支持） */
-export function plusMinutes(value: string, n: number): string {
+function plusMinutes(value: string, n: number): string {
   const [h, m] = value.split(':').map(Number)
   const total = Math.min(23 * 60 + 59, h * 60 + m + n)
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`

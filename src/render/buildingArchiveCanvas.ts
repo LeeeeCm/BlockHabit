@@ -1,6 +1,7 @@
 import type { Blueprint, Language } from '../types'
 import type { TranslationSchema } from '../i18n/types'
 import type { ArchiveMilestone, BuildingArchive } from '../logic/buildingArchive'
+import { downloadBlob } from '../platform/download'
 import {
   DEFAULT_ISO_CONFIG,
   drawCube,
@@ -376,14 +377,5 @@ export async function saveArchivePng(
     }
   })
   if (!blob) return false
-  const url = URL.createObjectURL(blob)
-  try {
-    const link = document.createElement('a')
-    link.href = url
-    link.download = archivePngFileName(blueprintId)
-    link.click()
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
-  return true
+  return downloadBlob(archivePngFileName(blueprintId), blob)
 }

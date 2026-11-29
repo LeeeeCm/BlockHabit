@@ -1,3 +1,5 @@
+import { isTauriRuntime } from './runtime'
+
 export type PlatformType = 'mobile' | 'desktop'
 
 export function detectPlatform(): PlatformType {
@@ -8,8 +10,7 @@ export function detectPlatform(): PlatformType {
   const isIPad = /macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1
 
   const inTauriMobile =
-    '__TAURI_INTERNALS__' in window &&
-    (/iphone|ipad|ipod|android/i.test(navigator.userAgent) || isIPad)
+    isTauriRuntime() && (/iphone|ipad|ipod|android/i.test(navigator.userAgent) || isIPad)
 
   // 粗指针（手指/触笔）才算移动交互范式；触屏笔记本（fine pointer）缩窄窗口仍归桌面，
   // 避免带触屏的 Windows 设备拖窄窗口时整个应用切换到移动布局

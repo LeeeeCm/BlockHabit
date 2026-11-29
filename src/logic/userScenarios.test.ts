@@ -210,6 +210,10 @@ describe('真实用户极端使用场景模拟与系统健壮性测试 (Real Use
       checkIns,
       activeBlueprintId: 'plant',
       completedBlueprintIds: ['plant'],
+      showcaseSandboxes: [
+        { id: 'sandbox-1', placements: [{ blueprintId: 'plant', gridX: 3, gridY: 3 }] }
+      ],
+      activeSandboxId: 'sandbox-1',
       showcasePlacements: [{ blueprintId: 'plant', gridX: 3, gridY: 3 }]
     })
 

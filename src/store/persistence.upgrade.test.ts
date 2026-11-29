@@ -20,7 +20,8 @@ describe('persistence suspension on newer-version archive', () => {
     useAppStore.getState().checkIn(habit.id)
     // 挂起态：任何变更都不得触达磁盘，防止低版本覆盖高版本存档
     expect(useAppStore.getState().needsUpgrade).toBe(true)
-    await new Promise((r) => setTimeout(r, 20))
+    // 覆盖 150ms 防抖窗口，排除“延迟写盘”漏检
+    await new Promise((r) => setTimeout(r, 220))
     expect(saveSpy).not.toHaveBeenCalled()
   })
 })

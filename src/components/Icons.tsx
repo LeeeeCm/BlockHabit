@@ -473,16 +473,6 @@ export function IconPlus(props: IconProps) {
   )
 }
 
-/** 每日打卡：积木 + 对勾 */
-export function IconDayCheck(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <rect x="5" y="8.5" width="14" height="10.5" rx="3.2" />
-      <path d="M9 13.4l2 2 4.2-4.4" />
-    </Svg>
-  )
-}
-
 /** 图鉴：四枚圆角小方块 */
 export function IconGallery(props: IconProps) {
   return (
@@ -491,35 +481,6 @@ export function IconGallery(props: IconProps) {
       <rect x="13" y="4.5" width="6.5" height="6.5" rx="2" />
       <rect x="4.5" y="13" width="6.5" height="6.5" rx="2" />
       <rect x="13" y="13" width="6.5" height="6.5" rx="2" fill="currentColor" stroke="none" />
-    </Svg>
-  )
-}
-
-/** 放弃：圆头圆圈叉 */
-export function IconCancel(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <circle cx="12" cy="12" r="8" />
-      <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" />
-    </Svg>
-  )
-}
-
-/** 迷你摆件模式（画中画/小窗） */
-export function IconMiniWidget(props: IconProps) {
-  return (
-    <Svg {...props} strokeWidth={1.8}>
-      <rect x="3.5" y="3.5" width="17" height="17" rx="3.5" />
-      <rect x="11.5" y="11.5" width="7" height="7" rx="1.8" fill="currentColor" stroke="none" />
-    </Svg>
-  )
-}
-
-/** 展开还原全屏主窗口 */
-export function IconExpand(props: IconProps) {
-  return (
-    <Svg {...props} strokeWidth={1.8}>
-      <path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6" />
     </Svg>
   )
 }

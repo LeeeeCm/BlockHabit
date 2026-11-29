@@ -101,9 +101,6 @@ export function canCheckIn(
   return canCheckInHabit(habit, checkIns, day)
 }
 
-export function canUndoCheckIn(checkIns: CheckIn[], habitId: string, day: string): boolean {
-  return dayCheckInsFor(checkIns, habitId, day).length > 0
-}
 /** 当日所有未归档习惯都达标（空习惯列表不算） */
 export function isDayComplete(habits: Habit[], checkIns: CheckIn[], day: string): boolean {
   const active = habits.filter((h) => !h.archivedAt)

@@ -22,7 +22,7 @@ import { LabGroup } from './settings/LabGroup'
 import { PetSettingsGroup } from './settings/PetSettingsGroup'
 import { SystemGroup } from './settings/SystemGroup'
 import { SettingsFooter } from './settings/SettingsFooter'
-const inTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+import { inTauri } from '../platform/runtime'
 
 interface Props {
   onClose: () => void

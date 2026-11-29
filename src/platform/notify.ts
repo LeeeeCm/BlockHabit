@@ -5,9 +5,11 @@
  * - 浏览器：回退 Web Notification（保持既有降级行为）
  * 权限惰性申请：首次真正要发通知时才请求，避免启动弹权限框打扰。
  */
+import { isTauriRuntime } from './runtime'
+
 export async function ensureNotifyPermission(): Promise<boolean> {
   try {
-    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+    if (isTauriRuntime()) {
       const { isPermissionGranted, requestPermission } =
         await import('@tauri-apps/plugin-notification')
       if (await isPermissionGranted()) return true
@@ -26,7 +28,7 @@ export async function ensureNotifyPermission(): Promise<boolean> {
 export async function notify(title: string, body: string): Promise<void> {
   if (!(await ensureNotifyPermission())) return
   try {
-    if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+    if (isTauriRuntime()) {
       const { sendNotification } = await import('@tauri-apps/plugin-notification')
       sendNotification({ title, body })
       return

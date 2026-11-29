@@ -1,5 +1,6 @@
 import type { AppState } from '../types'
 import { prepareImport } from './adapter'
+import { isTauriRuntime } from '../platform/runtime'
 
 /**
  * 数据主权（F3）：应用内可见、可恢复的本地备份。
@@ -29,7 +30,7 @@ export interface BackupEntry {
 }
 
 function isDesktop(): boolean {
-  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+  return isTauriRuntime()
 }
 
 async function dataDir(): Promise<string> {

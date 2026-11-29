@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTransient } from '../platform/useTransient'
+import { downloadDataUrl } from '../platform/download'
 import type { Blueprint, MicroMood } from '../types'
 import { useAppStore } from '../store/appStore'
 import { DEFAULT_ISO_CONFIG } from '../render/iso'
@@ -327,11 +328,8 @@ export function PolaroidModal({ blueprint, onClose }: Props) {
   function handleDownload() {
     const canvas = isBack ? backCanvasRef.current : frontCanvasRef.current
     if (!canvas) return
-    const url = canvas.toDataURL('image/png')
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `blockhabit-${blueprint.id}-${isBack ? 'journal' : 'photo'}.png`
-    a.click()
+    const filename = `blockhabit-${blueprint.id}-${isBack ? 'journal' : 'photo'}.png`
+    downloadDataUrl(filename, canvas.toDataURL('image/png'))
   }
 
   return (

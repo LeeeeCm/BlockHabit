@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTransient } from '../platform/useTransient'
+import { downloadDataUrl } from '../platform/download'
 import { useAppStore } from '../store/appStore'
 import { getBlueprint } from '../logic/blueprints'
 import { currentBuildBlueprintId } from '../logic/blueprint'
@@ -348,12 +349,11 @@ export function MonthlyPosterModal({ onClose }: Props) {
   function handleDownload() {
     const canvas = canvasRef.current
     if (!canvas) return
-    const url = canvas.toDataURL('image/png')
-    const a = document.createElement('a')
     const now = new Date()
-    a.href = url
-    a.download = `blockhabit-poster-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}.png`
-    a.click()
+    downloadDataUrl(
+      `blockhabit-poster-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}.png`,
+      canvas.toDataURL('image/png')
+    )
   }
 
   return (

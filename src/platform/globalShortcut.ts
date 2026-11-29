@@ -5,11 +5,9 @@
  * 失败不抛错：调用方据此把设置回滚并提示，避免出现「开关开着但按了没反应」。
  */
 
-export const QUICK_CHECKIN_SHORTCUT = 'CommandOrControl+Alt+H'
+import { isTauriRuntime } from './runtime'
 
-function isTauriRuntime(): boolean {
-  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
-}
+export const QUICK_CHECKIN_SHORTCUT = 'CommandOrControl+Alt+H'
 
 export async function registerQuickCheckIn(handler: () => void | Promise<void>): Promise<boolean> {
   if (!isTauriRuntime()) return false

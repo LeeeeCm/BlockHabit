@@ -16,6 +16,8 @@ export type PersistenceStore = StoreApi<AppStore>
 let flushNowImpl: (() => void) | null = null
 /** 最近一次落盘的 Promise（供退出握手等待在途写入完成） */
 let lastSavePromise: Promise<void> = Promise.resolve()
+/** 读档失败/需升级挂起时注入的恢复函数；导入成功后调用（D-20261130-142） */
+let resumePersistenceImpl: (() => void) | null = null
 
 /** 关键变更（打卡/撤销/领取/补卡/导入）绕过防抖立即写盘（由 store action 调用） */
 export function requestFlushNow(): void {
@@ -107,75 +109,95 @@ export async function initPersistence(
   } finally {
     resolvePersistenceReadyImpl?.()
   }
-  if (suspendPersistence) return
+  /** 挂起期间恢复用：导入成功后安装保存订阅并立即写一次当前状态 */
+  let resumePersistence: (() => void) | null = null
+  const startSaving = (initialState?: AppState, refreshAllowance = true) => {
+    // F8：启动时结算本月修复积木额度（跨月后第一次打开就能拿到当月额度）
+    if (refreshAllowance) store.getState().refreshRepairAllowance()
 
-  // F8：启动时结算本月修复积木额度（跨月后第一次打开就能拿到当月额度）
-  store.getState().refreshRepairAllowance()
+    let timer: number | undefined
+    let pendingState: AppState | null = null
 
-  let timer: number | undefined
-  let pendingState: AppState | null = null
+    /** 在途 + 排队中的写盘数量：0 表示可以立即同步发起（保持"关键动作立即落盘"的既有语义） */
+    let pendingWrites = 0
+    /** 写盘串行队列：后一笔必须等前一笔落地，杜绝共用状态互相截断 */
+    let saveChain: Promise<void> = Promise.resolve()
 
-  /** 在途 + 排队中的写盘数量：0 表示可以立即同步发起（保持"关键动作立即落盘"的既有语义） */
-  let pendingWrites = 0
-  /** 写盘串行队列：后一笔必须等前一笔落地，杜绝共用状态互相截断 */
-  let saveChain: Promise<void> = Promise.resolve()
-
-  function persistState(state: AppState): void {
-    // 唯一白名单在 store/serializeState；saveError/hydrated 等运行时字段自然被排除
-    const payload = serializeState(state)
-    const exec = () =>
-      adapter
-        .save(payload)
-        .then(() => {
-          // 恢复成功后清除错误标记；该 setState 会再触发一次订阅，但输出相同、自然收敛
-          if (store.getState().saveError !== undefined) {
-            store.setState({ saveError: undefined })
-          }
-        })
-        .catch(() => {
-          // 首次失败才置位，避免"失败→订阅→再保存→再失败"的循环
-          if (store.getState().saveError === undefined) {
-            store.setState({ saveError: Date.now() })
-          }
-        })
-    // 队列空闲时立即发起（保持同步语义）；否则排到队尾，等上一笔完成
-    const run = pendingWrites === 0 ? exec() : saveChain.then(exec)
-    pendingWrites++
-    saveChain = run.finally(() => {
-      pendingWrites--
-    })
-    // forceFlush 等待整条链（含排队中的写入）
-    lastSavePromise = saveChain
-  }
-
-  function flushSave() {
-    if (timer) {
-      clearTimeout(timer)
-      timer = undefined
+    function persistState(state: AppState): void {
+      // 唯一白名单在 store/serializeState；saveError/hydrated 等运行时字段自然被排除
+      const payload = serializeState(state)
+      const exec = () =>
+        adapter
+          .save(payload)
+          .then(() => {
+            // 恢复成功后清除错误标记；该 setState 会再触发一次订阅，但输出相同、自然收敛
+            if (store.getState().saveError !== undefined) {
+              store.setState({ saveError: undefined })
+            }
+          })
+          .catch(() => {
+            // 首次失败才置位，避免"失败→订阅→再保存→再失败"的循环
+            if (store.getState().saveError === undefined) {
+              store.setState({ saveError: Date.now() })
+            }
+          })
+      // 队列空闲时立即发起（保持同步语义）；否则排到队尾，等上一笔完成
+      const run = pendingWrites === 0 ? exec() : saveChain.then(exec)
+      pendingWrites++
+      saveChain = run.finally(() => {
+        pendingWrites--
+      })
+      // forceFlush 等待整条链（含排队中的写入）
+      lastSavePromise = saveChain
     }
-    if (!pendingState) return
-    const state = pendingState
-    pendingState = null
-    persistState(state)
-  }
-  flushNowImpl = flushSave
 
-  store.subscribe((state) => {
-    if (!state.hydrated) return
-    pendingState = state
-    clearTimeout(timer)
-    timer = setTimeout(() => {
-      flushSave()
-    }, 150)
-  })
-
-  if (typeof window !== 'undefined') {
-    window.addEventListener('beforeunload', flushSave)
-    window.addEventListener('pagehide', flushSave)
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') {
-        flushSave()
+    function flushSave() {
+      if (timer) {
+        clearTimeout(timer)
+        timer = undefined
       }
+      if (!pendingState) return
+      const state = pendingState
+      pendingState = null
+      persistState(state)
+    }
+    flushNowImpl = flushSave
+
+    store.subscribe((state) => {
+      if (!state.hydrated) return
+      pendingState = state
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        flushSave()
+      }, 150)
     })
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('beforeunload', flushSave)
+      window.addEventListener('pagehide', flushSave)
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          flushSave()
+        }
+      })
+    }
+
+    // 导入恢复：当前状态在订阅安装前已经写入 store，必须显式补一次落盘
+    if (initialState) persistState(initialState)
   }
+
+  if (suspendPersistence) {
+    resumePersistence = () => {
+      resumePersistence = null
+      startSaving(store.getState(), false)
+    }
+    resumePersistenceImpl = () => resumePersistence?.()
+    return
+  }
+  startSaving()
+}
+
+/** 读档失败/需升级挂起后，用户成功导入备份时恢复持久化（D-20261130-142） */
+export function resumePersistenceAfterImport(): void {
+  resumePersistenceImpl?.()
 }

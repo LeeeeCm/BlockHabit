@@ -15,7 +15,6 @@ export const zh: TranslationSchema = {
     weekdays: ['日', '一', '二', '三', '四', '五', '六'],
     weekdaysShort: ['一', '二', '三', '四', '五', '六', '日'],
     weekdaysSingle: ['一', '二', '三', '四', '五', '六', '日'],
-    dateHeader: (_y, m, d, w) => `${m} 月 ${d} 日 周${w}`,
     monthDay: (m, d) => `${m} 月 ${d} 日`,
     weekdayLabel: (w) => `周${w}`,
     timeMinutes: (m) => `${m} 分钟`,
@@ -112,8 +111,7 @@ export const zh: TranslationSchema = {
     unpinHabit: '取消置顶',
     pinHabit: '置顶习惯',
     addReflectionPlaceholder: '添加打卡随笔...',
-    focusedMinutes: (min) => `已专注 ${min} 分钟`,
-    timerDoneNotify: (name) => `「${name}」计时完成，回到卡片点击打卡`
+    focusedMinutes: (min) => `已专注 ${min} 分钟`
   },
   blockDrop: {
     plusOne: '+1 积木',
@@ -138,11 +136,6 @@ export const zh: TranslationSchema = {
     ceremonySubtitle: (total) => `由 ${total} 块自律积木构筑`,
     dedication: '奠基铭言',
     dedicate: '镌刻奠基',
-    ambientDawn: '晨曦',
-    ambientNoon: '正午',
-    ambientDusk: '黄昏',
-    ambientNight: '夜灯',
-    ambientHint: '时段感知昼夜光照：积木随晨昏自动调节光影',
     xray: {
       toggleTooltip: '开启/关闭透视考古探针',
       btn: '透视考古'
@@ -347,14 +340,7 @@ export const zh: TranslationSchema = {
       interval30m: '30 分钟',
       interval1h: '1 小时',
       interval3h: '3 小时',
-      providerLabel: '服务商',
-      providerNextcloud: 'Nextcloud',
-      providerJianguoyun: '坚果云',
-      providerSynology: '群晖',
-      providerGeneric: '通用',
-      appPasswordHint: '请使用「应用专用密码」，不要填登录密码（开启两步验证后登录密码会失败）。',
       testButton: '测试连接',
-      testing: '正在检查…',
       testSuccess: '连接正常，可以同步。',
       testFail: '连接失败，请按下方提示处理。',
       clearCredentials: '清除保存的凭据',
@@ -814,15 +800,7 @@ export const zh: TranslationSchema = {
     startHint: '从今日页或摆件开始；关掉应用后计时仍按真实时间继续。',
     focusing: '专注中',
     ready: '时间到，确认后落块',
-    remaining: (text) => `剩余 ${text}`,
-    confirmCheckIn: '确认落块',
-    extendFive: '再等 5 分钟',
-    giveUp: '放弃本次专注',
-    giveUpConfirm: '确定放弃？不会产生打卡。',
-    gaveUp: '已放弃，本次没有打卡',
-    persistedHint: '计时按真实时间计算，重开应用会直接显示当前状态',
-    notificationBody: (name) => `「${name}」专注时间到，确认后落块`,
-    moreSessions: (n) => `另有 ${n} 个专注`
+    notificationBody: (name) => `「${name}」专注时间到，确认后落块`
   },
   pet: { hint: '桌宠：双击打开主窗，右键打开桌宠设置，拖动可移动' }
 }

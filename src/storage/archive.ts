@@ -5,6 +5,7 @@ import { BLUEPRINT_CAPACITY } from '../logic/builds'
 import { dateKey } from '../logic/dates'
 import { prepareImport, SCHEMA_VERSION } from './adapter'
 import { serializeState } from '../store/serializeState'
+import { downloadBlob as browserDownloadBlob } from '../platform/download'
 import {
   ARCHIVE_FORMAT_VERSION,
   buildArchiveReadme,
@@ -31,8 +32,6 @@ export * from './archiveZip'
 
 export const ARCHIVE_FOLDER_PREFIX = 'BlockHabit-Archive-'
 export const ARCHIVE_TMP_PREFIX = '.tmp-archive-'
-/** 建筑图逻辑尺寸（透明背景，物理 2×） */
-export const ARCHIVE_BUILDING_PX = 320
 
 /* ---------------- 时间 / 文件名 ---------------- */
 
@@ -291,34 +290,8 @@ export function downloadBlobFile(
   bytes: Uint8Array,
   mime = 'application/zip'
 ): boolean {
-  if (
-    typeof document === 'undefined' ||
-    typeof Blob === 'undefined' ||
-    typeof URL === 'undefined'
-  ) {
-    return false
-  }
-  try {
-    const blob = new Blob([bytes as unknown as BlobPart], { type: mime })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = filename
-    anchor.style.display = 'none'
-    document.body.appendChild(anchor)
-    anchor.click()
-    anchor.remove()
-    window.setTimeout(() => {
-      try {
-        URL.revokeObjectURL(url)
-      } catch {
-        // 忽略
-      }
-    }, 0)
-    return true
-  } catch {
-    return false
-  }
+  if (typeof Blob === 'undefined') return false
+  return browserDownloadBlob(filename, new Blob([bytes as unknown as BlobPart], { type: mime }))
 }
 
 /* ---------------- 桌面端文件系统适配 ---------------- */

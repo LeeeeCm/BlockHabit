@@ -10,9 +10,9 @@ import {
   type BackupEntry
 } from '../storage/backups'
 import type { AppState } from '../types'
+import { inTauri } from '../platform/runtime'
+import { downloadBlob } from '../platform/download'
 import { ArchiveExportPanel } from './ArchiveExportPanel'
-
-const inTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 
 type Toast = (message: string, durationMs?: number) => void
 
@@ -32,12 +32,7 @@ export function ArchiveDataPanel({ onImportFile }: DataPanelProps) {
 
   function doExport() {
     const blob = new Blob([exportData()], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `blockhabit-backup-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadBlob(`blockhabit-backup-${new Date().toISOString().slice(0, 10)}.json`, blob)
   }
 
   return (

@@ -115,60 +115,6 @@
 
 /* ===== 到点提醒（Reminder）===== */
 
-/* 积木风时间步进器：方块按钮 + 等宽数字，与 .seg 同一圆角/描边语言 */
-.time-stepper {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.time-stepper .ts-part {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.time-stepper .ts-btn {
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--fs-body);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--ink-2);
-  background: var(--bg);
-  border: 1.5px solid var(--line);
-  border-radius: 6px;
-  transition:
-    border-color var(--dur-xs) var(--ease-default),
-    color var(--dur-xs) var(--ease-default),
-    transform var(--dur-2xs) var(--ease-default);
-}
-.time-stepper .ts-btn:hover {
-  border-color: var(--accent);
-  color: var(--ink);
-}
-.time-stepper .ts-btn:active {
-  transform: translateY(1px) scale(0.94);
-}
-.time-stepper .ts-num {
-  min-width: 2.4ch;
-  padding: 3px 4px;
-  text-align: center;
-  font-weight: 700;
-  font-size: var(--fs-subhead);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1.5px solid var(--line);
-  border-radius: 6px;
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ink) 8%, transparent);
-}
-.time-stepper .ts-colon {
-  font-weight: 700;
-  color: var(--ink-2);
-}
-
 /* 提醒弹窗顶部：积木依次掉落咬合入场（配合首块落定播咬合声） */
 .reminder-dialog {
   width: 380px;

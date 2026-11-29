@@ -1,4 +1,5 @@
 import { sha256Hex, utf8Encode } from '../storage/archiveZip'
+import { isTauriRuntime } from './runtime'
 
 /**
  * C4 §4 方案 B：OS 凭据管理器（Windows Credential Manager）适配层。
@@ -16,10 +17,6 @@ import { sha256Hex, utf8Encode } from '../storage/archiveZip'
 export type CredentialStoreState = 'unknown' | 'available' | 'unavailable'
 
 let storeState: CredentialStoreState = 'unknown'
-
-function isTauriRuntime(): boolean {
-  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
-}
 
 /** 上次探测结论（同步读取；UI 用它决定提示文案） */
 export function credentialStoreState(): CredentialStoreState {
