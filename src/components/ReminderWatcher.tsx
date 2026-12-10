@@ -35,10 +35,15 @@ export function ReminderWatcher() {
       const store = useAppStore.getState()
       const reminderStore = useReminderStore.getState()
       const now = new Date()
-      const day = todayKey()
+      const day = todayKey(now)
       const enabled = store.settings.remindersEnabled !== false
       const log = store.reminderLog ?? {}
       const liveHabits = store.habits.filter((h) => !h.archivedAt)
+
+      // 跨天先移除昨天的待办，让当天的同一习惯可以重新入队。
+      for (const item of reminderStore.pending) {
+        if (todayKey(new Date(item.firedAt)) !== day) reminderStore.dismiss(item.habitId)
+      }
 
       for (const habit of liveHabits) {
         if (!habit.reminder) continue

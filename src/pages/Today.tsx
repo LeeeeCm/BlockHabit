@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTransient } from '../platform/useTransient'
 import type { CheckInResult, Habit, HabitPeriod } from '../types'
 import { useAppStore } from '../store/appStore'
@@ -45,7 +45,12 @@ interface Props {
   onFocusConsumed?: () => void
 }
 
-export default function Today({ onCelebrate, onGoBuild, focusHabitId, onFocusConsumed }: Props) {
+export default memo(function Today({
+  onCelebrate,
+  onGoBuild,
+  focusHabitId,
+  onFocusConsumed
+}: Props) {
   const { t } = useI18n()
   const habits = useAppStore((s) => s.habits)
   const checkIns = useAppStore((s) => s.checkIns)
@@ -88,14 +93,17 @@ export default function Today({ onCelebrate, onGoBuild, focusHabitId, onFocusCon
   }, [day])
   // memo 化：下游 categories/filteredActive/metCount/grouped 的 useMemo 依赖此引用
   const active = useMemo(() => habits.filter((h) => !h.archivedAt), [habits])
-  const archived = habits.filter((h) => h.archivedAt)
+  const archived = useMemo(() => habits.filter((h) => h.archivedAt), [habits])
   // D-20261129-136：今日页永远显示主线第一座未完成建筑，不受图鉴当前查看的建筑影响
   const buildBlueprintId = useMemo(
     () => currentBuildBlueprintId(completedBlueprintIds),
     [completedBlueprintIds]
   )
   const blueprint = getBlueprint(buildBlueprintId)
-  const placedCount = builds.filter((b) => b.blueprintId === buildBlueprintId).length
+  const placedCount = useMemo(
+    () => builds.filter((b) => b.blueprintId === buildBlueprintId).length,
+    [builds, buildBlueprintId]
+  )
   const total = blueprint.blocks.length
   const percent = Math.min(100, Math.round((placedCount / total) * 100))
   const placedCountRef = useRef(placedCount)
@@ -210,9 +218,10 @@ export default function Today({ onCelebrate, onGoBuild, focusHabitId, onFocusCon
     focusHabitCard(focusHabitId)
     focusConsumedRef.current?.()
   }, [focusHabitId])
-  function showToast(text: string, accent = false) {
-    setTransientToast({ text, accent }, 2400)
-  }
+  const showToast = useCallback(
+    (text: string, accent = false) => setTransientToast({ text, accent }, 2400),
+    [setTransientToast]
+  )
 
   const handleStartFirst = useCallback(() => {
     triggerHaptic('selection')
@@ -226,7 +235,7 @@ export default function Today({ onCelebrate, onGoBuild, focusHabitId, onFocusCon
       addHabit(name, templateFrequency(), { period: template.period })
       showToast(t.templates.created(name), true)
     },
-    [t, addHabit]
+    [t, addHabit, showToast]
   )
 
   const handleNudgeEnable = useCallback(() => {
@@ -237,7 +246,7 @@ export default function Today({ onCelebrate, onGoBuild, focusHabitId, onFocusCon
     // 在用户点「开启提醒」的当下申请系统通知权限，避免 21:00 突然弹权限框
     void ensureNotifyPermission()
     showToast(t.eveningNudge.enabledToast, true)
-  }, [t, updateSettings])
+  }, [t, updateSettings, showToast])
 
   const handleNudgeDecline = useCallback(() => {
     setNudgeConsent('declined')
@@ -282,7 +291,7 @@ export default function Today({ onCelebrate, onGoBuild, focusHabitId, onFocusCon
       // B1：连击每满 7 天掉落的积木是点缀色奖励块 —— 让用户知道这块为什么不一样
       if (res.bonus) showToast(t.today.streakBonusToast(7), true)
     },
-    [t, completedBlueprintIds, buildBlueprintId]
+    [t, completedBlueprintIds, buildBlueprintId, showToast]
   )
 
   const handleEdit = useCallback((h: Habit) => {
@@ -292,7 +301,7 @@ export default function Today({ onCelebrate, onGoBuild, focusHabitId, onFocusCon
 
   const handleNoteSaved = useCallback(() => {
     showToast(t.reflections.engravedToast, true)
-  }, [t])
+  }, [t, showToast])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -497,4 +506,4 @@ export default function Today({ onCelebrate, onGoBuild, focusHabitId, onFocusCon
       </div>
     </div>
   )
-}
+})

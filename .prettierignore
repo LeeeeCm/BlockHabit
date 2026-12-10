@@ -8,4 +8,3 @@ docs/
 .tmp-verify/
 *.md
 package-lock.json
-src/locales/

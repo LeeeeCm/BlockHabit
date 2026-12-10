@@ -294,9 +294,12 @@ export function useSync() {
       return false
     }
 
-    // 未完成磁盘加载前不同步（防内存空态覆盖云端）；存档来自更高版本时挂起同步。
+    // 未完成磁盘加载前不同步（防内存空态覆盖云端）；存档来自更高版本、或读档失败时同样挂起。
+    // 读档失败（loadFailed）时内存里是空态：若放行同步，「空态 ∪ 远端」会经 importData
+    // 恢复持久化，把只是暂时读不出来的真实存档覆盖掉 —— 启动 2s 后的自动同步就会触发。
     // hydrated=true 蕴含 initPersistence 已同步连续完成订阅注册，无需再 await persistenceReady。
-    if (!useAppStore.getState().hydrated || useAppStore.getState().needsUpgrade) {
+    const local = useAppStore.getState()
+    if (!local.hydrated || local.needsUpgrade || local.loadFailed) {
       return false
     }
 
@@ -315,7 +318,9 @@ export function useSync() {
       }
 
       try {
-        await pushRemoteState(currentConfig, JSON.stringify(finalState, null, 2), remote.etag)
+        await pushRemoteState(currentConfig, JSON.stringify(finalState, null, 2), remote.etag, {
+          createOnly: remote.state === null
+        })
       } catch (err) {
         if (!(err instanceof WebDavError && err.code === 'conflict')) throw err
         // 条件写失败（412）：远端已被其他设备更新 → 以当前 store 状态（含第一次合并结果）重新合并、再推一次
@@ -325,7 +330,9 @@ export function useSync() {
           remerged = mergeAppState(remerged, retry.state)
           useAppStore.getState().importData(JSON.stringify(remerged))
         }
-        await pushRemoteState(currentConfig, JSON.stringify(remerged, null, 2), retry.etag)
+        await pushRemoteState(currentConfig, JSON.stringify(remerged, null, 2), retry.etag, {
+          createOnly: retry.state === null
+        })
         finalState = remerged
       }
 

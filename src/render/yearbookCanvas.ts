@@ -3,7 +3,7 @@ import type { TranslationSchema } from '../i18n/types'
 import type { BuildingEntry, YearbookModel } from '../logic/yearbook'
 import { formatPeakHour } from '../logic/yearbook'
 import { blueprints } from '../logic/blueprints'
-import { downloadBlob } from '../platform/download'
+import { canvasToPngBlob, downloadBlob } from '../platform/download'
 import { paletteFromDocument, withAlpha, type IsoPalette } from './iso'
 import { paintModelStage, type Rect } from './modelStage'
 import {
@@ -238,7 +238,8 @@ function habitLabel(t: TranslationSchema, name: string): string {
 }
 
 function blueprintLabel(t: TranslationSchema, blueprintId: string): string {
-  return t.blueprints[blueprintId] || blueprintId
+  const names: Readonly<Record<string, string>> = t.blueprints
+  return names[blueprintId] || blueprintId
 }
 
 /** 等距建筑缩略图：fit → 地基 → 画家排序 → 积木（与画报/相纸/图鉴共用 modelStage） */
@@ -650,27 +651,11 @@ export function yearbookMarkdownFileName(year: number): string {
   return `blockhabit-yearbook-${year}.md`
 }
 
-function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
-  if (typeof canvas.toBlob !== 'function') return Promise.resolve(null)
-  return new Promise<Blob | null>((resolve) => {
-    try {
-      canvas.toBlob((blob) => resolve(blob), 'image/png')
-    } catch {
-      resolve(null)
-    }
-  })
-}
-
-/** 用 blob + a[download] 触发一次浏览器下载；返回是否已触发 */
-function downloadPngBlob(blob: Blob, fileName: string): boolean {
-  return downloadBlob(fileName, blob)
-}
-
 /** 保存 PNG（下载）；返回是否成功。调用方负责 toast 文案 */
 export async function saveYearbookPng(canvas: HTMLCanvasElement, year: number): Promise<boolean> {
   const blob = await canvasToPngBlob(canvas)
   if (!blob) return false
-  return downloadPngBlob(blob, yearbookPngFileName(year))
+  return downloadBlob(yearbookPngFileName(year), blob)
 }
 
 /**
@@ -697,5 +682,5 @@ export async function copyYearbookPng(
       // 无权限 / NotAllowedError / 用户拒绝：走下载降级
     }
   }
-  return downloadPngBlob(blob, yearbookPngFileName(year)) ? 'downloaded' : 'failed'
+  return downloadBlob(yearbookPngFileName(year), blob) ? 'downloaded' : 'failed'
 }

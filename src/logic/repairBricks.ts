@@ -1,3 +1,7 @@
+import { daysBetweenKeys } from './dates'
+
+export { daysBetweenKeys } from './dates'
+
 /**
  * F8：修复积木经济（宽口径）
  *
@@ -38,8 +42,8 @@ export interface AllowanceResult {
 }
 
 /**
- * 月度额度结算：月份变了就把库存补足到 REPAIR_MONTHLY_QUOTA（不清空已有的里程碑奖励）。
- * 幂等：同一个月内反复调用不再发放。
+ * 月度额度结算：进入比上次结算更新的月份才补足库存，保留已有的里程碑奖励。
+ * 已结算月份只向前推进，时钟回拨期间继续沿用该月份。
  */
 export function refreshMonthlyAllowance(
   count: number,
@@ -48,7 +52,9 @@ export function refreshMonthlyAllowance(
 ): AllowanceResult {
   const month = monthKeyOf(now)
   const safeCount = Math.max(0, Math.min(REPAIR_MAX, count))
-  if (storedMonth === month) return { count: safeCount, month, granted: 0 }
+  if (storedMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(storedMonth) && storedMonth >= month) {
+    return { count: safeCount, month: storedMonth, granted: 0 }
+  }
   const next = Math.min(REPAIR_MAX, Math.max(safeCount, REPAIR_MONTHLY_QUOTA))
   return { count: next, month, granted: next - safeCount }
 }
@@ -73,12 +79,6 @@ export function repairBricksForStreak(
 }
 
 /** 补签窗口：today 与 date 都在 'YYYY-MM-DD' 口径下比较 */
-export function daysBetweenKeys(fromKey: string, toKey: string): number {
-  const from = new Date(fromKey + 'T00:00:00').getTime()
-  const to = new Date(toKey + 'T00:00:00').getTime()
-  return Math.round((to - from) / 86400000)
-}
-
 export function isWithinRepairWindow(
   dateKey: string,
   todayKey: string,

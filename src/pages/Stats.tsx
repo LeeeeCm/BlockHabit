@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTransient } from '../platform/useTransient'
 import { useAppStore } from '../store/appStore'
-import { bestStreak, currentStreak } from '../logic/streak'
 import { echoDaysAgo as echoDaysAgoFor, pickEchoEntry } from '../logic/echo'
 import { useTodayKey } from '../logic/useTodayKey'
+import { todayKey } from '../logic/dates'
 import { GuideTip } from '../components/GuideTip'
 import { MemorabiliaDialog } from '../components/MemorabiliaDialog'
 import { IconNote, IconStats } from '../components/Icons'
@@ -16,7 +16,7 @@ import { StatsEchoCapsule } from './stats/StatsEchoCapsule'
 import { StatsHeader } from './stats/StatsHeader'
 import { StatsMetricsView } from './stats/StatsMetricsView'
 import { StatsRepairDialog } from './stats/StatsRepairDialog'
-import type { RepairTarget, StatsRow } from './stats/types'
+import type { RepairTarget } from './stats/types'
 
 export default function Stats() {
   const { t } = useI18n()
@@ -24,7 +24,7 @@ export default function Stats() {
   const checkIns = useAppStore((s) => s.checkIns)
   const repairBricks = useAppStore((s) => s.repairBricks ?? 0)
   const refreshRepairAllowance = useAppStore((s) => s.refreshRepairAllowance)
-  const useRepairBrick = useAppStore((s) => s.useRepairBrick)
+  const applyRepairBrick = useAppStore((s) => s.useRepairBrick)
   const toggleCheckInStar = useAppStore((s) => s.toggleCheckInStar)
 
   const [viewMode, setViewMode] = useState<'metrics' | 'chronicle'>('metrics')
@@ -48,7 +48,7 @@ export default function Stats() {
   // 页面提示（D-20261110-054）：有在册习惯时首次给出热图读法；状态初始化时只读一次 localStorage
   const [showGuideTip, setShowGuideTip] = useState(() => !hasSeenTip('stats'))
 
-  // 稳定引用：避免 rows useMemo 每次渲染失效（切换页签重挂时自然刷新）
+  // 统计页挂载时的连胜计算基准。
   const now = useMemo(() => new Date(), [])
   const today = useTodayKey()
   const active = useMemo(() => habits.filter((h) => !h.archivedAt), [habits])
@@ -57,25 +57,6 @@ export default function Stats() {
   useEffect(() => {
     if (guideTipVisible) markTipSeen('stats')
   }, [guideTipVisible])
-
-  const rows = useMemo<StatsRow[]>(
-    () =>
-      habits.map((h) => {
-        const hCheckIns = checkIns.filter((c) => c.habitId === h.id && !c.deletedAt)
-        const totalMinutes = hCheckIns.reduce(
-          (sum, c) => sum + (c.actualMinutes ?? h.targetMinutes ?? 0),
-          0
-        )
-        return {
-          habit: h,
-          current: currentStreak(h, checkIns, now),
-          best: bestStreak(h, checkIns),
-          total: hCheckIns.length,
-          totalMinutes
-        }
-      }),
-    [habits, checkIns, now]
-  )
 
   const grandTotalMinutes = useMemo(
     () => checkIns.reduce((sum, c) => (c.deletedAt ? sum : sum + (c.actualMinutes ?? 0)), 0),
@@ -91,6 +72,7 @@ export default function Stats() {
   )
   // 手账长廊项目过滤
   const chronicleItems = useMemo(() => {
+    if (viewMode !== 'chronicle') return []
     // D-20261126-118：写了自定义心境也算一条手账（不一定有随笔）
     let list = checkIns.filter((c) => !c.deletedAt && (c.note?.trim() || c.moodNote?.trim()))
     if (filterHabitId !== 'all') {
@@ -121,13 +103,13 @@ export default function Stats() {
     }
     list.sort((a, b) => b.date.localeCompare(a.date))
     return list
-  }, [checkIns, filterHabitId, filterMood, onlyStarred, searchQuery, habits, t.microMood])
+  }, [viewMode, checkIns, filterHabitId, filterMood, onlyStarred, searchQuery, habits, t.microMood])
 
   async function handleExportMarkdown() {
     const lines = [
       `# BlockHabit ${t.stats.exportTitle}`,
       '',
-      `> ${t.stats.exportDate}: ${new Date().toISOString().slice(0, 10)} | ${t.stats.exportCount(chronicleItems.length)}`,
+      `> ${t.stats.exportDate}: ${todayKey()} | ${t.stats.exportCount(chronicleItems.length)}`,
       '',
       '---',
       ''
@@ -165,7 +147,7 @@ export default function Stats() {
       showToast(t.reflections.exportSuccessToast, 2500)
     } catch {
       const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' })
-      downloadBlob(`blockhabit-chronicle-${new Date().toISOString().slice(0, 10)}.md`, blob)
+      downloadBlob(`blockhabit-chronicle-${todayKey()}.md`, blob)
       showToast(t.reflections.exportSuccessToast)
     }
   }
@@ -237,7 +219,7 @@ export default function Stats() {
             t={t}
             habits={habits}
             checkIns={checkIns}
-            rows={rows}
+            now={now}
             today={today}
             repairBricks={repairBricks}
             onRequestRepair={setRepairTarget}
@@ -271,7 +253,7 @@ export default function Stats() {
             repairBricks={repairBricks}
             onCancel={() => setRepairTarget(null)}
             onConfirm={() => {
-              const res = useRepairBrick(repairTarget.habitId, repairTarget.date)
+              const res = applyRepairBrick(repairTarget.habitId, repairTarget.date)
               if (res.ok) {
                 showToast(t.stats.repairSuccessToast(repairTarget.habitName), 2500)
               } else {
@@ -281,6 +263,7 @@ export default function Stats() {
                   'no-habit': t.stats.repairNoHabitToast,
                   archived: t.stats.repairArchivedToast,
                   future: t.stats.repairFutureToast,
+                  'out-of-window': t.stats.repairLimitToast,
                   'before-creation': t.stats.repairBeforeCreationToast
                 }
                 showToast(reasonToast[res.reason ?? ''] ?? t.stats.repairFailToast, 2500)

@@ -36,13 +36,13 @@ fn empty_secret_means_delete(secret: &str) -> bool {
 /// 空串会被 keyring 当成合法条目，因此必须在这里拒掉。
 pub(crate) fn validate_account(account: &str) -> Result<(), &'static str> {
     if account.is_empty() || account.len() > MAX_ACCOUNT_LEN {
-        return Err(ERR_INVALID_ACCOUNT)
+        return Err(ERR_INVALID_ACCOUNT);
     }
     if !account
         .chars()
         .all(|c| c.is_ascii_hexdigit() || c == '-' || c == '_')
     {
-        return Err(ERR_INVALID_ACCOUNT)
+        return Err(ERR_INVALID_ACCOUNT);
     }
     Ok(())
 }

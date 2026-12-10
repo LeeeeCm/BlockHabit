@@ -1,5 +1,4 @@
-import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { renderReact as render } from '../testSupport/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsFooter } from './settings/SettingsFooter'
 import { PetSettingsGroup } from './settings/PetSettingsGroup'
@@ -16,24 +15,6 @@ import { PET_COLORS } from '../pet/types'
  * - 单个/多个动作按钮都占满行宽（.settings-actions 等分），说明文字在按钮下方独立成行；
  * - 桌宠色板铺满行宽且材质色数量够排满网格。
  */
-
-function render(ui: React.ReactElement) {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  act(() => {
-    root.render(ui)
-  })
-  return {
-    container,
-    unmount: () => {
-      act(() => {
-        root.unmount()
-      })
-      container.remove()
-    }
-  }
-}
 
 beforeEach(() => {
   useAppStore.setState({

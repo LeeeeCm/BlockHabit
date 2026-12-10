@@ -1,6 +1,7 @@
 import type { AppState, CheckIn, DayClaim, Habit, PlacedBlock } from '../types'
 import type { TranslationSchema } from '../i18n/types'
-import { addDays, dateKey, parseKey, weekStart } from './dates'
+import { addDays, dateKey, localDateKeyOfIso, parseKey, parseTimestamp, weekStart } from './dates'
+import { completionDateOfBuilds } from './buildingArchive'
 import { habitActiveOnDay, isHabitDueOnDay } from './checkin'
 import { blueprints } from './blueprints'
 
@@ -134,14 +135,6 @@ function yearOfKey(key: string | undefined | null): number | null {
   return Number(key.slice(0, 4))
 }
 
-/** ISO UTC 时间戳 → 本地日期键；非法返回 null */
-function localDateKeyOfIso(iso: string | undefined | null): string | null {
-  if (typeof iso !== 'string' || iso.length === 0) return null
-  const ms = Date.parse(iso)
-  if (!Number.isFinite(ms)) return null
-  return dateKey(new Date(ms))
-}
-
 function liveCheckIns(state: YearbookState): CheckIn[] {
   return state.checkIns.filter((c) => !c.deletedAt)
 }
@@ -175,7 +168,7 @@ function buildsOfBlueprint(state: YearbookState, blueprintId: string): PlacedBlo
 function maxPlacedDateKey(blocks: PlacedBlock[]): string | null {
   let maxMs = -Infinity
   for (const b of blocks) {
-    const ms = Date.parse(b.placedAt)
+    const ms = parseTimestamp(b.placedAt)
     if (Number.isFinite(ms) && ms > maxMs) maxMs = ms
   }
   return maxMs === -Infinity ? null : dateKey(new Date(maxMs))
@@ -185,7 +178,7 @@ function maxPlacedDateKey(blocks: PlacedBlock[]): string | null {
 function minPlacedDateKey(blocks: PlacedBlock[]): string | null {
   let minMs = Infinity
   for (const b of blocks) {
-    const ms = Date.parse(b.placedAt)
+    const ms = parseTimestamp(b.placedAt)
     if (Number.isFinite(ms) && ms < minMs) minMs = ms
   }
   return minMs === Infinity ? null : dateKey(new Date(minMs))
@@ -230,11 +223,7 @@ function peakOf(counts: Map<number, number>): number | null {
  * 块数未达蓝图容量（旧档 / 撤销 / 未知蓝图）→ null，不伪造日期。
  */
 export function completionDateOf(state: YearbookState, blueprintId: string): string | null {
-  const blueprint = blueprints[blueprintId]
-  if (!blueprint) return null
-  const blocks = buildsOfBlueprint(state, blueprintId)
-  if (blocks.length < blueprint.blocks.length) return null
-  return maxPlacedDateKey(blocks)
+  return completionDateOfBuilds(state.builds, blueprintId)
 }
 
 /** 有事实数据的年份（打卡 / 积木 / 全勤），降序 */
@@ -492,7 +481,8 @@ function focusHours(model: YearbookModel): number {
 }
 
 function blueprintLabel(t: TranslationSchema, blueprintId: string): string {
-  return t.blueprints[blueprintId] || blueprintId
+  const names: Readonly<Record<string, string>> = t.blueprints
+  return names[blueprintId] || blueprintId
 }
 
 function habitLabel(t: TranslationSchema, name: string): string {

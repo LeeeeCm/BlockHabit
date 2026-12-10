@@ -1,5 +1,4 @@
-import type { Blueprint } from '../../types'
-import { DEFAULT_ISO_CONFIG, followResize, isPointInsideCube, worldToScreen } from '../iso'
+import { DEFAULT_ISO_CONFIG, applyZoomAt, followResize, isPointInsideCube } from '../iso'
 import { blendBounds, framingWeight, measureBounds, type ViewBounds } from '../framing'
 import { computeFitView } from '../sceneCamera'
 import {
@@ -10,27 +9,13 @@ import {
   type TouchPoint
 } from '../touchGesture'
 import type { BlockMeta, CubeEntry, HoveredBlock, SceneState, ViewState } from './sceneTypes'
+import { blueprintCenter } from './sceneGeometry'
 
 /**
  * 建造场景的相机与手势数学（拆分自 BuildScene.tsx）：
  * 取景包围盒 / 自适应拟合 / 尺寸跟随、命中检测、拖拽缩放、触摸手势状态迁移。
  * 全部为纯函数或对传入对象（view / gesture state）的原地更新，不读组件闭包。
  */
-
-/** 整座蓝图的中心：旋转轴必须固定，否则取景范围变化时模型会横向漂移 */
-export function blueprintCenter(blueprint: Blueprint): { cx: number; cy: number } {
-  let minBx = Infinity
-  let maxBx = -Infinity
-  let minBy = Infinity
-  let maxBy = -Infinity
-  for (const b of blueprint.blocks) {
-    minBx = Math.min(minBx, b.x)
-    maxBx = Math.max(maxBx, b.x)
-    minBy = Math.min(minBy, b.y)
-    maxBy = Math.max(maxBy, b.y)
-  }
-  return { cx: Math.round((minBx + maxBx) / 2), cy: Math.round((minBy + maxBy) / 2) }
-}
 
 /**
  * 取景包围盒（D10）：开荒期只框住「已放置的积木」，让第一块就有存在感；
@@ -98,8 +83,7 @@ export function hitTestCube(
   for (let k = cubes.length - 1; k >= 0; k--) {
     const item = cubes[k]
     if (item.i >= placedCount) continue
-    const { sx, sy } = worldToScreen(item.rx, item.ry, item.b.z, cfg)
-    if (isPointInsideCube(mx, my, sx, sy, cfg)) {
+    if (isPointInsideCube(mx, my, item.px, item.py, cfg)) {
       return item
     }
   }
@@ -127,13 +111,6 @@ export function buildHoveredBlock(
   }
 }
 
-/** 以屏幕点 (mx, my) 为锚点缩放到 nextScale（滚轮 / 双指共用同一套变换） */
-export function applyZoomAt(view: ViewState, mx: number, my: number, nextScale: number) {
-  view.panX = mx - ((mx - view.panX) / view.scale) * nextScale
-  view.panY = my - ((my - view.panY) / view.scale) * nextScale
-  view.scale = nextScale
-}
-
 /** 双指缩放：锚点取双指中点，并跟随中点位移做平移 */
 export function applyPinchZoom(
   view: ViewState,
@@ -146,9 +123,9 @@ export function applyPinchZoom(
   const my = center.y - rect.top
   const panDx = center.x - lastCenter.x
   const panDy = center.y - lastCenter.y
-  view.panX = mx - ((mx - view.panX) / view.scale) * nextScale + panDx
-  view.panY = my - ((my - view.panY) / view.scale) * nextScale + panDy
-  view.scale = nextScale
+  applyZoomAt(view, mx, my, nextScale)
+  view.panX += panDx
+  view.panY += panDy
 }
 
 /** 双指移动：有上一帧距离时按比例缩放，返回是否发生了缩放 */

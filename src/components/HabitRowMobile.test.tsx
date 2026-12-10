@@ -1,5 +1,5 @@
 import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { renderReact } from '../testSupport/react'
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest'
 import { HabitRow } from './HabitRow'
 import type { Habit } from '../types'
@@ -9,20 +9,10 @@ import { useAppStore } from '../store/appStore'
 import { todayKey } from '../logic/dates'
 
 function render(ui: React.ReactElement) {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  act(() => {
-    root.render(ui)
-  })
+  const mounted = renderReact(ui)
+  const { container } = mounted
   return {
-    container,
-    unmount: () => {
-      act(() => {
-        root.unmount()
-      })
-      container.remove()
-    },
+    ...mounted,
     getByRole: (role: string, name?: RegExp | string) => {
       const elements = container.querySelectorAll(role === 'button' ? 'button' : role)
       for (const el of elements) {

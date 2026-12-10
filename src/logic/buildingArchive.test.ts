@@ -1,3 +1,4 @@
+import { atLocal, blueprintBlocks, habitFixture } from '../testSupport/fixtures'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { CheckIn, Habit, PlacedBlock } from '../types'
 import { blueprints } from './blueprints'
@@ -20,12 +21,7 @@ import { completionDateOf as yearbookCompletionDateOf } from './yearbook'
 const CREATED = '2024-01-01T00:00:00.000Z'
 
 function habit(id: string, over: Partial<Habit> = {}): Habit {
-  return { id, name: id, frequency: { type: 'daily' }, createdAt: CREATED, ...over }
-}
-
-function atLocal(date: string, hour = 12): string {
-  const [y, m, d] = date.split('-').map(Number)
-  return new Date(y, m - 1, d, hour, 0).toISOString()
+  return habitFixture(id, CREATED, over)
 }
 
 function makeBlocks(
@@ -33,16 +29,11 @@ function makeBlocks(
   dates: string[],
   over: Record<number, Partial<PlacedBlock>> = {}
 ): PlacedBlock[] {
-  const bp = blueprints[blueprintId]
-  return bp.blocks.map((_, index) => ({
-    id: blueprintId + '-' + index,
-    blueprintId,
-    index,
-    placedAt: atLocal(dates[Math.min(index, dates.length - 1)]),
-    fromHabitId: 'h1',
-    bonus: false,
-    ...over[index]
-  }))
+  return blueprintBlocks(
+    blueprints[blueprintId],
+    (index) => atLocal(dates[Math.min(index, dates.length - 1)]),
+    over
+  )
 }
 
 function makeState(over: Partial<BuildingArchiveState> = {}): BuildingArchiveState {

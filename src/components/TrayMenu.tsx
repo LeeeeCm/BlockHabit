@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { useAppStore } from '../store/appStore'
-import { pickAdapter } from '../storage'
+import { loadSavedAppearance } from '../storage/appearance'
 import { useI18n } from '../i18n'
 import type { Language } from '../i18n'
 import type { Theme } from '../types'
@@ -18,23 +18,16 @@ export function TrayMenu() {
 
   useEffect(() => {
     // 1. 初始化读取本地持久化语言与主题（只读同步，不建立自动写回订阅）
-    void pickAdapter()
-      .load()
-      .then((res) => {
-        const saved = res.state
-        if (saved?.settings) {
-          const l = saved.settings.language ?? 'zh'
-          const th = saved.settings.theme ?? 'light'
-          useAppStore.setState((s) => ({
-            settings: { ...s.settings, language: l, theme: th },
-            hydrated: true
-          }))
-          if (typeof document !== 'undefined') {
-            document.documentElement.lang = l
-            document.documentElement.dataset.theme = th
-          }
-        }
-      })
+    let disposed = false
+    void loadSavedAppearance().then((saved) => {
+      if (disposed || !saved) return
+      useAppStore.setState((s) => ({
+        settings: { ...s.settings, ...saved },
+        hydrated: true
+      }))
+      document.documentElement.lang = saved.language
+      document.documentElement.dataset.theme = saved.theme
+    })
 
     // 2. 跨窗口单向事件监听（仅接收主窗口广播，不反向回传）
     let unlistenLang: (() => void) | undefined
@@ -61,6 +54,7 @@ export function TrayMenu() {
     }
 
     return () => {
+      disposed = true
       unlistenLang?.()
       unlistenTheme?.()
     }

@@ -66,9 +66,7 @@ npx tauri signer generate -w <仓库外路径>/blockhabit.key
 > 「A public key has been found, but no private key」——bundler 只认 `TAURI_SIGNING_PRIVATE_KEY`（内容）。
 > 本地复现请用 `$env:TAURI_SIGNING_PRIVATE_KEY = Get-Content -Raw <key>`。
 
-发布构建还必须设置 `VITE_UPDATER_ENABLED=1`（release workflow 已内置）：前端据此启用「检查更新」；
-未设置时即使填了密钥/端点，安装包里的按钮仍是安全禁用态。workflow 在构建前会校验
-`plugins.updater.pubkey`、`endpoints` 与私钥 secret 非空，缺失会直接失败而不是产出坏包。
+桌面端「检查更新」接受两种构建信号。Vite 读取到完整的 `plugins.updater` 公钥与端点时即可启用，Windows 发布 workflow 也显式设置 `VITE_UPDATER_ENABLED=1`。Workflow 仍在签名构建前校验公钥、端点和私钥 secret。浏览器预览提示更新不可用。
 
 ## 2. 发布步骤
 
@@ -118,7 +116,7 @@ $runId = (gh run list --workflow 'Release (macOS)' -L 1 --json databaseId | Conv
 gh run watch $runId --exit-status
 ```
 
-- 运行在 `macos-latest`，构建 `universal-apple-darwin` 的 `.dmg` 与 `.sha256`；不设置 `VITE_UPDATER_ENABLED`，应用内更新在 macOS 上保持关闭。
+- 运行在 `macos-latest`，构建 `universal-apple-darwin` 的 `.dmg` 与 `.sha256`。macOS 预发布包通过该 Release 下载，Windows 正式版更新清单由 Windows 流水线生成。桌面按钮的启用以构建配置为准。
 - Release tag 为 `vX.Y.Z-macos`，**标记为 pre-release**，因此 `/releases/latest/download/latest.json` 仍指向 Windows 正式 release，不会被 macOS 条目顶掉。
 - 未签名 / 未公证：首次打开需在 Finder 中右键 → 打开；尚未经过与 Windows 同等的真机验收。
 - 发布后整理：只保留最新 Windows（latest）与 macOS（pre-release）各一条；旧 release 用 `gh release delete <tag> --yes` 删除，`git tag` 保留以维持版本历史。

@@ -11,6 +11,11 @@ export function prefersReducedMotion(): boolean {
   }
 }
 
+/** 交互画布的设备像素比，上限与等距精灵的默认密度一致。 */
+export function canvasDevicePixelRatio(): number {
+  return typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+}
+
 /** body 滚动锁（引用计数，支持弹窗嵌套）——BottomSheet 与对话框共用 */
 let lockCount = 0
 let originalBodyOverflow = ''

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -9,7 +9,8 @@ import { checkVersions, parseCargoPackageVersion, readVersions, ROOT } from './c
  * 用临时目录构造三份构建文件，覆盖一致 / 不一致 / 缺失 / 解析边界。
  */
 function makeRepo(files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bh-versions-'))
+  const dir = fs.mkdtempSync(path.resolve(os.tmpdir(), 'bh-versions-'))
+  onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }))
   fs.mkdirSync(path.join(dir, 'src-tauri'), { recursive: true })
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(files.packageJson ?? {}, null, 2))
   fs.writeFileSync(

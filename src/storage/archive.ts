@@ -2,7 +2,7 @@ import type { AppState, Language } from '../types'
 import { blueprints } from '../logic/blueprints'
 import { CONTENT_VERSION } from '../logic/blueprints/manifest'
 import { BLUEPRINT_CAPACITY } from '../logic/builds'
-import { dateKey } from '../logic/dates'
+import { dateKey, parseTimestamp } from '../logic/dates'
 import { prepareImport, SCHEMA_VERSION } from './adapter'
 import { serializeState } from '../store/serializeState'
 import { downloadBlob as browserDownloadBlob } from '../platform/download'
@@ -124,7 +124,7 @@ export function completedBuildings(state: AppState): ArchiveBuilding[] {
     if (blocks.length < capacity) continue
     let maxMs = -Infinity
     for (const block of blocks) {
-      const ms = Date.parse(block.placedAt)
+      const ms = parseTimestamp(block.placedAt)
       if (Number.isFinite(ms) && ms > maxMs) maxMs = ms
     }
     if (maxMs === -Infinity) continue
@@ -482,8 +482,10 @@ async function writePackageToFolder(
     finalDir = await fs.join(exportsDir, `${ARCHIVE_FOLDER_PREFIX}${stamp}-${suffix}`)
     suffix += 1
   }
+  const readmePath = await fs.join(finalDir, 'README.md')
+  throwIfAborted(signal)
   await fs.rename(tmpDir, finalDir)
-  return { dir: finalDir, readmePath: await fs.join(finalDir, 'README.md') }
+  return { dir: finalDir, readmePath }
 }
 
 /**

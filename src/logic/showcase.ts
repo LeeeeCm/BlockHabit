@@ -119,16 +119,33 @@ export function rotateBlockCoords(
  * 旋转后的占地足迹：90°/270° 宽深互换；归一化后 minX/minY 恒为 0。
  * 空模型按 1×1 处理（与 getModelFootprint 一致）。
  */
+/**
+ * 足迹缓存：蓝图的 blocks 是静态模块数据，同一 blocks 数组在同一旋转下的占地恒定，
+ * 而落位校验对每个候选位置 × 每个已有落位都要问一次（拖拽时每个 pointer-move 一次）。
+ * 按 blocks 数组引用 + 象限缓存，最多 4 条；结果冻结，调用方只读。
+ */
+const footprintCache = new WeakMap<readonly BlockDef[], Map<number, ModelFootprint>>()
+
 export function getRotatedFootprint(blocks: readonly BlockDef[], rotation: number): ModelFootprint {
-  const coords = rotateBlockCoords(blocks, rotation)
-  if (coords.length === 0) return { width: 1, depth: 1, minX: 0, minY: 0 }
+  let perRotation = footprintCache.get(blocks)
+  if (!perRotation) footprintCache.set(blocks, (perRotation = new Map()))
+  const q = normalizeRotation(rotation)
+  const hit = perRotation.get(q)
+  if (hit) return hit
+  const coords = rotateBlockCoords(blocks, q)
   let maxX = 0
   let maxY = 0
   for (const p of coords) {
     if (p.x > maxX) maxX = p.x
     if (p.y > maxY) maxY = p.y
   }
-  return { width: maxX + 1, depth: maxY + 1, minX: 0, minY: 0 }
+  // 空模型按 1×1 处理（与 getModelFootprint 一致）
+  const footprint: ModelFootprint =
+    coords.length === 0
+      ? { width: 1, depth: 1, minX: 0, minY: 0 }
+      : Object.freeze({ width: maxX + 1, depth: maxY + 1, minX: 0, minY: 0 })
+  perRotation.set(q, footprint)
+  return footprint
 }
 
 export interface BoundingBox {
@@ -158,7 +175,7 @@ export function isAABBOverlapping(a: BoundingBox, b: BoundingBox): boolean {
  */
 export function canPlaceModel(
   target: { blueprintId: string; gridX: number; gridY: number },
-  existing: ShowcasePlacement[],
+  existing: readonly ShowcasePlacement[],
   blueprintsMap: Record<string, Blueprint>,
   gridSize: number = SHOWCASE_GRID_SIZE,
   rotations?: Record<string, number>
@@ -223,34 +240,13 @@ export function canRotatePlacement(
   rotations?: Record<string, number>,
   gridSize: number = SHOWCASE_GRID_SIZE
 ): boolean {
-  const bp = blueprintsMap[blueprintId]
-  if (!bp) return false
-
-  const rot = rotations ?? rotationsFromPlacements(existing)
-  const fp = getRotatedFootprint(bp.blocks, nextRotation)
-  const box: BoundingBox = { x: gridX, y: gridY, width: fp.width, depth: fp.depth }
-
-  // 1. 边界检测：旋转后必须完整容纳在展台网格内
-  if (box.x < 0 || box.y < 0 || box.x + box.width > gridSize || box.y + box.depth > gridSize) {
-    return false
-  }
-
-  // 2. 碰撞检测：与其它已摆放模型的当前旋转占地不得重叠
-  for (const p of existing) {
-    if (p.blueprintId === blueprintId) continue
-    const otherBp = blueprintsMap[p.blueprintId]
-    if (!otherBp) continue
-    const otherFp = getRotatedFootprint(otherBp.blocks, rot[p.blueprintId] ?? 0)
-    const otherBox: BoundingBox = {
-      x: p.gridX,
-      y: p.gridY,
-      width: otherFp.width,
-      depth: otherFp.depth
-    }
-    if (isAABBOverlapping(box, otherBox)) return false
-  }
-
-  return true
+  // 与落位校验共用同一套边界与碰撞检测：把「这座建筑按新朝向」表达成一次带旋转覆盖的落位校验。
+  // 其它建筑仍按各自的 placement.rotation（或显式旋转表）计算占地。
+  const base = rotations ?? rotationsFromPlacements(existing)
+  return canPlaceModel({ blueprintId, gridX, gridY }, existing, blueprintsMap, gridSize, {
+    ...base,
+    [blueprintId]: nextRotation
+  })
 }
 
 /** 为新落成的建筑自动寻找展台上第一个空闲的无碰撞位置 */

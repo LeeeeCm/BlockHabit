@@ -1,4 +1,5 @@
 import type { BlockDef } from '../types'
+import { canvasDevicePixelRatio } from '../platform/dom'
 import {
   DEFAULT_ISO_CONFIG,
   STUD_H,
@@ -236,8 +237,7 @@ export function prepareModelCanvas(
   canvas: HTMLCanvasElement,
   options: ModelCanvasOptions
 ): CanvasRenderingContext2D | null {
-  const ratio =
-    options.dpr ?? Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 2)
+  const ratio = options.dpr ?? canvasDevicePixelRatio()
   canvas.width = options.width * ratio
   canvas.height = options.height * ratio
   const ctx = canvas.getContext('2d')

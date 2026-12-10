@@ -90,7 +90,7 @@ function headerField(header: string): string | null {
 }
 
 /** 极简 CSV 行解析：支持双引号包裹、逗号与 `""` 转义、字段内换行 */
-export function parseCsvRows(text: string): string[][] {
+export function parseCsvRows(text: string): string[][] | null {
   const rows: string[][] = []
   let row: string[] = []
   let field = ''
@@ -127,6 +127,7 @@ export function parseCsvRows(text: string): string[][] {
       field += ch
     }
   }
+  if (quoted) return null
   row.push(field)
   if (row.length > 1 || row[0].trim() !== '') rows.push(row)
   return rows.filter((cells) => cells.some((cell) => cell.trim() !== ''))
@@ -156,35 +157,28 @@ function parseDays(value: unknown): number[] | null {
   return Array.from(new Set(days)).sort((a, b) => a - b)
 }
 
-function normalizeFrequency(raw: RawHabit): HabitFrequency | null {
-  const freqRaw = raw.frequency
-  let type: 'daily' | 'weekly' | 'custom' = 'daily'
-  let times: unknown = raw.times
-  let days: unknown = raw.days
+function frequencyAlias(value: unknown): HabitFrequency['type'] | null {
+  if (typeof value !== 'string') return null
+  const key = normalizeKey(value)
+  return Object.prototype.hasOwnProperty.call(FREQUENCY_ALIASES, key)
+    ? FREQUENCY_ALIASES[key]
+    : null
+}
 
-  if (typeof freqRaw === 'string' && freqRaw.trim()) {
-    const mapped = FREQUENCY_ALIASES[normalizeKey(freqRaw)]
-    if (!mapped) return null
-    type = mapped
-  } else if (freqRaw && typeof freqRaw === 'object') {
-    const obj = freqRaw as RawHabit
-    const typeRaw = obj.type
-    if (typeof typeRaw === 'string') {
-      const mapped = FREQUENCY_ALIASES[normalizeKey(typeRaw)]
-      if (!mapped) return null
-      type = mapped
-    }
-    if (obj.times !== undefined) times = obj.times
-    if (obj.days !== undefined) days = obj.days
-  }
+function normalizeFrequency(raw: RawHabit): HabitFrequency | null {
+  const input = raw.frequency
+  if (input == null || (typeof input === 'string' && !input.trim())) return { type: 'daily' }
+  const fields = typeof input === 'object' && !Array.isArray(input) ? (input as RawHabit) : null
+  const type = frequencyAlias(fields ? fields.type : input)
+  if (!type) return null
 
   if (type === 'daily') return { type: 'daily' }
   if (type === 'weekly') {
-    const n = toInt(times)
+    const n = toInt(fields?.times === undefined ? raw.times : fields.times)
     if (n === null || n < 1 || n > 7) return null
     return { type: 'weekly', times: n }
   }
-  const parsed = parseDays(days)
+  const parsed = parseDays(fields?.days === undefined ? raw.days : fields.days)
   if (!parsed) return null
   return { type: 'custom', days: parsed }
 }
@@ -194,26 +188,17 @@ function buildCandidate(
   row: number,
   seen: Set<string>
 ): { candidate?: HabitImportCandidate; skipped?: HabitImportSkipped } {
-  const name = String(raw.name ?? '').trim()
+  const name = typeof raw.name === 'string' ? raw.name.trim() : ''
   if (!name) return { skipped: { row, name: '', reason: 'empty-name' } }
 
   const key = name.toLowerCase()
   if (seen.has(key)) return { skipped: { row, name, reason: 'duplicate-in-file' } }
 
-  let frequency: HabitFrequency | null = null
-  let reason: HabitImportSkipReason = 'bad-frequency'
-  try {
-    frequency = normalizeFrequency(raw)
-  } catch {
-    frequency = null
-  }
+  const frequency = normalizeFrequency(raw)
   if (!frequency) {
-    const freqRaw = raw.frequency
-    const isWeekly =
-      typeof freqRaw === 'string' && FREQUENCY_ALIASES[normalizeKey(freqRaw)] === 'weekly'
-    const isCustom =
-      typeof freqRaw === 'string' && FREQUENCY_ALIASES[normalizeKey(freqRaw)] === 'custom'
-    reason = isWeekly ? 'bad-times' : isCustom ? 'bad-days' : 'bad-frequency'
+    const type = frequencyAlias(raw.frequency)
+    const reason =
+      type === 'weekly' ? 'bad-times' : type === 'custom' ? 'bad-days' : 'bad-frequency'
     return { skipped: { row, name, reason } }
   }
 
@@ -251,6 +236,7 @@ function buildCandidate(
 
 export function parseHabitsCsv(text: string): HabitImportParseResult {
   const rows = parseCsvRows(text)
+  if (!rows) return { candidates: [], skipped: [], error: 'invalid-csv' }
   if (rows.length === 0) return { candidates: [], skipped: [], error: 'empty' }
   const headers = rows[0].map((h) => headerField(h))
   if (!headers.includes('name'))

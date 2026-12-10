@@ -6,7 +6,6 @@ import react from '@vitejs/plugin-react'
 import fs from 'node:fs'
 import path from 'node:path'
 
-// @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST
 
 /**
@@ -19,7 +18,6 @@ const host = process.env.TAURI_DEV_HOST
  */
 function updaterConfigured(): boolean {
   try {
-    // @ts-expect-error node:path / node:fs 在构建期可用
     const conf = JSON.parse(
       fs.readFileSync(path.resolve(process.cwd(), 'src-tauri/tauri.conf.json'), 'utf8')
     )
@@ -41,7 +39,15 @@ export default defineConfig(async () => ({
   },
 
   test: {
+    coverage: {
+      provider: 'v8' as const,
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/testSupport/**', 'src/**/*.d.ts'],
+      reporter: ['text-summary', 'json-summary'],
+      thresholds: { statements: 74, branches: 66, functions: 66, lines: 75.5 }
+    },
     environment: 'jsdom',
+    setupFiles: ['./src/testSupport/canvasSetup.ts'],
     // 历轮验证脚本放在本地 .tmp-* 证据目录（已被 .gitignore 忽略），不是源码测试。
     // Vitest 默认 include 会把它们扫进来（曾使 npm test 混入 2 个非源码文件），
     // 这里在默认 exclude 之外整体排除本地临时目录，保证 npm test 只跑源码测试。

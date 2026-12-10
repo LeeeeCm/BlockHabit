@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import { useAppStore } from '../store/appStore'
+import { todayKey } from '../logic/dates'
 import { exportDiagnosticsPackage } from '../platform/diagnostics'
 import {
   createBackup,
@@ -32,7 +33,7 @@ export function ArchiveDataPanel({ onImportFile }: DataPanelProps) {
 
   function doExport() {
     const blob = new Blob([exportData()], { type: 'application/json' })
-    downloadBlob(`blockhabit-backup-${new Date().toISOString().slice(0, 10)}.json`, blob)
+    downloadBlob(`blockhabit-backup-${todayKey()}.json`, blob)
   }
 
   return (

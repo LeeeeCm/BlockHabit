@@ -9,6 +9,7 @@ import {
   SHOWCASE_GRID_SIZE
 } from '../logic/showcase'
 import type { ShowcasePlacement } from '../types'
+import { resetShowcaseStore } from '../testSupport/showcaseStore'
 
 /**
  * D-20261127-127：旋转随 placement 持久化后，updateShowcasePlacement 的落位校验口径。
@@ -21,20 +22,7 @@ import type { ShowcasePlacement } from '../types'
  */
 
 function resetStore(placements: ShowcasePlacement[]) {
-  useAppStore.setState({
-    schemaVersion: 2,
-    habits: [],
-    checkIns: [],
-    builds: [],
-    activeBlueprintId: 'plant',
-    completedBlueprintIds: [],
-    settings: { theme: 'light', language: 'zh' },
-    dayClaims: [],
-    deletedDayClaims: [],
-    showcasePlacements: placements,
-    showcaseSandboxes: undefined,
-    activeSandboxId: undefined
-  })
+  resetShowcaseStore({ showcasePlacements: placements })
 }
 
 /** 第一座非正方形蓝图的 id：只有宽 ≠ 深，90° 旋转才会真的改变占地 */
@@ -111,8 +99,9 @@ describe('updateShowcasePlacement 的持久化旋转口径', () => {
   it('拖拽只改位置：已有 rotation 原样保留', () => {
     resetStore([{ blueprintId: rectId, gridX: 0, gridY: 0, rotation: 2 }])
     expect(useAppStore.getState().updateShowcasePlacement(rectId, 1, 1)).toBe(true)
+    // 拖拽会刷新落位时间戳（同步时以最后一次拖动为准）
     expect(useAppStore.getState().showcasePlacements).toEqual([
-      { blueprintId: rectId, gridX: 1, gridY: 1, rotation: 2 }
+      { blueprintId: rectId, gridX: 1, gridY: 1, rotation: 2, placedAt: expect.any(String) }
     ])
   })
 

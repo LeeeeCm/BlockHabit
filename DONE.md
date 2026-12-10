@@ -1,0 +1,427 @@
+# DONE.md —— 完成日志（只追加）
+
+> 每完成一个任务在这里追加一条。**只追加，不改写历史**；要更正就追加一条「更正」记录并引用原条目。
+> 面向开发，不面向用户：用户可见的变化写 `CHANGELOG.md`，两者不重复。任务的定义、证据与状态在 [`GOAL.md`](GOAL.md)。
+> 「提交」一栏：条目与代码同提交时无法预知哈希，写「未提交」或「同提交」；提交后可追加补充记录回填。
+
+## 记录（按登记时间顺序，只追加）
+
+### [T-001] 2026-12-07 · 建立任务台账
+
+- **做了什么**：新建 `GOAL.md`（目标与任务的唯一入口）与本文件；`AGENTS.md` 新增 §7「目标与任务台账」（7 条规则）并在 §4 补文档归口；`CONTRIBUTING.md` §8 第 1 步补一句指向 `GOAL.md`。把 2026-12-06 会话到建账为止的全部结论（基线、已完成的修复、三份审计的数字与行号、疑点、决策、待决问题）写进 `GOAL.md`，登记 T-001…T-032。
+- **改动文件**：`GOAL.md`（新）、`DONE.md`（新）、`AGENTS.md`（+19 / −1）、`CONTRIBUTING.md`（+1 / −1）。
+- **取舍**：保持 `AGENTS.md` 原有结构与内容不重排，只加一节与归口一行；`AGENTS.md:59` 的 3 条门禁与 §7 的 5 条不一致，留到 T-024 统一（D-11）。`GOAL.md` 建账时 485 行，低于 800 行归档线。既有的 `docs/handoff/pet-front-handoff.md` 不是本次生成的交接文档，且描述的是已删除的功能，没有并入，处置方式待定（Q-04）。
+- **验证证据**（2026-12-07 00:19，最终状态）：
+  - `npx tsc --noEmit` → 0 错误
+  - `npm test` → 139 文件 / 1,390 用例通过（42.45 s）
+  - `npm run design:check` → 通过，146 条记录
+  - `npm run format:check` → 通过（`.prettierignore` 忽略 `*.md`，台账文件不影响格式门禁）
+  - `npm run check:versions` → 通过，0.2.5
+  - `git diff --stat AGENTS.md CONTRIBUTING.md` → 只有上述两个文件、+20 / −2
+- **设计记录**：不需要（纯文档与流程改动，无用户可见的视觉 / 文案变化）。
+- **提交**：未提交（维护者指示先不提交）。
+- **遗留**：Q-01…Q-09 待维护者决定；T-019、T-020 等「死代码与重复普查」子代理的结果（建账时未收到）。
+
+### [T-002] 2026-12-07 · 打卡索引与连胜重写（修复非法排期死循环）
+
+- **做了什么**：新增 `src/logic/checkInIndex.ts`（按「习惯 × 本地日期」单遍建表，按数组引用 + 长度缓存）；`checkin.ts` 与 `streak.ts` 改为整数日序号运算，所有循环只在有限的打卡日表上推进，对外签名不变；`src/store/habitSelectors.ts` 改走索引；新增 `src/testSupport/`（mulberry32、processEnv）。修复：custom 习惯 `days` 没有合法星期、weekly `times <= 0` 时 `currentStreak` 无限回溯、卡死主线程。
+- **改动文件**：`src/logic/checkInIndex.ts`（新，142 行）、`src/logic/checkin.ts`、`src/logic/streak.ts`、`src/store/habitSelectors.ts`、`src/logic/streak.test.ts`、`src/logic/checkin.test.ts`、`src/testSupport/random.ts`、`src/testSupport/env.ts`。
+- **取舍**：D-01（索引按数组引用缓存，依赖 store 的不可变更新约定，不做显式传参）；D-02（结构性保证终止，而不是加步数上限）；D-03（旧算法留作差分基准——测试因此变长，与精简目标相反，安全网优先）。重写时写错过两处（`duePrefix` 前缀表差一位、`bestStreak` 区间闭开），都由差分测试抓到后修正。
+- **验证证据**：
+  - 红（未修复代码）：`timeout 40 npx vitest run src/logic/streak.test.ts` → worker 卡死，37.34 s 后被强杀，退出码 124。
+  - 绿：`npx vitest run src/logic/streak.test.ts src/logic/checkin.test.ts` → 23 + 25 个用例通过；差分测试 1200 组随机数据 × 4 个时区（UTC、America/New_York、Europe/Berlin、Asia/Shanghai，含夏令时切换周）与参考实现逐一相等。
+  - 全量门禁（2026-12-07 00:19）：tsc 0；vitest 139 文件 / 1,390 用例通过；design:check 146 条通过；format:check 通过；check:versions 0.2.5。
+  - 性能【实测，方式见 `GOAL.md` T-002】：30 习惯 / 5 万条时——统计页热图 309 ms → 7.93 ms（冷，38.9×）/ 2.45 ms（热，126×）；月度海报 154 → 6.19 / 0.71 ms（24.9× / 216×）；今日页 25.7 → 6.14 / 0.02 ms（4.2× / 1144×）；统计行 41.8 → 5.89 / 0.14 ms（7.1× / 290×）。
+- **设计记录**：不需要（纯逻辑与性能改动，无界面变化）。
+- **提交**：未提交。
+- **遗留**：T-016（对比基准脚本未入库，需固化为可复跑脚本）；T-008（量化习惯连胜口径待决）；Q-07（与 T-005 共用 `checkin.ts`、`checkin.test.ts`，按任务拆提交需按 hunk 暂存）。
+
+### [T-003] 2026-12-07 · 读档时修复非法排期，而不是放行或丢习惯
+
+- **做了什么**：新增 `src/logic/habitFrequency.ts`，把排期的合法性与修复规则集中到一处；宽松读档（`sanitizeState`）对 custom days 去重、只留 1..7、全非法回落工作日，weekly times 非法回落为每周 1 次；严格校验与合并侧的 `clampHabit` 复用同一规则。这同时切断了 T-002 死循环的脏数据入口。
+- **改动文件**：`src/logic/habitFrequency.ts`（新，40 行）、`src/storage/adapter.ts`、`src/storage/adapter.test.ts`、`src/sync/merge.ts`。
+- **取舍**：D-04（读档与合并共用一套规则，不再两处各修各的）；D-05（weekly times 非法时保留习惯并修成 1 次，原先整个习惯被丢弃——行为变化，属于修数据）。排期类型本身损坏（缺 `frequency` 或未知类型）的仍然丢弃。
+- **验证证据**：
+  - 红（未修复代码）：`src/storage/adapter.test.ts` 新用例失败，`sanitizeState` 返回 `{ type: 'custom', days: [0, 8, 9] }`。
+  - 绿：`npx vitest run src/storage src/sync` → 20 文件 / 245 用例通过（2026-12-06 23:54，含既有 merge 用例）。
+  - 全量门禁（2026-12-07 00:19）：同 T-002。
+- **设计记录**：不需要。
+- **提交**：未提交。
+- **遗留**：T-030（`HabitDialog` 的表单校验没有专属测试，它是本任务的上游）。
+
+### [T-004] 2026-12-07 · 读档失败时禁止同步，防止覆盖本地存档
+
+- **做了什么**：`src/sync/useSync.ts` 的 `syncNow` 在同步前增加 `loadFailed` 守卫，静默拒绝（不发请求、不报错），与 `needsUpgrade` 同口径。
+- **改动文件**：`src/sync/useSync.ts`、`src/sync/useSync.test.ts`。
+- **取舍**：没有改变同步流程本身；只在挂起持久化的情形下拦截。
+- **验证证据**：
+  - 红（未修复代码）：`src/sync/useSync.test.ts` 新用例失败，`fetch` 被调用 2 次。
+  - 绿：同一用例通过（`ok === false`、`fetch` 零调用、状态保持 idle）。
+  - 全量门禁（2026-12-07 00:19）：同 T-002。
+- **设计记录**：不需要。
+- **提交**：未提交。
+- **遗留**：T-006、T-007（同步合并里的其它删除问题）。
+
+### [T-005] 2026-12-07 · 本地日口径：不再把 UTC 日期前缀当成本地日
+
+- **做了什么**：`src/logic/dates.ts` 新增 `parseTimestamp`（纯日期按本地零点）与 `localDateKeyOf`；补签的创建日判断、活跃日判定、建筑归档的日期换算改用本地日；导出的 Markdown 与备份文件名改用 `todayKey()`。
+- **改动文件**：`src/logic/dates.ts`、`src/logic/checkin.ts`、`src/logic/checkin.test.ts`、`src/store/appStore.ts`、`src/store/appStore.test.ts`、`src/logic/buildingArchive.ts`、`src/pages/Stats.tsx`、`src/components/ArchiveDataPanel.tsx`。
+- **取舍**：只统一日期口径，没有改变任何界面布局或文案；文件名里的日期会从 UTC 日变为本地日（修正）。
+- **验证证据**：
+  - 红（未修复代码）：`src/store/appStore.test.ts` 与 `src/logic/checkin.test.ts` 各 1 个新用例失败（`expected true to be false`）。
+  - 绿：两个用例通过（分别固定 TZ = Asia/Shanghai 与 America/New_York）。
+  - 全量门禁（2026-12-07 00:19）：同 T-002。
+- **设计记录**：不需要（只修正日期取值，没有视觉或文案设计变化）。
+- **提交**：未提交。
+- **遗留**：Q-07（与 T-002 共用 `checkin.ts`、`checkin.test.ts`）。
+
+### [补充 · T-001] 2026-12-07 00:21 · 建账后的完整门禁复跑
+
+- **缘由**：[T-001] 的验证证据取自 00:19 的那次运行，而 `DONE.md` 本身是在那之后才创建的；为保证「最终状态」的说法准确，创建后完整复跑一遍。
+- **结果**（2026-12-07 00:21–00:22，工作树共 23 项变更，全部未提交）：
+  - `npx tsc --noEmit` → 0 错误
+  - `npm test` → 139 文件 / 1,390 用例通过，33.80 s
+  - `npm run design:check` → 通过，146 条记录
+  - `npm run format:check` → 通过
+  - `npm run check:versions` → 通过，0.2.5
+- **台账体积**：`GOAL.md` 486 行、`DONE.md` 76 行。
+
+### [T-006] 2026-12-07 · 展台撤下 / 移走的建筑与已删沙盘不再被旧设备合并复活
+
+- **做了什么**：落位新增可选字段 `placedAt`（`src/types.ts:149`），落位 / 拖拽 / 旋转时打时间戳（`src/store/appStore.ts:279,449-451,473,546,656`）；新增两类删除墓碑 `showcaseTombstones`（按蓝图记撤下时间）与 `deletedSandboxes`（`src/types.ts:231-233`）：收拢建筑（`appStore.ts:520`）、删除沙盘（`:584`）时写入，重新上架时清掉（`:549`）。新增纯逻辑模块 `src/logic/showcaseTombstones.ts`（103 行），store 与合并共用同一套判定。合并（`src/sync/merge.ts:252-345`）改为：先按墓碑过滤两侧再做并集；同一建筑有多个落位时时间戳新者胜，跨沙盘重复保留最新的那次；两侧沙盘全被清空时回落到未被删除的默认沙盘（`:332`）。存档白名单（`src/store/serializeState.ts:29-30,60-61`）、严格校验与宽松清洗（`src/storage/adapter.ts:219-270,321-327,523,704-705`）同步补齐。
+- **改动文件**：`src/types.ts`、`src/logic/showcaseTombstones.ts`（新）、`src/store/appStore.ts`、`src/store/appStoreHelpers.ts`、`src/store/serializeState.ts`、`src/storage/adapter.ts`、`src/sync/merge.ts`；测试 `src/sync/merge.test.ts`、`src/store/showcaseSandbox.test.ts`、`src/store/serializeState.test.ts`、`src/storage/adapter.test.ts`、`src/store/showcasePlacement.test.ts`、`src/pages/Showcase.test.tsx`。
+- **取舍**：D-12（带时间戳的落位新者胜；无时间戳的旧档保持本地优先）、D-13（自动排列不刷新时间戳）、D-14（两处既有断言改为对 `placedAt` 提出明确要求）。合并时习惯墓碑与沙盘墓碑共用 `mergeDeletedById`，读档清洗共用 `latestDeletedById`，顺带去掉了两份同构代码。已知限制：旧客户端不认识墓碑，在旧客户端上仍会看到复活，升级后收敛。
+- **验证证据**：
+  - 红（未修复代码）：`npx vitest run src/sync/merge.test.ts src/store/serializeState.test.ts src/store/showcaseSandbox.test.ts src/storage/adapter.test.ts` → 13 个新用例失败（撤下后两个方向都被加回、移动回弹、沙盘复活、同建筑落位不收敛、墓碑不落盘等），既有 64 个不受影响。
+  - 实现过程中自己引入并被测试抓到的问题 3 个：`mergeTombstones` 同一蓝图无条件本地优先（已改为取更晚者，并补用例 `merge.test.ts:906`）；自动排列丢掉 `placedAt`（已改为沿用）；两侧沙盘全被清空时 `capped[0]` 为 undefined（已加回落，用例 `merge.test.ts:922`）。
+  - 绿：`src/sync/merge.test.ts` 33 个用例通过；全量门禁（2026-12-07 00:32）——`npx tsc --noEmit` 0 错误；`npm test` 139 文件 / 1,407 用例通过（33.61 s）；`npm run design:check` 通过，146 条记录；`npm run format:check` 通过；`npm run check:versions` 通过，0.2.5。
+  - 未做人工走查：界面没有变化（只改合并与存档字段），但真实双设备同步场景没有手测。
+- **设计记录**：不需要（纯逻辑与存档字段改动，无界面变化）。行为上补上了 D-20261127-127 遗留的「沙盘删除没有墓碑」。
+- **提交**：未提交。
+- **遗留**：T-007（铭言清空与提醒记录的删除不收敛）；旧客户端混用时的墓碑失效属已知限制。
+
+### [T-007] 2026-12-07 · 清空铭言与删除习惯后的提醒记录能跨设备收敛
+
+- **做了什么**：铭言新增可选的写入时间表 `foundationNoteUpdatedAt`（`src/types.ts:237`），`setFoundationNote` 每次写入（含清空）都记录时间（`src/store/appStore.ts:205`）。合并时带时间戳的铭言新者胜（`src/sync/merge.ts:234` `mergeFoundationNotes`），两侧都没有时间戳的旧档保持本地优先；提醒记录只为合并后仍然存在的习惯保留（`merge.ts:410`），已删习惯的记录不再从旧设备复活。存档白名单（`src/store/serializeState.ts:32,64`）与校验 / 清洗同步补齐；「按键取较晚时间戳」与「已知蓝图 → 时间」的映射表校验改成与展台墓碑共用（`latestTimestamps`、`sanitizeBlueprintTimestampMap`）。
+- **改动文件**：`src/types.ts`、`src/logic/showcaseTombstones.ts`（`mergeTombstones` 更名为通用的 `latestTimestamps`）、`src/store/appStore.ts`、`src/store/serializeState.ts`、`src/storage/adapter.ts`、`src/sync/merge.ts`；测试 `src/sync/merge.test.ts`、`src/store/appStore.test.ts`、`src/store/serializeState.test.ts`、`src/storage/adapter.test.ts`。
+- **取舍**：D-15。旧客户端写的铭言没有时间戳，遇到新客户端的清空时视为更早。
+- **验证证据**：
+  - 红（未修复代码）：`npx vitest run src/sync/merge.test.ts src/store/serializeState.test.ts src/store/appStore.test.ts src/storage/adapter.test.ts` → 8 个新用例失败（清空被旧文字推回、提醒记录复活、时间戳不落盘等）。
+  - 实现中自己引入并被门禁抓到的问题 1 个：补丁把 `serializeState` 的解构写重（JS 语法错误，10 个 keyring 用例连带失败），已修。
+  - 绿：全量门禁（2026-12-07 00:40）——`npx tsc --noEmit` 0 错误；`npm test` 139 文件 / 1,416 用例通过（38.40 s）；`npm run design:check` 通过，146 条记录；`npm run format:check` 通过；`npm run check:versions` 通过，0.2.5。
+  - 未做人工走查：界面没有变化，真实双设备场景没有手测。
+- **设计记录**：不需要（纯逻辑与存档字段改动）。
+- **提交**：未提交。
+- **遗留**：与 T-003、T-005、T-006 共同改动了 `appStore.ts`、`adapter.ts`、`merge.ts`、`types.ts`，按任务拆提交需要按 hunk 暂存（Q-07）。
+
+### [T-009] 2026-12-07 · 补签 30 天窗口由 store 强制
+
+- **做了什么**：`useRepairBrick`（`src/store/appStore.ts`）新增 `isWithinRepairWindow` 校验，超窗返回新的拒绝原因 `out-of-window` 且不扣库存；判定顺序调整为「早于创建日 → 超出窗口 → 未来 → 已打卡」（创建日更具体，A12 用例无需改）。`src/pages/Stats.tsx` 把 `out-of-window` 映射到既有的 `t.stats.repairLimitToast`。
+- **改动文件**：`src/store/appStore.ts`、`src/store/appStore.test.ts`、`src/pages/Stats.tsx`。
+- **取舍**：D-16（顺序调整的理由）；D-17（两个时间炸弹用例冻结时钟，断言不变）。
+- **验证证据**：
+  - 红（未修复）：新用例 `expect(store.useRepairBrick(habit.id, dayAgo(31))).toEqual({ ok: false, reason: 'out-of-window' })` 失败，实际返回 `{ ok: true }`。
+  - 绿：`npx vitest run src/store/appStore.test.ts src/pages/Stats.test.tsx` → 2 文件 / 36 用例通过。
+  - 全量门禁（2026-12-07 10:41）：tsc 0；140 文件 / 1,423 用例；design:check 146 条；format:check 通过；check:versions 0.2.5。
+- **设计记录**：不需要（无界面变化；复用既有文案）。
+- **提交**：未提交。
+- **遗留**：无。
+
+### [T-013] 2026-12-07 · 展台足迹缓存与旋转校验去重
+
+- **做了什么**：`getRotatedFootprint`（`src/logic/showcase.ts`）按 `blocks` 数组引用 + 象限缓存（`WeakMap` + 最多 4 条，结果 `Object.freeze`）；`canRotatePlacement` 改为委托 `canPlaceModel`（用旋转覆盖表表达“按新朝向”），删掉重复的边界与 AABB 碰撞检测；`canPlaceModel` 的 `existing` 参数放宽为 `readonly`。
+- **改动文件**：`src/logic/showcase.ts`、`src/logic/showcase.test.ts`。
+- **取舍**：D-18。行为零变化；调用方签名不变。
+- **验证证据**：
+  - 红：缓存用例（同一 blocks + 旋转返回同一冻结对象）在实现前失败。
+  - 绿：`npx vitest run src/logic/showcase.test.ts src/store src/pages/Showcase.test.tsx src/render src/logic` → 63 文件 / 830 用例通过。
+  - 差分：全部 35 座蓝图 × 旋转 −2..9 与逐次重算的参考实现逐一相等；`canRotatePlacement` 随机 600 轮（含 / 不含显式旋转表）与改动前实现逐一相等。
+  - 性能【实测】：`canPlaceModel`（9 个已有落位）2 万次调用 297.9 ms → 3.9 ms（76.9×），结果一致；`findNextAvailablePlacement` 2 万次结果一致。测量方式：esbuild 打包 HEAD 版与工作区版，Node 24 直接运行，预热后计时。
+  - 行数：`src/logic/showcase.ts` 325 → 321。
+- **设计记录**：不需要（纯逻辑，无视觉变化）。
+- **提交**：未提交。
+- **遗留**：T-021 里 `BuildScene` / `ShowcaseScene` 的 DPR / 手势 effect 去重仍未做。
+
+### [T-016] 2026-12-07 · 逻辑层基准固化为可复跑脚本
+
+- **做了什么**：新增 `scripts/bench-entry.ts`（场景与数据定义，参数化自 T-002 的对比基准）、`scripts/bench-logic.mjs`（esbuild 打包到系统临时目录、运行、排版成 Markdown 表，`--quick` 冒烟档）、`scripts/bench-logic.test.mjs`（解析器单测 + `--quick` 端到端；`@vitest-environment node`，因为 esbuild 的自检要求 `TextEncoder` 与 `Uint8Array` 同 realm）。脚本不写仓库、不留临时目录。
+- **改动文件**：`scripts/bench-entry.ts`（新）、`scripts/bench-logic.mjs`（新）、`scripts/bench-logic.test.mjs`（新）。
+- **取舍**：只测当前实现（不内置旧版源码）——「改前 / 改后」对比仍需手动做，但回归可见；D-19。
+- **验证证据**：
+  - `node scripts/bench-logic.mjs` 完整档（Node v24.14.0）【实测】：30 习惯 / 5 万条 → 统计页热图 冷 10.3 ms / 热 3.20 ms；今日页 6.64 / 0.02；月度海报 7.28 / 0.69；统计行 6.54 / 0.14。与 GOAL.md T-002 的参考值同量级（参考 7.93 / 2.45、6.14 / 0.02、6.19 / 0.71、5.89 / 0.14）。
+  - `npx vitest run scripts/bench-logic.test.mjs` → 3 个通过；`ls $TEMP | grep bh-bench` → 0 残留；`npm run format:check` 通过。
+- **设计记录**：不需要。
+- **提交**：未提交。
+- **遗留**：`bench-logic.mjs` 尚未写进 README（归 T-025 文档修复）。
+
+### [T-024] 2026-12-07 · AGENTS.md 与门禁、目录导航对齐
+
+- **做了什么**：`AGENTS.md`：§2.3 设计资产补上 `generatorsV3.ts` / `generatorsV6.ts`；§4 提交前自检从 3 条改为与 CI 一致的 5 条（并注明 CI 还跑 `build`）；目录导航补齐 `src/i18n`、`src/app`、`src/pet`、`src/audio`、`src/assets`、`src/testSupport`；新增 6 条隐性规则（存档字段白名单、单入口四窗口、分层与墓碑合并、打卡查询走索引、守卫测试清单、常见任务去哪改）；§5 补 `design:fix`、`format:check`、`check:versions`、`build`、`release:check`、`bench-logic`。
+- **改动文件**：`AGENTS.md`（+33 / −4）。
+- **取舍**：只做对齐与补充，不重排原有结构与既有条款；`design/` 相关流程一行未动。
+- **验证证据**：`git diff --stat AGENTS.md` → 1 file changed, 33 insertions(+), 4 deletions(-)；§5 里每条命令都已存在于 `package.json` 或可直接执行【复核】；`npm run design:check` 通过。
+- **设计记录**：不需要（工程文档，非用户可见）。
+- **提交**：未提交。
+- **遗留**：`README.md` 的文档清单与目录说明仍有过期项（归 T-025）。
+
+### [T-028] 2026-12-07 · CI 补强
+
+- **做了什么**：`.github/workflows/ci.yml` 新增独立 `rust` 作业（`cargo fmt --check` + `cargo test`，windows-latest，40 分钟超时；注释说明不需要先构建前端）；`package.json` 的 `format` 改为与 `format:check` 完全相同的范围（此前 `prettier --write .` 会重写 CI 不检查的文件）；`.github/dependabot.yml` 增加 `github-actions` 生态，并更新头注释；`src-tauri/src/lib.rs` 与 `credentials.rs` 按 rustfmt 格式化（纯格式：3 处补分号 + 1 个 match 分支并成一行，`cargo test` 7 个仍通过）。
+- **改动文件**：`.github/workflows/ci.yml`、`.github/dependabot.yml`、`package.json`、`src-tauri/src/lib.rs`、`src-tauri/src/credentials.rs`。
+- **取舍**：D-20（改 `format` 范围而不是把全部文件纳入格式检查，避免一次性重排 5 个无关文件）；Rust 作业独立成 job，前端失败不会掩盖 Rust 结果。
+- **验证证据**：
+  - 本地 `cargo fmt --manifest-path src-tauri/Cargo.toml --check` → 通过（修复前失败，`lib.rs` 两处）；`cargo test` → 7 passed（`lib.rs` 3 + `credentials.rs` 4）。
+  - 强制重跑构建脚本（`touch build.rs`）且**没有 `dist/`** 时 `cargo test` 仍通过 → CI 的 rust 作业不需要先 `npm run build`【实测】。
+  - 4 个 workflow 与 dependabot 的 YAML 全部可解析（python yaml）【实测】；`npm run format:check`、`check:versions`、`tsc`、`npm test` 全绿。
+- **设计记录**：不需要。
+- **提交**：未提交。
+- **遗留**：CI 上的 rust 作业尚未真正跑过（要等下一次 push / PR）；`release.yml` 与 `release-macos.yml` 里内联重写的版本比较未改为调用 `check:versions` 脚本（低优先，留在本任务遗留里）。
+
+### [T-034] 2026-12-07 · 读档适配器拒绝后可恢复
+
+- 【复核】`src/store/persistence.ts:80` 把读档 Promise 拒绝纳入已有的读档失败分支，启动完成水合并暂停保存。用户导入备份后沿用已有恢复流程。
+- 【实测】`src/store/persistence.load-rejection.test.ts:5` 的 `suspends persistence and allows import recovery when adapter.load rejects` 修复前因 Promise 拒绝而失败。修复后验证水合、暂停保存期间零写入、成功导入后一笔落盘及清除失败标志。定向测试 5 文件 / 49 用例通过，与 T-035 共跑。
+- 【实测】五项门禁通过。`npx tsc --noEmit` 0 错误，`npm test` 141 文件 / 1,426 用例（143.69 s），`npm run design:check` 146 条，`npm run format:check` 与 `npm run check:versions`（0.2.5）通过。
+- 【实测】生产代码 +7 / −2，新测试 27 行。保留既有断言。无性能指标。未提交。
+
+### [T-035] 2026-12-07 · 修复砖月份结算防回拨
+
+- 【复核】`src/logic/repairBricks.ts:51` 只推进有效的最近结算月份。设备时钟曾前跳并完成结算时，回拨后的月度补足要等到该结算月份之后。
+- 【实测】`src/logic/repairBricks.test.ts:42` 的跨年回拨用例，修复前多发 2 块并把月份从 2027-01 写回 2026-12，修复后库存和月份都保持，2027-02 正常补发。新增无效月份回归用例也通过。定向 5 文件 / 49 用例，全量五项门禁同 T-034。
+- 【实测】生产代码 +5 / −3，测试 +25 行。保留既有断言。无性能指标。未提交。
+
+### [T-036] 2026-12-07 · 旧档全勤按落位事实恢复积木
+
+- 【复核】`src/storage/adapter.ts:403` 优先匹配本地日期，再回退 UTC 日期。每块只匹配一次。无对应积木的领取保持有效，使用空蓝图标识让重建跳过。
+- 【实测】`src/storage/adapter.test.ts:381,391,411` 的 3 个回归分别复现合并多出积木、跨时区同一块关联两天、损坏行抛异常。修复后通过。T-036…T-039 定向红为 4 文件，6 失败、86 通过。定向绿为 6 文件 / 109 用例。
+- 【实测】五项门禁通过。tsc 0 错误，`npm test -- --maxWorkers 8` 141 文件 / 1,432 用例（114.35 s），设计 146 条，格式通过，版本 0.2.5。旧版领取未带时区，匹配依赖导入侧本地日与旧 UTC 日期候选。保留既有断言。无性能基准。未提交。
+
+### [T-037] 2026-12-07 · 改型后的量化步进完整合并
+
+- 【复核】`src/sync/merge.ts:101` 使用步进记录已有的数值识别量化历史。沿用同 ID 的撤销优先规则和旧档缺值时的习惯类型判定。
+- 【实测】`src/sync/merge.test.ts:250` 的 `keeps recorded counter increments and their tombstones after changing habit type` 修复前只剩一条，修复后两种合并方向均保留两条、墓碑与奖励块。定向和五项门禁同 T-036。生产代码净增 1 行。保留既有断言。无性能基准。未提交。
+
+### [T-038] 2026-12-07 · 替换失败的暂存文件只保留最新恢复版本
+
+- 【复核】`src/storage/tauriStorage.ts:19,80,127` 记录本适配器最新的完整暂存文件。写完后续快照后才清理已被替代的文件。清理错误沿用原结果；既往进程遗留的恢复文件保留。
+- 【实测】`src/storage/tauriStorage.test.ts:116` 修复前连续失败后两份暂存文件均留下，修复后只留最新，下一次替换成功后也清走该暂存。定向和五项门禁同 T-036。生产 +25 / −4，测试 +17 行。保留既有断言。无性能基准。未提交。
+
+### [T-039] 2026-12-07 · 桌面档案最后查重时仍可取消
+
+- 【复核】`src/storage/archive.ts:485` 在准备好最终目录和 README 路径后，原子重命名前最后检查取消信号。
+- 【实测】`src/storage/archiveExport.test.ts:107` 修复前在最后查重时取消仍返回成功并定位文件，修复后返回取消且清理暂存目录。定向和五项门禁同 T-036。生产 +3 / −1，测试 +19 行。保留既有断言。无性能基准。未提交。
+
+### [T-040] 2026-12-07 · 损坏存档备份失败保留原件
+
+- 【复核】`src/storage/adapter.ts:750`、`src/storage/tauriStorage.ts:130` 在原文备份写入成功后才报告已恢复，失败时挂起保存。未来版本仍走升级分支。`src/storage/backups.ts:112` 在写手动快照前确保目录已创建，轮换旧快照失败沿用已写新快照的结果。
+- 【实测】`adapter.test.ts:58`、`tauriStorage.test.ts:90` 各 2 个用例，覆盖坏 JSON 和可解析的非法形状在写备份失败时的行为。`backups.test.ts:154,168` 另外覆盖初次手动备份和轮换失败。6 个用例修复前失败，修复后通过。
+- 【实测】五项门禁通过。tsc 0 错误，`npm test -- --maxWorkers 8` 142 文件 / 1,447 用例（41.31 s），设计 146 条，格式通过，版本 0.2.5。生产 +28 / −24 行。备份轮换失败时旧文件留待后续处理。保留既有断言。无性能基准。未提交。
+
+### [T-041] 2026-12-07 · 旧档建筑纯日期在档案与年鉴使用本地日
+
+- 【复核】`src/storage/archive.ts:127`、`src/logic/buildingArchive.ts:138`、`src/logic/yearbook.ts:138` 共用 `src/logic/dates.ts:41` 的时间戳入口。带时间与时区的历史时间戳按原时点处理。
+- 【实测】`src/storage/archive.test.ts:167` 在 America/New_York 固定为纯日期 2026-01-01，修复前档案落成日 2025-12-31 且 2026 年鉴漏计，修复后档案、建筑档案与年鉴日期一致。生产 +14 / −17，测试 +25。全量门禁同 T-040。保留既有断言。无性能基准。未提交。
+
+### [T-042] 2026-12-07 · 习惯导入保护有效行并拒绝损坏字段
+
+- 【复核】`src/logic/habitImport.ts:93,160,184` 检测不闭合的 CSV 引号、跳过非文本 JSON 名称或非法显式排期，沿用省略排期时的日频默认值。用户界面沿用既有解析报错与跳过计数。
+- 【实测】`src/logic/habitImport.test.ts:77,109,115` 修复前分别吞并下一 CSV 行、因名称转换抛错、把非法排期静默作为可导入项。修复后三个用例通过。生产 +23 / −37，测试 +32。全量门禁同 T-040。保留既有断言。无性能基准。未提交。
+
+### [T-043] 2026-12-07 · WebDAV 条件创建防止首次同步覆盖
+
+- 【复核】`src/sync/webdav.ts:208` 与 `src/sync/useSync.ts:321,333` 在确认远端无同步文件后用条件创建。冲突走已有 412 重拉合并流程。已存在但没有 ETag 的服务器仍走兼容路径。
+- 【实测】`src/sync/useSync.test.ts:191` 的 `preserves a peer archive created between the initial empty read and the first push` 修复前会覆盖另一设备刚写入的习惯，修复后双方习惯都保留。生产 +12 / −5。定向测试包含本机 WebDAV 模拟服务器，全量门禁同 T-040。保留既有断言。无性能基准。未提交。
+
+### [T-044] 2026-12-07 · WebDAV 自检检查响应体并清理超时遗留
+
+- 【复核】`src/sync/diagnose.ts:248,549` 将 2xx GET 的响应体读取失败归入读回失败。PUT 传输异常后用短超时尝试清理本次诊断的临时文件，保留原阶段结果。
+- 【实测】`src/sync/diagnose.test.ts:222,243` 修复前会误判读回成功，或在 PUT 超时时跳过清理。修复后报告正确阶段并使用同一临时路径清理。生产 +6 / −12，测试 +36。验证使用受控传输，无真实服务商走查。全量门禁同 T-040。保留既有断言。无性能基准。未提交。
+
+### [T-045] 2026-12-07 · 隔夜提醒可更新为当天待办
+
+- 【复核】`src/components/ReminderWatcher.tsx:38-46` 在当天通知逻辑前移除过期的待展示记录，继续按习惯去重。
+- 【实测】`src/app/watchers.test.tsx:37` 修复前保留昨日的名称与时间，修复后保留当天的提醒。与 T-046 的定向红为 2 失败，绿为 3 文件 / 55 用例。生产 +6 / −1。全量门禁同 T-040。保留既有断言。无性能基准。未提交。
+
+### [T-046] 2026-12-07 · 水合成功后清理已失效的最后一个专注会话
+
+- 【复核】`src/app/TimerWatcher.tsx:28` 只在水合成功且可用时清理无效会话。`src/store/timerStore.ts:176` 在调用方确认数据可靠后接收空集合。既有保守调用继续保留会话。
+- 【实测】`src/app/watchers.test.tsx:61` 证明水合前保留，成功水合后移除内存和本地存储中的孤立会话。生产 +7 / −9。T-045 / T-046 共用新增的 75 行监听器测试文件。定向与全量门禁同 T-045 / T-040。保留既有断言。无性能基准。未提交。
+
+### [T-010] 2026-12-07 · 剩余模块边界审计
+
+- 【实测】按交接要求从 `main` 的 `c557a82` 与 42 项工作树变更起跑，五项门禁命中原基线 140 文件 / 1,423 用例。Rust 独立测试 7 个通过，`cargo fmt --check` 通过。
+- 【复核】逐项结论与代码、用例引用见 `GOAL.md` T-010。S-01、S-03、S-04、S-05、S-06 已修，S-02 由历史规格与现有用例确认是现行取舍。审计范围共验证归档、导入迁移、同步、自检、提醒和计时等路径。
+- 【实测】T-034…T-046 共 13 项修复。新增 24 个测试，用例从 1,423 增至 1,447，142 文件通过。五项门禁同 T-040，`git diff --check` 通过。
+- 【实测】相对接手快照，已跟踪差异增量 +507 / −135 行，另新增两个测试文件共 102 行及两份台账增量。保留既有断言。性能数字沿用既有任务，本审计未做前后性能测量。未提交。
+- 【复核】剩余边界包括真实服务商兼容性、无 ETag 时的并发限制、旧档缺时区的匹配歧义、既有失败快照的人工恢复，以及已知跨设备库存取舍。
+
+### [T-023] 2026-12-07 · 技术方案重评估
+
+- 【复核】完成 [技术方案重评估](docs/superpowers/specs/2026-12-07-blockhabit-architecture-review.md)。比较 Canvas 2D、离屏缓存及 GPU，JSON、SQLite、日志及分片，TS、Rust 及 WASM，现行 WebDAV、版本向量及 CRDT，以及 Node 与 jsdom。每个方向给出现状、取舍、试点与回退条件。
+- 【复核】结论优先保留现行架构，按 T-011…T-015 的实测瓶颈推进。性能范围、代码行数和测试精简估计引用 `GOAL.md`，区分既有实测与待复核的原审计数字。未新增性能测量。
+- 【实测】新增文档 261 行，25 个本地链接可定位，12 项指定概念齐全。`npx tsc --noEmit` 0 错误，`npm test -- --maxWorkers 8` 142 文件 / 1,447 用例（51.70 s），`npm run design:check` 146 条，格式通过，版本 0.2.5。生产代码与既有断言无变更。未提交。
+
+### [T-014] 2026-12-07 · 保存 IPC、托盘只读和后台计时
+
+- 【复核】`src/storage/tauriStorage.ts:23,79` 缓存同一适配器的路径解析和目录准备，失败可重试。保留唯一临时文件写入与原子替换。`src/components/TrayMenu.tsx:22` 经 `src/storage/appearance.ts:7` 读取主题和语言，与 `src/platform/appearance.ts`、`src/storage/adapter.ts` 共用设置归一化及档案兼容性检查。
+- 【实测】`src/storage/tauriStorage.test.ts:122,137` 按 Tauri JS API 调用计数。新适配器第一次保存 6 → 5，目录已经准备后 6 → 2，连续三次 18 → 9。三次保存中，`appDataDir` 6 → 1、`join` 3 → 1、`mkdir` 3 → 1，写临时文件和重命名各 3 → 3。早期 5 次基线少计 `join` 的 IPC。临时写失败后会重新准备目录并继续原子保存。
+- 【实测】`src/components/TrayMenu.test.tsx:36,51,59` 覆盖旧档语言与主题、损坏档案不被改写、桌面只发送一次读取 IPC。`src/app/watchers.test.tsx:77` 的空闲专注轮询从每秒 1 次变为 0，随会话启停。`src/logic/useTodayKey.test.tsx:10` 验证两个日期消费者共用的轮询从 2 个变为 1 个，跨午夜聚焦立即刷新，卸载最后一个时释放。对应实现见 `src/app/TimerWatcher.tsx:20` 与 `src/logic/useTodayKey.ts:7`。
+- 【实测】首轮定向回归 4 文件，5 失败 / 14 通过。补入桌面读 IPC 回归后，最终定向 4 文件 / 20 用例通过，新增共 7 个用例。五项门禁全绿，`npx tsc --noEmit` 0 错误，`npm test -- --maxWorkers 8` 146 文件 / 1,458 用例（43.81 s），`npm run design:check` 146 条，`npm run format:check` 通过，`npm run check:versions` 0.2.5。
+- 【实测】相对 T-012 快照，已跟踪差异的增量为 +129 / −60 行，另新增生产文件 35 行和两个测试文件 118 行，扩展未跟踪的监听器测试 19 行，保留既有断言。【复核】托盘仍需读取与解析原始 JSON。对比度量的是 IPC 次数，原生窗口耗时与耗电未测。未提交。
+
+### [T-015] 2026-12-07 · 建造场景的每帧分配清理
+
+- 【复核】`src/render/BuildScene.tsx:73,150`、`src/render/buildscene/sceneGeometry.ts:20,38` 在蓝图、旋转或放置进度改变时准备地基、部分落位阴影、静态投影和上方邻块索引。绘制及命中共用落位坐标，见 `src/render/buildscene/sceneDraw.ts:21`、`cameraGesture.ts:76`、`sceneTypes.ts`。帧内复用积木选项，`src/render/isoGround.ts:61,101` 复用包围盒，`src/render/isoCube.ts:315` 只在虚影或高亮时构建额外描边路径。
+- 【实测】`src/render/buildscene/sceneDraw.test.ts:97` 的 `reuses projected positions and cube options without changing draw order or the placed shadow` 从两次静态投影、两个选项对象变为零次静态投影、共用一个选项。第 113 行的 `keeps scheduled frames through cascade fall and squash, then redraws at settlement` 在前后实现均通过。定向基线 1 失败 / 1 通过，`src/render` 20 文件 / 210 用例通过。
+- 【实测】采用 T-016 的 esbuild / Node 对比方式，Node 24.14.0，固定 60 Hz 时钟和模拟 Canvas 上下文，使用真实绘制函数与暖机后的精灵缓存。每轮 12 次级联暖机、18 次计量，前后各 3 轮取中位数。分配由 V8 堆采样估算，间隔 8 KiB，计入已回收样本。用时在关闭采样时独立计量。以下数据覆盖 JS 绘制，原生窗口渲染与冷启动准备耗时未测。
+
+  | 蓝图 | 积木数 | 堆分配 KiB / 绘制 | 降幅 | JS ms / 绘制 |
+  |---|---|---|---|---|
+  | 城堡 | 190 | 270.0 → 125.9 | 53.4% | 0.108 → 0.073 |
+  | 机器人 | 165 | 207.7 → 93.0 | 55.2% | 0.074 → 0.052 |
+  | 火箭 | 107 | 149.6 → 69.1 | 53.8% | 0.059 → 0.041 |
+
+- 【实测】Chrome 挂载真实 `BuildScene`，640×480，固定 60 Hz。完整级联的 rAF 次数前后为 221 / 372 / 372，计划总时长前后为 3,667.84 / 6,191.04 / 6,191.04 ms。另覆核空档到部分建成与旋转，以及透视单块掉落和完成回调。普通读回时透视场景在旧版自身也有像素哈希波动。统一主画布与积木精灵的 `willReadFrequently` 设置后，五个场景的 106 个像素样本与 569,807 条绘制操作均一致。当前工作树的基准和证据可用 `node .tmp-t010-baseline-56a6a987/scene-probe-compare.mjs` 复跑。
+- 【实测】五项门禁全绿，`npx tsc --noEmit` 0 错误，`npm test -- --maxWorkers 8` 147 文件 / 1,460 用例（65.60 s），`npm run design:check` 146 条，`npm run format:check` 通过，`npm run check:versions` 0.2.5。生产 +209 / −194 行，新增测试 144 行，保留既有断言。未提交。
+
+### [T-011] 2026-12-07 · React 渲染优化实现验收
+
+- 【复核】`src/components/Heatmap.tsx:66,106,135` 首屏只算今天及历史日期，委托点击、焦点和键盘事件。尚未悬停或聚焦的未来格报日期与不可操作状态，探索时补齐旧版完成度提示，继续支持逐格浏览。历史达标口径保留。
+- 【复核】`src/App.tsx:63,77` 共用达标汇总并给今日页提供稳定的跳转回调。`src/pages/Today.tsx` 与 `src/pages/today/TodayHabitSections.tsx:32` memo 化卡片派生和回调。`src/pages/stats/StatsMetricsView.tsx:35` 在指标视图内按习惯归组，固定补签回调。手账筛选只在手账视图计算。`src/components/MonthlyPosterModal.tsx:58,79` 复用矩阵、指标和连胜，保留引言换页的原绘制路径。
+- 【实测】定向 4 文件从 5 失败 / 12 通过到 17 通过。用例 `skips future ... calculations until a cell is explored and keeps the original labels` 周三初始查询 7 → 3；`reuses Today card derivation across callback changes and refreshes it when check-ins change` 和 `updates the chronicle without deriving streak rows until the metrics view is shown` 均为 1 → 0；`draws new poster quotes without recomputing the matrix and streaks` 的首次矩阵查询 30 → 11，换引言的矩阵 / 连胜查询 30 / 1 → 0 / 0。
+- 【实测】esbuild 分别打包前后版本，Chrome 生产 React，固定本地周三与相同数据。一次预热后，指标页挂载取 5 次中位数，手账中替换打卡数组引用、切换海报引言各取 7 次中位数。用时覆盖同步 React 更新及绘制命令提交。
+
+  | 习惯 / 打卡 | 指标页挂载 ms | 手账更新 ms | 海报换引言 ms |
+  |---|---:|---:|---:|
+  | 20 / 10,000 | 19.3 → 19.5 | 1.6 → 0.6 | 1.0 → 0.2 |
+  | 30 / 50,000 | 42.1 → 26.5 | 10.2 → 1.4 | 2.0 → 0.2 |
+
+- 【实测】Chrome 今日页 DOM、探索未来格后的统计页 DOM、两条引言的画布像素 SHA-256 前后一致。统计热图保持单一 Tab 停靠点，方向键可聚焦未来格，未来格点击保持不可操作，历史漏签打开「补签打卡」弹窗。统一 Canvas 读回设置复核海报。
+- 【实测】`npx tsc --noEmit` 0 错误，`npm test -- --maxWorkers 8` 149 文件 / 1,465 用例（78.37 s），`npm run design:check` 146 条，`npm run format:check` 通过，`npm run check:versions` 0.2.5。相对 T-015 快照的已跟踪差异增量 +464 / −268 行，另新增两份测试共 165 行。保留既有断言。待维护者进行任务原定的统计页 / 今日页验收。未提交。
+
+### [T-029] 2026-12-07 · 假计时、临时夹具清理和 Canvas 提示
+
+- 【复核】`src/components/TimeWheelPicker.test.tsx:57,77`、`src/platform/errorLog.test.ts:121,136` 将 12 处测试等待改为推进 Vitest 时钟。保留滚轮的 rAF 动画、原测试时间跨度与下载 URL 回收断言。`scripts/check-versions.test.mjs:13` 与 `scripts/make-latest-json.test.mjs:81` 由各用例的结束钩子清理其创建的独立目录。
+- 【复核】`vite.config.ts:45` 加载 `src/testSupport/canvasSetup.ts:1`。jsdom 的默认 2D 桩沿用无原生 Canvas 模块时返回 `null` 的行为，有绘制断言的测试继续提供专用上下文。此设置随测试加载。
+- 【实测】同一组单 worker、verbose 定向测试 2 文件 / 16 用例前后均通过。测试执行 3.13 → 0.46 s，含加载 7.68 → 7.04 s。`滚一格小时 → onChange 产出新的 HH:mm，分钟保持不变` 325 → 46 ms，`exports diagnostics as a local text download without network requests` 1,117 → 14 ms。脚本及三处 Canvas 来源定向测试 5 文件 / 32 用例通过，夹具残留和 Canvas 提示均为 0。
+- 【实测】以分别从空目录起跑的 `npm test -- --maxWorkers 8` 前后对比，目标夹具目录残留 4 → 0，Canvas 提示 8 → 0。全量仍为 149 文件 / 1,465 用例，测试执行 14.06 → 13.52 s，含加载 78.37 → 75.90 s。`npx tsc --noEmit` 0 错误，设计 146 条，格式通过，版本 0.2.5。已跟踪差异 +28 / −18 行，另新增测试初始化 12 行。既有断言保留，早前基线临时目录保留供核对。未提交。
+
+### [T-030] 2026-12-07 · 应用启动和习惯表单覆盖
+
+- 【复核】`src/main.test.tsx` 以真实入口检查四类窗口分流、桌面调用次数、浏览器桌宠和演示启动顺序。`src/components/HabitDialog.test.tsx` 通过真实表单和 store 覆盖空星期拒绝保存、星期排序、专注分钟边界及逆序提醒。TrayMenu 的设置分支由 T-014 既有用例覆盖。
+- 【实测】新增 9 个用例、260 行测试。定向 4 文件 / 13 用例通过，全量由 149 文件 / 1,465 用例增加到 151 文件 / 1,474 用例（28.42 s）。类型零错误，设计校验 146 条，格式和 0.2.5 版本校验通过。既有断言保留。
+- 【复核】启动覆盖使用受控 Tauri 窗口和挂载替身，应用窗口原生走查见各验收任务。此次为补测，生产代码维持原行为。
+
+### [T-025] 2026-12-07 · 文档入口、版本历史和发布说明
+
+- 【复核】`CHANGELOG.md:6` 保留一节未发布，按 0.2.5 至 0.2.0 倒序排列，九轮旧条目纳入历史开发记录。核对 `41c250b..c557a82` 七个提交与 `CONTENT_VERSION`，标明当前 0.2.5 版本线含 35 座建筑、内容版本 6。旧交接原处标历史，新增 `docs/README.md`。
+- 【复核】双语 README、`SECURITY.md`、`CONTRIBUTING.md`、问题模板、发布手册及真机清单更新路径、签名与 updater 判据。清除 `.prettierignore` 中过期路径。历史发布实测与当前验收条件各保留证据。
+- 【实测】检查八份文档共 154 处本地链接、锚点及 npm 脚本引用。151 文件 / 1,474 用例（35.78 s），类型零错误，设计校验 146 条，格式和 0.2.5 版本校验通过。已跟踪差异 +133 / −117，新增文档索引 29 行。既有断言保留。真机清单为操作手册，本次未执行安装或发布。
+
+### [T-022] 2026-12-07 · 无损压缩历史夹具和去除测试转发
+
+- 【实测】用 Node 严格深比较前后解析值并逐字节比较规范 JSON。`scripts/fixtures/demo-state.json` 184,857 → 128,346 字节，`docs/release/fixtures/all-blueprints-complete.json` 475,705 → 330,795 字节，各为单行机器数据。保留历史 schema、蓝图和记录。演示夹具的跟踪策略见 Q-09。
+- 【复核】`src/components/BottomSheet.test.tsx` 直接调用 `src/platform/dom.ts` 的滚动锁重置器。凭据替身、音频重置和精灵缓存统计仍支撑已有断言。过时的独立脚本归 T-020。
+- 【实测】类型零错误，全量 151 文件 / 1,474 用例（32.07 s），设计校验 146 条，格式与 0.2.5 版本校验通过。已跟踪差异增量 +6 / −27,821，主要来自夹具排版。既有断言保留。
+
+### [T-019] 2026-12-07 · 中文文案派生双语类型
+
+- 【复核】`src/i18n/types.ts:4` 派生自 `locales/zh.ts`。按英文现有入口拆成九个中文分组，保留双语导出路径。`locales/en.ts` 以 `satisfies` 编译期检查键与签名；任意存档蓝图 ID 的查找在调用点显式使用字典类型，维持已有回退。
+- 【实测】用 TypeScript AST 核对 118 个具名参数类型，搬入 40 条接口注释。前后逐项比较两个语言的键、顺序、621 个静态值与 91 个文案函数的样本输出。中文分组、入口与类型合计 1,596 → 920 行，净减 676 行。
+- 【实测】首轮类型检查指出蓝图守卫仍用动态 ID，给词典加字典类型后编译通过，四项原断言保持。五项门禁通过，151 文件 / 1,474 用例（48.32 s），146 条设计记录，版本 0.2.5。
+
+### [T-020/首批] 2026-12-07 · 退役未发布 schema 与无入口代码
+
+- 【实测】浏览器、桌面启动以及有全勤和无全勤的 v1 导入四例先红后绿。`src/storage/adapter.ts` 拒绝 v1，原始本地存档触发既有读档保护路径；备份和同步使用相同版本门，远端专例验证零 PUT。公开的 v0.2.4 蓝图迁移回归全绿。
+- 【复核】移除 WebDAV 下线预设及识别分支、从未接入的 manifest 解析器和旧别名、两份依赖缺失工具的废置脚本及生成 HTML。设置面板仍用同一已保存端点测试回显，导出仍验证文件清单、哈希和两个版本号。
+- 【实测】停用用例对应已获准移除的 v1 迁移、下线预设和无调用方的解析器，当前版本合并测试改用 v2 夹具并保留原断言。定向 9 文件 / 132 用例；全量 149 文件 / 1,450 用例（32.34 s）；五项门禁通过，已跟踪增量 +8 / −1,009。
+- 【复核】`design/APPROVALS.md` 的 AP-20261127-001 待维护者本人批准，T-020 其余已验证改动均保留未提交。
+
+### [T-021] 2026-12-07 · 共用落成结算、相机变换和导出助手
+
+- 【复核】`src/store/appStoreHelpers.ts` 集中选择空槽、落成和修复砖奖励、自动上展台、查看目标顺延。`src/store/appStore.ts` 的打卡和全勤保持各自的积木来源、奖励上色与视图状态事实。
+- 【复核】`src/render/isoGeometry.ts`、`src/platform/dom.ts` 共用缩放、像素比和减少动效查询；`src/platform/download.ts` 共用三处 PNG 编码；`src/logic/dates.ts` 与 `buildingArchive.ts` 共用落成日及同口径的日期运算。跨夏令时的 UTC 日差、含端点的建造天数，以及不同恢复策略的存储读取仍按原合同运行。
+- 【实测】五项门禁全绿，149 文件 / 1,450 例（32.84 s），类型零错误，设计记录 146，版本 0.2.5。Vitest JSON 报告逐项比较用例全名与状态，无增减或改名，既有断言保持。增量 +164 / −278，净减 114 行。本批没有独立的性能倍率结论。
+
+### [T-017] 2026-12-07 · 复用测试夹具和 React 挂载
+
+- 【复核】`src/testSupport/react.ts` 集中挂载、重渲染、卸载和测试 ID 查询，弹层测试仍沿用各自的容器查询与显式生命周期。`canvas.ts` 抽出四处同型假 Canvas，保留 1× / 2× 的变换和每个用例的绘制调用记录。
+- 【复核】`src/testSupport/fixtures.ts` 和 `showcaseStore.ts` 共享本地 / UTC 时间、打卡、蓝图积木、存档与展台重置。兼容性测试沿用各自原始默认字段、记录 ID 和墓碑覆盖方式。
+- 【实测】Vitest JSON 中 1,450 个运行时全名与状态逐项相同，既有断言保持。149 文件 / 1,450 例（33.15 s）及其余四项门禁通过。原文件增量 +108 / −557，新工具 116 行，净减 333 行。墙钟 32.84 → 33.15 s，单次运行不足以判断速度变化。
+
+### [T-018] 2026-12-07 · 合并同模块测试与表驱动
+
+- 【实测】从存档适配器、档案清单、全勤、连胜、等距几何和颜色测试中合并八个文件；抽取前后以 TypeScript AST 对照 203 个原用例体，断言原文保持。`src/logic/streak.test.ts`、`repairBricks.test.ts` 四组共 16 例逐个对应原输入和期望，沿用原用例标题。
+- 【实测】`npm test` 149 → 141 文件，1,450 个完整用例名及状态逐项一致。改动增量 +650 / −721，净减 71 行。五项门禁全绿。此次墙钟 44.68 s，上一轮 33.15 s，未证实整套测试加速。
+- 【复核】有独立环境或模块替身的套件分别运行，防止合并后替身串扰。所有代码与台账保留未提交。
+
+### [T-011/人工验收] 2026-12-08 · 维护者确认 React 渲染优化
+
+- 【复核】维护者接受 2026-12-07 的 Chrome 统计页、今日页、月度海报前后对照及五项门禁。原始性能数值、交互和像素证据见 [T-011] 的实现记录。本次只登记验收，代码增量为 0，既有断言保持。
+
+### [T-026] 2026-12-08 · 设计流程和删除守卫
+
+- 【复核】`design/README.md:10,107,169` 修正先记录、后实现、再登记的顺序、编号模板及历史审核入口。`scripts/design-ledger.mjs:125,190` 对 PR 合并基点、push 前提交、普通父提交、暂存与工作区检查删除，覆盖设计文件、生成器、图标和主题令牌。
+- 【实测】隔离 Git 夹具中，原实现四个新用例失败。修复后定向 9 例通过，包含已提交删除、PR / push 多提交范围、精确审批、令牌值修改和重排、暂存删除。主代理复跑五项门禁全绿，141 文件 / 1,455 用例（30.23 s），设计记录 146 条，版本 0.2.5。
+- 【复核】改动增量 +300 / −40，原断言保留。脚本识别文件删除及每个主题令牌声明数量减少，章节、表格行和蓝图文件内数据变更仍靠人工审核。仓库原有变更全部未提交。
+
+### [T-027] 2026-12-08 · 根应用、排除测试与 Node 脚本类型检查
+
+- 【复核】`tsconfig.json` 纳入原排除的 7 个测试。`tsconfig.node.json:4,12` 检查 Vite、`scripts/bench-entry.ts` 与 9 个 MJS，固定 `noEmit`。CI 增加独立类型命令。`package.json` / lock 只新增获批的 `@types/node@22.20.7` 及其 `undici-types` 传递依赖。
+- 【实测】新增 JS 类型检查首次报告 11 条，集中于发布检查的两个可选输入；显式保留其 `undefined` 默认后归零。定向 23 例，既有断言保留。生产构建成功（274 模块），主 JS 分块 506.91 kB，Vite 继续提示超过 500 kB。
+- 【实测】主代理独立运行根和 Node tsc 及五项门禁，类型零错误，141 文件 / 1,455 例（34.86 s）、设计记录 146、版本 0.2.5。增量 +33 / −21。未提交。
+
+### [T-031] 2026-12-09 · Hooks lint、覆盖门禁与工具链基线
+
+- 【复核】`eslint.config.mjs` 对整个 `src` 执行两条 Hooks 规则；修正七处报告中的依赖或命名，Polaroid 在原画面输入变化时重绘并保留一处注释解释。CI 运行 Node 类型、lint、覆盖测试和生产构建，原 Rust 作业保留。`.nvmrc`、`.editorconfig`、包的 Node/npm 约束和工程文档同步。
+- 【实测】从已停止支持的 ESLint 9 改用兼容的 10.16.0，和两项插件一起通过 lint。新增锁条目来自批准依赖，原锁文件已有包的版本无变化。覆盖门限按语句 74%、分支 66%、函数 66%、行 75.5% 设定；独立实测 74.26%、66.68%、66.13%、76.00%。
+- 【实测】全量五项及新增门禁通过，141 文件 / 1,455 用例，运行时全名和状态一致。Git 临时夹具在带插桩运行时耗时 6.5–8.5 s，五例局部超时提高到 20 s，断言原样保留。生产构建通过，主 JS 约 507 kB，Vite 仍告警。CI 的 Node 22 作业未在本地运行，本机为 Node 24.14 / npm 11.9。
+- 【实测】已跟踪增量 +1,615 / −133，其中锁文件 +1,557 / −93。三个新配置 26 行。未提交。
+
+### [T-008] 2026-12-09 · 量化达标日、补签与连胜奖励
+
+- 【复核】`src/logic/checkInIndex.ts:151` 基于有效记录和最新目标缓存量化达标日，`src/logic/streak.ts:136` 复用该日表。`src/store/appStore.ts:208` 以真实步进与同一时点结算，`useRepairBrick` 保留补签事实和原数值。同日回落重跨、撤销后重打、没有蓝图槽都由量化里程碑事实去重；存档及同 ID 墓碑合并均保留标记。
+- 【实测】Terra 在改生产前跑 6 例，5 失败 / 1 通过，分别复现累计、墓碑与目标变更、周频、自定义、韧性及提前发奖励等边界。修复后定向 6 文件 / 124 例。额外的固定种子差分用逐日有效值参考覆盖 40 天、两习惯、五组目标及补签。主代理复跑五项门禁，143 文件 / 1,464 例（66.68 s），设计 147 条，版本 0.2.5。既有断言保持。
+- 【实测】生产构建通过，主 JS 508.06 kB，仍有 Vite 500 kB 提示。改动已跟踪增量 +96 / −13，含设计登记与同步回归；量化索引现 189 行，新两份测试 224 行、新设计记录 37 行。
+- 【复核】D-20261209-001 为 `proposed`，待人工审核。旧版无标记且无数值的补签无法可靠区分，仍按已有事实计算。同步墓碑按既有 90 天规则回收。未提交。
+
+### [T-032] 2026-12-09 · G-001 五项审计与归档
+
+- 【复核】`docs/superpowers/plans/goal-G-001.md` 保存五项结论和完整历史。核对 46 个任务、24 条发现、15 条决策及 13 个问题，归档与根台账的本地链接均可解析。根 `GOAL.md` 保留现行接手规则、门禁和四个未结任务。
+- 【实测】`node scripts/bench-logic.mjs` 在 Node 24.14.0 下测三档数据，各取七次最小。30 习惯 / 5 万打卡的冷 / 热毫秒分别为热图 7.68 / 2.34、今日 6.54 / 0.02、海报 6.98 / 0.63、统计行 6.28 / 0.14。各路径冷热结果一致。旧版前后倍率采用 T-002 的历史对照。
+- 【实测】按相同路径、扩展名与物理行口径，排除 JSON 夹具、设计和文档，`c557a82` 至当前工作树为 63,716 → 65,911 行。净增加 2,195 行（3.45%），主要来自测试。减半目标未达成。
+- 【实测】原五项全绿，143 文件 / 1,464 用例，设计 147 条，版本 0.2.5。Node 类型、Hooks lint、覆盖率、生产构建及 Rust 7 例均通过，行覆盖率 76.08%。`git diff --check` 通过。T-008、T-012 待验收，T-020 待人工签字，T-033 排在其后。改动保留未提交。
+
+### [T-008/人工验收] 2026-12-09 · 维护者确认量化连胜
+
+- 【复核】维护者确认 T-008 验收通过。量化习惯当天达标才计入连胜，补签恢复连胜并保留实际数值。实现、红绿对照和差分用例见 [T-008] 及设计记录 D-20261209-001。更新 `GOAL.md` 和 G-001 归档的现行摘要。
+- 【实测】重新运行五项门禁全绿，143 文件 / 1,464 例（76.07 s），设计记录 147 条，版本 0.2.5。用 Vitest JSON 比对，两次运行的 1,464 个用例全名与状态一致。验收登记的源码增量为 0 行，既有断言全部保留。改动保留未提交。
+
+### [T-020] 2026-12-10 · 清理退役的桌宠蓝图生成器
+
+- 【复核】维护者批准 AP-20261127-001 并授权 Codex 登记，审核名取仓库 Git 配置 `LeeCM`。Terra 删除 `src/logic/blueprints/generatorsV4.ts`，在同目录的 `generatorsV4.tombstone.md:1` 留下审批号、设计记录 D-20261127-125 和旧档迁移位置，并将 `design/APPROVALS.md:33` 从 `approved` 更新为 `done`。两个生成器无调用方，`src/storage/adapter.ts:636` 仍调用公开旧档迁移。
+- 【实测】源文件减少 25 行，新增一行 Markdown 墓碑。比对清理前后的文件内容确认现有断言全部保留。此次清理未测运行时性能。
+- 【实测】主代理独立复跑五项门禁。`npx tsc --noEmit` 零错误，`npm test -- --maxWorkers 8` 通过 143 文件 / 1,464 例（33.53 s），`npm run design:check` 通过 147 条记录，`npm run format:check` 通过，`npm run check:versions` 通过（0.2.5）。测试 JSON 的 1,464 个用例全名及状态与清理前一致，其中设计守卫、蓝图目录、内容版本、存档适配与旧档迁移共 5 文件 / 116 例。`git diff --check` 通过。改动保留未提交。
+
+### [T-012] 2026-12-10 · 维护者验收 Windows 原生桌宠
+
+- 【复核】维护者确认 T-012 验收通过。事件调度、定向测试及 18 秒固定时间轴的浏览器像素对照见 G-001 归档的 T-012 历史条目。本轮登记的源码增量为 0 行，既有断言保持。
+- 【实测】Terra 从当前工作树启动隔离 Windows Tauri 实例。主代理核对 `pet` WebView2 的 30.033 秒 / 649 帧画面，确认 1.378 秒睁眼、1.424–1.471 秒闭眼、1.516 秒再睁眼。同一个原生窗口 263 次位置采样的 x 从 2400 移到 2448，第二段移动后停稳在 2408。视频采样约 21.6 fps，位置数据来自 Windows 窗口坐标。
+- 【实测】复核 Win32 `PostMessage` 输入及原生窗口可见性。左键单击后主窗保持隐藏，释放间隔 140 ms 的两次左键点击使主窗显示。右键两次使桌宠菜单显示及隐藏。画面取自实际 WebView2，输入为 Win32 合成消息。本地原始证据保留在 `.tmp-t012-native/`，含 `pet-capture.mp4`、`blink-sequence.png`、`positions.csv`、`left-click.log` 和 `click-image.log`。
+- 【实测】验收登记前五项门禁复跑全绿。TypeScript 零错误，143 文件 / 1,464 例（31.30 s），设计记录 147 条，格式通过，版本 0.2.5。测试全名和状态与原生走查前一致。改动保留未提交。
+
+### [T-033/已授权清理] 2026-12-10 · 本地分支、工作树与远端收尾
+
+- 【实测】删除本地已合并分支 `chore/release-prep`（`75b9e66`）、`release/0.2.5`（`41c250b`）、`claude/pet-v2`（`42425ee`）及 `claude/nifty-galileo-c8a029`（`c557a82`）。删除后逐个以 `git branch --contains` 确认 `main` 包含原尖端。
+- 【实测】移除干净的 `desktop-pet-enhancements-fabae9`、`nifty-galileo-c8a029` 和 `relaxed-matsumoto-494dc3` 工作树。三者的 12 组忽略内容原样移动到仓库内 `.tmp-t033-preserved/`，核对各路径存在后移除工作树。`busy-hertz-53291f` 和 `design-optimization-ideas-bdf8f7` 的文件状态分别为 52 条和 11 条，清理前后均保留，检出的分支继续存在。
+- 【实测】执行维护者明确批准的 Q-13，绑定实时核实的提交号，原子删除 `origin` 上的两个已合并普通分支及六条 Dependabot 分支。`git ls-remote --heads origin` 复查只剩 `main` 与 `claude/relaxed-matsumoto-494dc3`，尖端仍为 `c557a82` 和 `f6386b1`。GitHub REST 复核关联 PR #3、#4、#5、#6、#8、#9 均已关闭。
+- 【复核】比较 `main...` 的分支改动。`5d4e57e` 的桌宠窗口功能由现行独立 WebView2 窗口覆盖，弹窗防滚穿已在 `src/platform/smoothScroll.ts` 实现并有两个原回归。旧分支继承的触控板与减少动态策略超出它新增的滚动差异。`f6386b1` 的周频、图鉴和 WebDAV 通用地址已有后续实现，静默取消专注会话与 D-20261110-064 的用户确认规则冲突，环境光会改变像素。同页调色板缓存的生产调用均用默认文档。两分支的 D-081/082/083 与当前设计台账编号冲突。本轮保留两条含独有提交的本地分支，没有移入代码。
+- 【实测】清理后五项门禁全绿，TypeScript 零错误，143 文件 / 1,464 用例（32.45 s），设计记录 147 条，格式通过，版本 0.2.5。按测试 JSON 对比，用例全名和状态一致。工作树的 191 项未提交变更保留，未暂存、未提交。
+- 【复核】T-033 的完整验收仍阻塞。两个有未提交内容的工作树持有已合并分支，而 `5d4e57e`、`f6386b1` 仍无法从 `main` 到达。按维护者保护工作树和不提交的要求保留这些分支，完整验收条件仍记在 GOAL。
+
+### [T-033] 2026-12-10 · 保留旧工作树与分支历史，完成本地清理
+
+- 【实测】获维护者同意后，只将两个旧工作树的 HEAD 分离在原提交 `83154b4` 和 `af2ddec`。核对各自索引哈希、52 项与 11 项未提交内容的文件哈希及状态均一致。工作树原路径保留，两条已合并本地分支已删除。
+- 【实测】合并提交 `0b58cfa` 把已对照的 `5d4e57e` 与 `f6386b1` 保留为 `main` 的祖先。Git 树与原主线 `c557a82` 一致，本轮工作树改动也经前后比对一致。两个旧本地分支随后按已合并分支删除，`git branch --merged main` 只列出 `main`。Q-13 的远端清理见上一条记录。
+- 【实测】收尾后五项门禁全绿。TypeScript 零错误，143 文件 / 1,464 例（31.16 s），设计记录 147 条，格式通过，版本 0.2.5。用例全名和状态一致。Node 类型检查、Hooks lint、覆盖率门禁、Rust 格式及 7 个离线测试均通过。
+- 【复核】G-001 的实施与完成台账作为一次本地集成交付，保留跨任务文件的完整变更。交叠的历史修改以归档和完成日志追溯。性能与精简目标的实测边界见 G-001 审计。

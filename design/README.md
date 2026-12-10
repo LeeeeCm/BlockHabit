@@ -14,13 +14,14 @@
 | 1 | 读设计公理，确认你的改动不违反任何一条 | 本文件 §1 |
 | 2 | 打开对应规范，把你要用的令牌/参数抄出来（不要自己发明数值） | `TOKENS.md` `ART.md` `SURFACES.md` `VOICE.md` |
 | 3 | 查历史：这个问题以前设计过吗？被否过吗？ | `RECORDS.md` → `records/*.md` |
-- [`REVIEW-QUEUE.md`](REVIEW-QUEUE.md) —— **待审记录与决策清单**（自审计实测 + 按审核成本分组，人工审核从这里开始）
-| 4 | 设计并实现 | `src/**` |
-| 5 | **写记录**：在 `records/` 新建一条，登记到 `RECORDS.md` 与 `index.json` | 见 §3 模板 |
+| 4 | **先写记录**：在 `records/` 新建 `proposed` 记录 | 见 §3 模板 |
+| 5 | 实现并登记：改代码，登记到 `RECORDS.md` 与 `index.json` | `src/**` |
 | 6 | 自检 | `npm run design:check` |
 | 7 | 人类审核把 `status` 改为 `approved` / `implemented` | 见 §4 状态机 |
 
-> 顺序不能反：**先查后设计，先写记录再宣称完成。**
+> 历史待审清单见 [`REVIEW-QUEUE.md`](REVIEW-QUEUE.md)；其为历史快照，当前状态以记录和台账为准。
+
+> 顺序不能反：**先查后设计，先写记录再实现，完成前交人类审核。**
 
 ---
 
@@ -103,7 +104,7 @@
 
 ```markdown
 ---
-id: D-2026-11-10-001            # D-YYYYMMDD-NNN，全局唯一，不可复用
+id: D-20261110-001            # D-YYYYMMDD-NNN，全局唯一，不可复用
 date: 2026-11-10                # 设计定稿日期
 title: 一句话说明这次改了什么
 status: proposed                # proposed | approved | implemented | superseded | deprecated | revoked
@@ -165,7 +166,7 @@ proposed ──(人类审核)──> approved ──(实现并验证)──> imp
    - 在 `APPROVALS.md` 追加一条 `pending` 申请：要删什么、为什么、替代方案是什么；
    - **人类**在申请行填写 `approved` + 姓名 + 日期 + 关联 commit；
    - 删除后由执行人把该行状态改为 `done`，并在原位置保留一行"已按 approval-XXX 删除"的墓碑说明。
-4. 校验脚本 `npm run design:check` 会对比 git HEAD：**发现未审批的记录删除 → 直接失败**（退出码非 0）。
+4. 校验脚本 `npm run design:check` 会检查 CI 提交范围（PR 的 merge-base 或 push 的 before，本地为 HEAD^）、暂存区和工作区：**发现未审批的受保护文件或主题令牌删除 → 直接失败**（退出码非 0）。文件内部章节、表格行及建筑数据的删改仍须人工审核，不能单靠脚本判定。
 5. 同样的纪律适用于**设计性资产**：`design/logo/**`、`src/theme.css` 的令牌、`src/logic/blueprints/generators.ts` 的建筑数据、`src-tauri/icons/**`。删除或改名这些资产，必须先有记录 + 人工审核。
 
 ---

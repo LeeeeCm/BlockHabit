@@ -1,3 +1,15 @@
+/** Canvas PNG 编码失败或不可用时返回 null。 */
+export function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  if (typeof canvas.toBlob !== 'function') return Promise.resolve(null)
+  return new Promise((resolve) => {
+    try {
+      canvas.toBlob(resolve, 'image/png')
+    } catch {
+      resolve(null)
+    }
+  })
+}
+
 /**
  * 浏览器/WebView 下载的统一实现（D-20261130-143）。
  * 延迟 1s 回收 objectURL：立即 revoke 在 Firefox/Safari 会取消尚未开始的下载；

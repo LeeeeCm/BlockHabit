@@ -219,6 +219,42 @@ describe('diagnose：WebDAV 分步连接自检', () => {
     expect(result.ok).toBe(false)
   })
 
+  it('reports a successful GET with an unreadable body as a readwrite failure', async () => {
+    const methods: string[] = []
+    const transport = createFetchTransport(async (_url, init) => {
+      const method = init?.method ?? 'GET'
+      methods.push(method)
+      if (method === 'PROPFIND') return new Response(null, { status: 207 })
+      if (method === 'PUT') return new Response(null, { status: 201 })
+      if (method === 'DELETE') return new Response(null, { status: 204 })
+      const broken = new Response(null, { status: 200 })
+      broken.text = async () => {
+        throw new Error('ECONNRESET while reading the body')
+      }
+      return broken
+    })
+    const result = await runWebDavDiagnosis({ ...BASE_OPTIONS, transport })
+
+    expect(result.ok).toBe(false)
+    expect(result.stages[3]).toMatchObject({ stage: 'readwrite', ok: false, code: 'unreachable' })
+    expect(methods).toEqual(['PROPFIND', 'PROPFIND', 'PUT', 'GET', 'DELETE'])
+  })
+
+  it('attempts cleanup after an ambiguous PUT timeout without masking the failure', async () => {
+    const { transport, calls } = makeTransport([
+      response(207),
+      response(207),
+      new Error('request timed out'),
+      response(204)
+    ])
+    const result = await runWebDavDiagnosis({ ...BASE_OPTIONS, transport })
+
+    expect(result.stages[3]).toMatchObject({ stage: 'readwrite', ok: false, code: 'timeout' })
+    expect(result.stages[4]).toMatchObject({ stage: 'cleanup', ok: true, code: 'ok' })
+    expect(calls.map(({ init }) => init.method)).toEqual(['PROPFIND', 'PROPFIND', 'PUT', 'DELETE'])
+    expect(calls[3].url).toBe(calls[2].url)
+  })
+
   it('读回内容与写入不一致 → readwrite http（readback mismatch），仍清理', async () => {
     const { transport, calls } = makeTransport([
       response(207),

@@ -11,12 +11,19 @@ import {
   type IsoCornerRadii
 } from './isoGeometry'
 
-function groundBoundsOf(
+export interface GroundBounds {
+  x0: number
+  x1: number
+  y0: number
+  y1: number
+}
+
+export function groundBoundsOf(
   blocks: Array<{ x: number; y: number }>,
   rot: number = 0,
   cx: number = 0,
   cy: number = 0
-) {
+): GroundBounds {
   // 全部楼层块的 x/y 包围盒（块坐标为格中心，外扩半格即水平占地范围；
   // 凸点水平投影位于格中心、半径小于半格宽，天然被包含）
   let minX = Infinity
@@ -48,8 +55,15 @@ export function drawGroundBase(
   cx: number = 0,
   cy: number = 0
 ) {
-  const { x0, x1, y0, y1 } = groundBoundsOf(blocks, rot, cx, cy)
+  drawGroundBaseWithBounds(ctx, groundBoundsOf(blocks, rot, cx, cy), c, p)
+}
 
+export function drawGroundBaseWithBounds(
+  ctx: CanvasRenderingContext2D,
+  { x0, x1, y0, y1 }: GroundBounds,
+  c: IsoConfig,
+  p: IsoPalette
+) {
   // 视角透视圆角阶梯：底角平缓舒展 (0.95) > 左右对称适中 (0.70) > 远端顶角紧凑自然 (0.50)
   const radii: IsoCornerRadii = {
     bottom: 0.95,
@@ -81,7 +95,15 @@ export function drawGroundShadow(
   cy: number = 0
 ) {
   if (blocks.length === 0) return
-  const { x0, x1, y0, y1 } = groundBoundsOf(blocks, rot, cx, cy)
+  drawGroundShadowWithBounds(ctx, groundBoundsOf(blocks, rot, cx, cy), c, p)
+}
+
+export function drawGroundShadowWithBounds(
+  ctx: CanvasRenderingContext2D,
+  { x0, x1, y0, y1 }: GroundBounds,
+  c: IsoConfig,
+  p: IsoPalette
+) {
   // 底座 margin(1.0)+半格 0.5 之外再内缩一点，阴影落在脚印内部而非压到虚线框
   const inset = 1.05
   const fx0 = x0 + inset

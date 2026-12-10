@@ -18,7 +18,7 @@ import { eveningNudge, reminder } from './en/reminders'
 import { archive, buildingArchive, yearbook } from './en/yearbook'
 import { focusCompanion } from './en/focusCompanion'
 
-export const en: TranslationSchema = {
+export const en = {
   common,
   a11y,
   nav,
@@ -51,4 +51,4 @@ export const en: TranslationSchema = {
   pet: {
     hint: 'Pet: double-click to open the app, right-click for pet settings, drag to move'
   }
-}
+} satisfies TranslationSchema

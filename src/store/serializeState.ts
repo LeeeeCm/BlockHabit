@@ -26,7 +26,10 @@ export function serializeState(state: AppState): AppState {
     showcasePlacements,
     showcaseSandboxes,
     activeSandboxId,
+    showcaseTombstones,
+    deletedSandboxes,
     foundationNotes,
+    foundationNoteUpdatedAt,
     reminderLog
   } = state
   // D-20261127-127：mirror 在写盘边界从 active 沙盘重新派生，任何漏调 showcaseFields 的路径
@@ -54,7 +57,11 @@ export function serializeState(state: AppState): AppState {
     showcasePlacements: showcase.active.placements,
     showcaseSandboxes: showcase.sandboxes,
     activeSandboxId: showcase.activeId,
+    // 展台撤下 / 沙盘删除墓碑：不随存档走，同步时删除就会被旧设备复活
+    showcaseTombstones,
+    deletedSandboxes,
     foundationNotes,
+    foundationNoteUpdatedAt,
     reminderLog
   }
 }

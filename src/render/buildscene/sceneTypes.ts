@@ -1,4 +1,5 @@
 import type { BlockDef, Blueprint, CheckIn, MicroMood, PlacedBlock } from '../../types'
+import type { GroundBounds } from '../isoGround'
 import type { CascadePlan } from '../sceneMotion'
 
 /**
@@ -17,6 +18,8 @@ export interface CubeEntry {
   i: number
   rx: number
   ry: number
+  px: number
+  py: number
 }
 
 /** 画布视图：screen = iso 坐标 × scale + pan */
@@ -36,10 +39,10 @@ export interface BlockMeta {
 
 /** 由蓝图 / 已放置块数派生的渲染索引（memo 产出，经 ref 供绘制读取） */
 export interface DerivedScene {
-  cx: number
-  cy: number
   sortedCubes: CubeEntry[]
-  indexAt: Map<string, number>
+  baseBounds: GroundBounds
+  shadowBounds: GroundBounds | null
+  aboveIndexByBlock: (number | undefined)[]
   blockMetaByIndex: Map<number, BlockMeta>
 }
 

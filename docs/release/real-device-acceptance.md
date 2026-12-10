@@ -1,6 +1,6 @@
 # C6 真机验收清单（Windows 桌面端）
 
-- 日期：2026-11-11（初版）；最近更新：2026-11-15（0.2.3 发布：载荷版本、`.sha256`、T6 起点改为已发布 v0.2.1）
+- 2026-11-11 初版，2026-12-07 校准当前桌宠、可执行的测试路径与签名升级步骤。
 - 评估者：b6-release-docs（task-5）；0.2.1 / 0.2.2 / 0.2.3 更新：lead
 - 用途：**发布前在真实 Windows 机器上逐项执行**。每项写明「操作步骤 / 期望结果 / 本机可自动化结果与证据」；已由自动化覆盖的项也保留真机复核（自动化不能证明 OS 窗口、系统通知、真实服务器、真实落盘）。
 - 前提：使用 **release 构建的安装包**（`npm run tauri build` 产物），不是浏览器预览；验收前备份 `%APPDATA%/blockhabit*` 数据。
@@ -27,16 +27,16 @@
 | 步骤 | 期望结果 |
 | --- | --- |
 | 1. 主窗口拖到副屏（不同缩放），再拖回；切换最大/还原 | 窗口不裁切、不越界；自定义标题栏拖动/双击最大化正常（`decorations:false`） |
-| 2. 打开迷你摆件（设置→桌面摆件），拖主窗到副屏；重启应用 | 摆件位置按当前显示器工作区钳制、重开恢复（`blockhabit.windowLayout.v1`） |
-| 3. 拔掉副屏/改缩放后重开 | 摆件被钳回主屏可见区域，不出现 NaN/移出屏幕 |
+| 2. 打开桌宠，将桌宠拖到副屏并重启 | 桌宠位置跨重启恢复，拖动在当前工作区内有效 |
+| 3. 拔掉副屏或更改缩放后重开 | 桌宠回到可见工作区 |
 | 4. 展台页拖动模型：吸附网格、碰撞变红、松手落位；重启 | 磁吸正确、碰撞不落位、落位持久化；画面不模糊（DPR 变化补偿生效） |
-| 5. 双击摆件标题 | 主窗口展开/恢复；摆件关闭 = 先恢复主窗再收托盘（D-059） |
+| 5. 双击桌宠，再右键打开桌宠菜单 | 双击唤起主窗，右键打开桌宠菜单 |
 | 6. 托盘：左键单击 / 右键 | 左键展开主窗；右键在光标处弹出菜单，菜单不超出屏幕（任务栏在底部时出现在点击点上方） |
-| 7. 摆件三档（口袋 220×150 / 标准 280×400 / 展台 420×560）在 125%/150% 缩放下切换 | 内容不裁切、按钮命中区 ≥32px、3D 场景正常 |
+| 7. 在 125%/150% 缩放切换桌宠尺寸 | 绘制区域清晰，桌宠保持在可见工作区 |
 
 **自动化覆盖/证据**：
-- 自动：`src/platform/miniWindow.test.ts`（三档尺寸预算、位置钳制、布局持久化/坏 JSON 回退）；`src/render/showcaseLayout.test.ts`（画家算法/落位偏移/底座几何）；`src/render/touchGesture.test.ts`（触摸手势数学与集成）；`src/components/MiniDeskToy.test.tsx`（三档渲染、双击展开回调）。
-- 本轮实测（2026-11-11 02:56）：上述文件均通过（见 §6）。
+- 自动覆盖见 [桌宠](../../src/pet/PetWindow.test.tsx)、[展台布局](../../src/render/showcaseLayout.test.ts)与[触摸手势](../../src/render/touchGesture.test.ts)。
+- 2026-11-11 的旧摆件结果属于当时版本。当前真机验收结果填入本清单的记录表。
 - **必须真机**：OS 多显示器工作区、DPR 跨屏变化、WebView2 实际渲染清晰度、托盘定位、窗口拖拽。自动化环境（jsdom）没有真实窗口。
 
 ---
@@ -99,7 +99,7 @@
 | 9. 多会话（两个习惯同时专注） | 主面板显示最早到点/ready 优先；副行提示「另有 N 个专注」 |
 
 **自动化覆盖/证据**：
-- 自动：`src/logic/focusSession.test.ts`（31 个测试块：状态机、跨午夜、延长、通知计划（B4）、托盘相位/文案（B4）、多会话规则（B4）、timerStore 持久化/坏 JSON/prune）；`src/components/MiniDeskToy.test.tsx`（14 例：三档、ready 不自动完成、延长上限、多会话副行、放弃无打卡、重开恢复）；`src/components/HabitRow.focus.test.tsx`（4 例：延长后今日页不提前待确认，fake timers）。
+- 自动覆盖见[专注状态机](../../src/logic/focusSession.test.ts)、[托盘](../../src/components/TrayMenu.test.tsx)、[后台检查](../../src/app/watchers.test.tsx)及[习惯卡专注](../../src/components/HabitRow.focus.test.tsx)。
 - 本轮实测：上述文件通过（§6）。
 - **必须真机**：Windows 系统通知权限与通知中心、托盘 tooltip 真实更新（`update_tray` Rust command）、WebView2 后台节流下 25 分钟计时/通知是否准时（**重点风险**：窗口隐藏时 JS 定时器可能被节流；状态用绝对时间派生，但通知触发点需实测；若延迟明显，记录为 P2 并评估原生调度）。
 - 建议先跑 1 分钟快速冒烟（临时习惯 targetMinutes=1，仅测试用），再跑完整 25 分钟终验。
@@ -128,23 +128,19 @@
 
 ---
 
-## 6. T6 手动检查更新与签名（**0.2.1 起可执行；0.2.3 为当前验证目标**）
+## 6. T6 手动检查更新与签名
 
-> 2026-11-14 起发布链路已配置：签名密钥在仓库外、公钥/endpoints 已写入 `plugins.updater`、
-> 两个 Actions secrets 已设置、仓库已转 public，0.2.1 / 0.2.2 / **0.2.3** 均已由 Release workflow 出签名包并上传 `latest.json`。
-> 因此 T6 从「条件项」变为**可执行项**：先安装 0.2.1，再让应用自己升级到 **0.2.3**（当前 latest）。
-> 0.2.2 起 Release 资产除 exe/sig/msi/latest.json 外还带 **`.sha256`** 校验文件，tag 由 workflow 钉在触发提交上
-> （见发布报告 §15）。C4 评估见 `docs/release/updater-and-keyring-assessment.md`。
+> 选一份带更新配置且与目标通道匹配的旧版 Windows 安装包，目标使用该通道中实际可访问的签名 Release。0.2.3 的验证结果见本文件 §12。签名发布与凭据配置见[发布手册](release-runbook.md)。
 
 ### 6.0 测试载荷（0.2.1 起新增，缺一不可）
 
 | 载荷 | 位置 | 用途 |
 | --- | --- | --- |
-| **旧版安装包（0.2.1 已发布版，updater 已启用）** | GitHub Release `v0.2.1`：`BlockHabit_0.2.1_x64-setup.exe`（直接安装即可；它带公钥与端点、`VITE_UPDATER_ENABLED=1`，会真的去查 latest.json） | 作为 T6 的起点（安装在 0.2.1，再升级到 0.2.2） |
-| **新版安装包（0.2.3，签名）** | GitHub Release `v0.2.3`：`BlockHabit_0.2.3_x64-setup.exe` / `.sig` / `.sha256` / `latest.json`（MSI 可选） | 被 updater 下载安装的目标 |
+| **旧版安装包（已启用更新）** | 测试设备或留存的签名资产。缺少可用旧包时参见 §12.1 的本机复现方法。 | 作为 T6 的升级起点 |
+| **新版安装包（已签名）** | 同一更新通道中的 Windows 安装包、`.sig`、`.sha256` 与 `latest.json` | 被 updater 下载和安装的目标 |
 | **升级后数据判定基准** | 升级前先导出一份档案包并记录建筑数/连击数；升级后再导出比对 | 判定「升级不丢数据」 |
 | **23 座全落成测试存档** | `docs/release/fixtures/all-blueprints-complete.json`（本仓库新增，**合成数据**：schemaVersion 2 / contentVersion 3 / 23 座 / 2485 块；展台仅能摆下 15 座，属几何限制不是缺陷） | T7 装饰模式与 T6「升级后数据不丢」的判定基准 |
-| 一键校验脚本 | `.tmp-release/verify-release.ps1`（由 Lead 生成，含 `gh release view` 与 `Invoke-WebRequest` 断言） | 发布后自检资产可公网访问 |
+| 发布校验脚本 | `npm run release:check -- --version <目标版本> --download` | 校验公开发布资产与下载内容 |
 
 > 关键：**不要用 0.2.0 的旧 tag/旧包**。0.2.0 时代的安装包没有公钥与端点，点「检查更新」只会显示禁用态。
 > 0.2.1 起发布包已内置 updater 配置，可直接作为起点；若需要「本地重出 0.2.1 起点包」（例如没有旧版安装包），
@@ -226,10 +222,10 @@
 
 | 模块 | 本轮自动化证据（2026-11-11 收尾后实测） | 必须人类真机 |
 | --- | --- | --- |
-| T1 多屏/HiDPI/拖拽双击 | miniWindow 7、showcaseLayout 12、touchGesture 6、MiniDeskToy 14 | ✅ 全部 OS 窗口/托盘/DPR |
+| T1 多屏/HiDPI/拖拽双击 | PetWindow、showcaseLayout、touchGesture | ✅ 全部 OS 窗口/托盘/DPR |
 | T2 A4 档案包 | archive 37（含 mock fs 的写盘/取消/reveal 流程；manifest 版本语义 7 例） | ✅ 真实 fs/reveal/磁盘错误 |
 | T3 A3 WebDAV | webdav 12、webdav.e2e 3（本地 HTTP 服务器）、providers 13、diagnose 35、webdavConfig 5、WebdavPanel 4 | ✅ 三个真实服务商 |
-| T4 B2 专注/通知/托盘 | focusSession 31、MiniDeskToy 14、HabitRow.focus 4 | ✅ 系统通知/托盘/后台计时 |
+| T4 B2 专注/通知/托盘 | focusSession、TrayMenu、watchers、HabitRow.focus | ✅ 系统通知/托盘/后台计时 |
 | T5 B3 100 块时间线 | buildingArchive 24、buildingArchiveCanvas 7、BuildingArchiveModal 7 | ✅ 真机绘制/滚动/PNG |
 | T6 手动检查更新 | updater 12（含句柄释放与 beforeInstall）、AboutPanel 10（默认禁用/不联网） | ✅ 真实下载→签名校验→安装→重启 |
 | T7 自由装饰模式 | logic/showcase 21、showcaseLayout 20、pages/Showcase 6 | ✅ 真机拖拽/浮层/会话复原 |
@@ -319,8 +315,7 @@ latest.json 的 url 指向本 tag 的安装包、`.sig` 与 latest.json 的 sign
 
 ### 12.1 旧版起点包（T6 需要「带 updater 的旧安装包」）
 
-**优先做法**：直接安装已发布的 `v0.2.1` 安装包（`gh release download v0.2.1 -p "*-setup.exe"`）。
-0.2.1 起发布包已内置 updater 公钥/端点，会去查 latest.json（当前 latest = 0.2.3），是天然起点。
+**优先做法**：安装本机已留存、带对应 updater 公钥和端点的旧版签名包。验证前记录目标通道的实际版本和安装包。
 
 **兜底做法**：如果本机没有 v0.2.1 安装包，用下面的命令重出一个「0.2.1 版本号 + 当前 updater 配置」的
 起点包（只覆盖安装包版本号，不改仓库文件）：

@@ -41,7 +41,7 @@ fn hide_tray_menu(app: &AppHandle) {
 /// 在托盘点击位置弹出自定义菜单窗口（风格由前端渲染）
 fn show_tray_menu(app: &AppHandle, x: f64, y: f64) {
     let Some(win) = app.get_webview_window("tray-menu") else {
-        return
+        return;
     };
     let scale = win.scale_factor().unwrap_or(1.0);
     let w = 240.0 * scale;
@@ -252,9 +252,7 @@ pub fn run() {
                         let app = tray.app_handle();
                         match button {
                             MouseButton::Left => show_main(app),
-                            MouseButton::Right => {
-                                show_tray_menu(app, position.x, position.y)
-                            }
+                            MouseButton::Right => show_tray_menu(app, position.x, position.y),
                             _ => {}
                         }
                     }

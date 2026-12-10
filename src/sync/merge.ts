@@ -2,7 +2,6 @@ import type {
   AppState,
   CheckIn,
   DayClaim,
-  DeletedHabit,
   Habit,
   ReminderLogEntry,
   ShowcasePlacement,
@@ -11,8 +10,17 @@ import type {
 import { blueprints } from '../logic/blueprints'
 import { CONTENT_VERSION } from '../logic/blueprints/manifest'
 import { rebuildBuilds, liveCheckInsView, BLUEPRINT_CAPACITY } from '../logic/builds'
-import { SHOWCASE_SANDBOX_MAX } from '../logic/showcase'
+import { SHOWCASE_SANDBOX_MAX, createShowcaseSandbox } from '../logic/showcase'
 import { resolveShowcaseState } from '../logic/showcaseState'
+import { repairFrequency } from '../logic/habitFrequency'
+import {
+  fallbackSandboxId,
+  isPlacementTombstoned,
+  isNewerPlacement,
+  mergeDeletedById,
+  latestTimestamps,
+  pickNewerPlacement
+} from '../logic/showcaseTombstones'
 
 /** 安全获取蓝图总块数（未知/畸形 id 返回 null，不抛异常） */
 function blueprintBlockCount(id: string): number | null {
@@ -43,59 +51,36 @@ function isNewerHabit(local: Habit, remote: Habit): boolean {
  * Habits without updatedAt (legacy archives) fall back to local-priority spread.
  */
 /**
- * custom 习惯 days 为空时钳制为工作日并保留习惯（而非静默丢弃）：
- * 坏档通常源于旧版本客户端或中断写入，同步应是"尽力修复"而非"无声消失"。
+ * 排期坏了（空 / 越界的 custom days、非法 weekly times）就地修复并保留习惯，而不是静默丢弃。
+ * 规则与宽松读档共用 logic/habitFrequency，避免两处各修各的而再次漂移。
  */
 function clampHabit(h: Habit): Habit {
   if (!h || !h.id) return h
-  if (
-    h.frequency?.type === 'custom' &&
-    (!Array.isArray(h.frequency.days) || h.frequency.days.length === 0)
-  ) {
-    return { ...h, frequency: { type: 'custom', days: [1, 2, 3, 4, 5] } }
-  }
-  return h
+  return { ...h, frequency: repairFrequency(h.frequency) as Habit['frequency'] }
 }
 
 function mergeHabits(localHabits: Habit[], remoteHabits: Habit[]): Habit[] {
   const habitMap = new Map<string, Habit>()
   for (const h of remoteHabits || []) {
     if (h && h.id) {
-      // 不再用 isValidHabit 静默丢弃：空 days 由 clampHabit 钳制修复
-      habitMap.set(h.id, { ...clampHabit(h) })
+      // 不再用 isValidHabit 静默丢弃：坏排期（空 / 越界 days 等）统一修复，保留习惯
+      habitMap.set(h.id, clampHabit(h))
     }
   }
   for (const h of localHabits || []) {
     if (!h || !h.id) continue
     const existing = habitMap.get(h.id)
     if (!existing) {
-      habitMap.set(h.id, { ...clampHabit(h) })
+      habitMap.set(h.id, clampHabit(h))
     } else {
-      habitMap.set(h.id, isNewerHabit(h, existing) ? { ...clampHabit(h) } : existing)
+      habitMap.set(h.id, isNewerHabit(h, existing) ? clampHabit(h) : existing)
     }
   }
   return Array.from(habitMap.values())
 }
 
-/** 习惯删除墓碑合并：同一 id 保留最新删除时间；删除一旦发生即胜出，防止远端旧存档复活 */
-function mergeDeletedHabits(
-  local: DeletedHabit[] | undefined,
-  remote: DeletedHabit[] | undefined
-): DeletedHabit[] {
-  const byId = new Map<string, DeletedHabit>()
-  for (const entry of [...(remote ?? []), ...(local ?? [])]) {
-    if (!entry || typeof entry.id !== 'string' || !entry.id) continue
-    if (typeof entry.deletedAt !== 'string' || !entry.deletedAt) continue
-    const existing = byId.get(entry.id)
-    if (!existing || entry.deletedAt > existing.deletedAt) {
-      byId.set(entry.id, { id: entry.id, deletedAt: entry.deletedAt })
-    }
-  }
-  return [...byId.values()]
-}
-
 /**
- * Merges check-ins by id (counter habits) or habitId+date (others), with deletion tombstones:
+ * Merges counter check-ins by id and other check-ins by habitId+date, with deletion tombstones:
  * the later of the live check-in's `at` and the tombstone's `deletedAt` wins, so an undo cannot
  * be resurrected by an older archive, while a deliberate re-check-in after undo survives sync.
  * Enriches surviving live check-ins by merging metadata (notes, mood, starred).
@@ -112,7 +97,8 @@ function mergeCheckIns(
 
   function addOrMerge(c: CheckIn, isRemote: boolean) {
     const habit = habitMap.get(c.habitId)
-    const isCounter = habit?.kind === 'counter'
+    // 数值随历史步进保存，即使习惯改型，这些独立事件仍按 ID 合并。
+    const isCounter = c.value !== undefined || habit?.kind === 'counter'
     const dayKey = `${c.habitId}_${c.date}`
     let existingIndex: number | undefined
 
@@ -159,6 +145,11 @@ function mergeCheckIns(
           bonus: base.bonus ?? other.bonus,
           deletedAt: undefined
         }
+      }
+      if (existing.id === c.id) {
+        combined.streakRepair = existing.streakRepair || c.streakRepair || undefined
+        combined.streakMilestoneAwarded =
+          existing.streakMilestoneAwarded || c.streakMilestoneAwarded || undefined
       }
       merged[existingIndex] = combined
       if (c.id) idMap.set(c.id, existingIndex)
@@ -243,28 +234,71 @@ function mergeDayClaims(
 }
 
 /**
+ * 铭言合并：带时间戳的写入新者胜——清空（存空串）也是一次写入，所以能跨设备收敛；
+ * 两侧都没有时间戳（旧档）时保持原来的本地优先。
+ */
+function mergeFoundationNotes(local: AppState, remote: AppState): Record<string, string> {
+  const merged: Record<string, string> = { ...(remote.foundationNotes ?? {}) }
+  for (const [id, note] of Object.entries(local.foundationNotes ?? {})) {
+    const remoteNote = remote.foundationNotes?.[id]
+    if (remoteNote === undefined) {
+      merged[id] = note
+      continue
+    }
+    const localAt = local.foundationNoteUpdatedAt?.[id]
+    const remoteAt = remote.foundationNoteUpdatedAt?.[id]
+    if (localAt || remoteAt)
+      merged[id] = remoteAt && (!localAt || remoteAt > localAt) ? remoteNote : note
+    else merged[id] = note
+  }
+  return merged
+}
+
+/**
  * CRDT merge between local and remote AppState (schema v2).
  * Facts are merged; the block layer is rebuilt deterministically from merged facts,
  * guaranteeing identical projections (compact 0..N-1 indices) on every device.
  */
+interface MergedShowcase {
+  sandboxes: ShowcaseSandbox[]
+  activeSandboxId: string
+  placements: ShowcasePlacement[]
+  tombstones: Record<string, string> | undefined
+}
+
 /**
  * 多沙盘合并（D-20261127-127）：
+ * - 先按「沙盘删除墓碑」与「展台撤下墓碑」过滤两侧，再做并集 —— 否则任何删除都会被
+ *   没同步过的旧设备撤销（撤下 / 移走的建筑、删掉的沙盘在两轮同步后复活）；
  * - 两侧都先解析成沙盘（只有 legacy showcasePlacements 的一侧视为 sandbox-1）；
- * - 按 id 合并，本地字段优先；placements 按 blueprintId 本地优先、远端独有追加；
+ * - 按 id 合并：沙盘字段本地优先；同一建筑的落位时间戳新者胜（都没有时间戳时本地优先）；
  * - 顺序 = 本地沙盘在前，远端独有沙盘追加；
- * - 同一座建筑跨沙盘重复时只保留最先出现的一次（本地优先），保持「一座建筑只陈列在一个沙盘」；
+ * - 同一座建筑跨沙盘重复时保留时间戳最新的那次落位（平局先出现者优先），保持「只陈列在一个沙盘」；
  * - activeSandboxId 本地有效则保留，否则远端 / 第一个。
- * 已知限制：沙盘删除没有墓碑，远端旧数据可能把已删沙盘复活。
  */
-function mergeShowcaseSandboxes(
-  local: AppState,
-  remote: AppState
-): { sandboxes: ShowcaseSandbox[]; activeSandboxId: string; placements: ShowcasePlacement[] } {
+function mergeShowcaseSandboxes(local: AppState, remote: AppState): MergedShowcase {
+  const tombstones = latestTimestamps(local.showcaseTombstones, remote.showcaseTombstones)
+  const deletedIds = new Set(
+    mergeDeletedById(local.deletedSandboxes, remote.deletedSandboxes).map((d) => d.id)
+  )
+  /** 已删除的沙盘整个丢弃；被更晚的撤下否决的落位、未知蓝图的落位一并丢弃 */
+  const prune = (sandboxes: ShowcaseSandbox[]): ShowcaseSandbox[] =>
+    sandboxes
+      .filter((s) => !deletedIds.has(s.id))
+      .map((s) => {
+        const placements = s.placements.filter(
+          (p) => blueprints[p.blueprintId] && !isPlacementTombstoned(p, tombstones)
+        )
+        return placements.length === s.placements.length ? s : { ...s, placements }
+      })
   const localShowcase = resolveShowcaseState(local)
   const remoteShowcase = resolveShowcaseState(remote)
-  const remoteById = new Map(remoteShowcase.sandboxes.map((s) => [s.id, s]))
+  const localSandboxes = prune(localShowcase.sandboxes)
+  const remoteSandboxes = prune(remoteShowcase.sandboxes)
+
+  const remoteById = new Map(remoteSandboxes.map((s) => [s.id, s]))
   const merged: ShowcaseSandbox[] = []
-  for (const sandbox of localShowcase.sandboxes) {
+  for (const sandbox of localSandboxes) {
     const counterpart = remoteById.get(sandbox.id)
     if (!counterpart) {
       merged.push(sandbox)
@@ -272,7 +306,11 @@ function mergeShowcaseSandboxes(
     }
     const placementMap = new Map<string, ShowcasePlacement>()
     for (const p of counterpart.placements) placementMap.set(p.blueprintId, p)
-    for (const p of sandbox.placements) placementMap.set(p.blueprintId, p)
+    for (const p of sandbox.placements) {
+      const existing = placementMap.get(p.blueprintId)
+      // 本地作首选：平局或都没有时间戳时保持本地优先
+      placementMap.set(p.blueprintId, existing ? pickNewerPlacement(p, existing) : p)
+    }
     merged.push({
       ...counterpart,
       ...sandbox,
@@ -281,17 +319,24 @@ function mergeShowcaseSandboxes(
       placements: [...placementMap.values()]
     })
   }
-  const localIds = new Set(localShowcase.sandboxes.map((s) => s.id))
-  for (const sandbox of remoteShowcase.sandboxes) {
+  const localIds = new Set(localSandboxes.map((s) => s.id))
+  for (const sandbox of remoteSandboxes) {
     if (!localIds.has(sandbox.id)) merged.push(sandbox)
   }
 
-  // 跨沙盘去重：同一 blueprintId 只保留第一次出现（本地沙盘顺序优先）；未知蓝图直接丢弃
-  const placed = new Set<string>()
+  // 跨沙盘去重：同一座建筑只陈列一次，保留时间戳最新的那次落位
+  const winner = new Map<string, ShowcasePlacement>()
+  for (const sandbox of merged) {
+    for (const p of sandbox.placements) {
+      const current = winner.get(p.blueprintId)
+      if (!current || isNewerPlacement(p, current)) winner.set(p.blueprintId, p)
+    }
+  }
+  const emitted = new Set<string>()
   const sandboxes = merged.map((sandbox) => {
     const placements = sandbox.placements.filter((p) => {
-      if (!blueprints[p.blueprintId] || placed.has(p.blueprintId)) return false
-      placed.add(p.blueprintId)
+      if (winner.get(p.blueprintId) !== p || emitted.has(p.blueprintId)) return false
+      emitted.add(p.blueprintId)
       return true
     })
     return placements.length === sandbox.placements.length ? sandbox : { ...sandbox, placements }
@@ -310,16 +355,18 @@ function mergeShowcaseSandboxes(
       if (activeSandbox) capped[capped.length - 1] = activeSandbox
     }
   }
+  // 两侧的沙盘全被删除墓碑清空（极端交错）：回落到一个未被删除的默认沙盘，保证至少有一个
+  if (capped.length === 0) capped = [createShowcaseSandbox(fallbackSandboxId(deletedIds), 0)]
   const activeSandboxId =
     (preferredActiveId && capped.some((s) => s.id === preferredActiveId)
       ? preferredActiveId
-      : capped[0]?.id) ?? 'sandbox-1'
+      : capped[0]?.id) ?? capped[0].id
   const active = capped.find((s) => s.id === activeSandboxId) ?? capped[0]
-  return { sandboxes: capped, activeSandboxId, placements: active.placements }
+  return { sandboxes: capped, activeSandboxId, placements: active.placements, tombstones }
 }
 
 export function mergeAppState(local: AppState, remote: AppState): AppState {
-  const deletedHabits = mergeDeletedHabits(local.deletedHabits, remote.deletedHabits)
+  const deletedHabits = mergeDeletedById(local.deletedHabits, remote.deletedHabits)
   const deletedHabitIds = new Set(deletedHabits.map((entry) => entry.id))
   const mergedHabits = mergeHabits(local.habits, remote.habits)
   // D-20261128-133：删除习惯的墓碑优先于远端旧存档；打卡按 habitId 一并过滤，
@@ -355,20 +402,25 @@ export function mergeAppState(local: AppState, remote: AppState): AppState {
     .sort()
     .pop()
 
-  const foundationNotes: Record<string, string> = {
-    ...(remote.foundationNotes || {}),
-    ...(local.foundationNotes || {})
-  }
+  const noteUpdatedAt = latestTimestamps(
+    local.foundationNoteUpdatedAt,
+    remote.foundationNoteUpdatedAt
+  )
+  const foundationNotes = mergeFoundationNotes(local, remote)
 
   const mergedShowcase = mergeShowcaseSandboxes(local, remote)
+  const deletedSandboxes = mergeDeletedById(local.deletedSandboxes, remote.deletedSandboxes)
 
-  // 提醒处置（跳过今天）：按 habit 保留日期更新的一方（记录本身按天覆盖，取新即最新决策）
+  // 提醒处置（跳过今天）：按 habit 保留日期更新的一方（记录本身按天覆盖，取新即最新决策）。
+  // 只为合并后仍然存在的习惯保留：已删习惯的记录否则会从旧设备那边复活（本地删除时已清理过）。
+  const habitIds = new Set(habits.map((h) => h.id))
   const reminderLog: Record<string, ReminderLogEntry> = {}
   const reminderLogIds = new Set([
     ...Object.keys(local.reminderLog || {}),
     ...Object.keys(remote.reminderLog || {})
   ])
   for (const id of reminderLogIds) {
+    if (!habitIds.has(id)) continue
     const l = local.reminderLog?.[id]
     const r = remote.reminderLog?.[id]
     if (l && r) reminderLog[id] = l.date >= r.date ? l : r
@@ -433,6 +485,10 @@ export function mergeAppState(local: AppState, remote: AppState): AppState {
     showcasePlacements: activeSandboxFiltered.placements,
     showcaseSandboxes: showcaseSandboxesFiltered,
     activeSandboxId: activeSandboxFiltered.id,
+    // 墓碑随合并传播；没有墓碑时不凭空多出字段
+    ...(mergedShowcase.tombstones ? { showcaseTombstones: mergedShowcase.tombstones } : {}),
+    ...(deletedSandboxes.length > 0 ? { deletedSandboxes } : {}),
+    ...(noteUpdatedAt ? { foundationNoteUpdatedAt: noteUpdatedAt } : {}),
     foundationNotes,
     reminderLog
   }

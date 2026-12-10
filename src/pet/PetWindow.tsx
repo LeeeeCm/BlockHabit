@@ -18,6 +18,7 @@ import {
 import { loadPetPosition, savePetPosition } from '../platform/windowLayout'
 import { isTauriRuntime } from '../platform/runtime'
 import { petOpenMain, togglePetMenu } from '../platform/petWindow'
+import { nextPetFrameAt } from './petFrameTiming'
 import './petWindow.css'
 
 function drawBubble(
@@ -58,6 +59,7 @@ const HOP_INTERVAL_MS = 520
 const PERSIST_EVERY_MS = 8000
 const DRAW_FPS_MS = 16
 const HOP_MS = 400
+const IDLE_ACTION_MS = 900
 
 /**
  * 积木桌宠窗口（D-20261124-088 / D-20261127-125）。
@@ -78,6 +80,7 @@ export function PetWindow({ preview = false }: Props) {
   const bumpUntilRef = useRef(0)
   const bubbleUntilRef = useRef(0)
   const bubbleTextRef = useRef('')
+  const requestPaintRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     if (preview || !isTauriRuntime()) return
@@ -93,6 +96,7 @@ export function PetWindow({ preview = false }: Props) {
         bubbleTextRef.current = `${config.done}/${config.total}`
       }
       prevDoneRef.current = config.done
+      requestPaintRef.current?.()
     })
     return () => {
       disposed = true
@@ -133,9 +137,12 @@ export function PetWindow({ preview = false }: Props) {
     let lastPersist = 0
     let lastDraw = 0
     let disposed = false
+    let frame: number | undefined
+    let wakeTimer: number | undefined
     let palette = paletteFromDocument()
     const themeObserver = new MutationObserver(() => {
       palette = paletteFromDocument()
+      requestFrame()
     })
     themeObserver.observe(document.documentElement, {
       attributes: true,
@@ -193,12 +200,23 @@ export function PetWindow({ preview = false }: Props) {
       void flushMove()
     }
 
-    let frame = 0
-    function tick(now: number) {
+    function requestFrame() {
       if (disposed) return
-      frame = requestAnimationFrame(tick)
+      if (wakeTimer !== undefined) {
+        window.clearTimeout(wakeTimer)
+        wakeTimer = undefined
+      }
+      if (frame === undefined) frame = requestAnimationFrame(tick)
+    }
 
-      if (now - lastDraw < DRAW_FPS_MS) return
+    function tick(now: number) {
+      frame = undefined
+      if (disposed) return
+
+      if (now - lastDraw < DRAW_FPS_MS) {
+        requestFrame()
+        return
+      }
       lastDraw = now
 
       if (now >= nextBlink) {
@@ -260,7 +278,7 @@ export function PetWindow({ preview = false }: Props) {
       if (menuOpenRef.current || mode === 'walk' || drag.active) {
         idleActionStart = 0
       } else {
-        if (idleActionStart > 0 && now - idleActionStart >= 900) idleActionStart = 0
+        if (idleActionStart > 0 && now - idleActionStart >= IDLE_ACTION_MS) idleActionStart = 0
         if (idleActionStart === 0 && now >= nextIdleAction) {
           const kinds: Array<'look' | 'stretch' | 'hop'> = ['look', 'stretch', 'hop']
           idleActionKind = kinds[Math.floor(Math.random() * kinds.length)]
@@ -271,8 +289,8 @@ export function PetWindow({ preview = false }: Props) {
       }
 
       let idlePose: Readonly<PetPose> | null = null
-      if (idleActionStart > 0 && now - idleActionStart < 900) {
-        const t = (now - idleActionStart) / 900
+      if (idleActionStart > 0 && now - idleActionStart < IDLE_ACTION_MS) {
+        const t = (now - idleActionStart) / IDLE_ACTION_MS
         const arc = Math.sin(Math.PI * t)
         idlePose =
           idleActionKind === 'look'
@@ -308,7 +326,9 @@ export function PetWindow({ preview = false }: Props) {
       const visualPose = { ...pose, x: 0 }
       const mood: PetMood =
         now < bumpUntilRef.current ||
-        (idleActionStart > 0 && idleActionKind === 'stretch' && now - idleActionStart < 900)
+        (idleActionStart > 0 &&
+          idleActionKind === 'stretch' &&
+          now - idleActionStart < IDLE_ACTION_MS)
           ? 'happy'
           : 'idle'
       renderer.save()
@@ -328,6 +348,27 @@ export function PetWindow({ preview = false }: Props) {
       })
       renderer.restore()
       if (bubble) drawBubble(renderer, PET_SIZE.w, bubble.text, bubble.alpha, paletteNow)
+
+      const menuOpen = menuOpenRef.current
+      const wakeAt = nextPetFrameAt(now, {
+        animationEndsAt: Math.max(
+          walkHopStart > 0 ? walkHopStart + HOP_MS : 0,
+          idleActionStart > 0 ? idleActionStart + IDLE_ACTION_MS : 0,
+          bumpUntilRef.current
+        ),
+        nextEvents: [
+          nextBlink,
+          !menuOpen && mode === 'idle' && roam ? nextDecision : Infinity,
+          !menuOpen && mode === 'idle' && !drag.active ? nextIdleAction : Infinity,
+          mode === 'walk' && walkHopStart === 0 ? walkUntil : Infinity,
+          !menuOpen && mode === 'walk' && roam && !drag.active
+            ? Math.min(nextWalkHopAt, lastPersist + PERSIST_EVERY_MS)
+            : Infinity
+        ],
+        visibleUntil: [blinkUntil, bubbleUntilRef.current]
+      })
+      if (wakeAt <= now) requestFrame()
+      else wakeTimer = window.setTimeout(requestFrame, Math.max(0, wakeAt - performance.now()))
     }
 
     canvas.addEventListener('pointerdown', (event: PointerEvent) => {
@@ -338,6 +379,7 @@ export function PetWindow({ preview = false }: Props) {
       drag.startScreenY = event.screenY
       drag.scale = window.devicePixelRatio || 1
       drag.startWin = { x: pos.x, y: pos.y }
+      requestFrame()
       void (async () => {
         if (!inTauri || !win) return
         const outer = await win.outerPosition().catch(() => null)
@@ -363,6 +405,7 @@ export function PetWindow({ preview = false }: Props) {
     canvas.addEventListener('pointerup', (event: PointerEvent) => {
       if (!drag.active) return
       drag.active = false
+      requestFrame()
       ;(event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId)
       if (drag.moved) {
         void persist()
@@ -383,17 +426,27 @@ export function PetWindow({ preview = false }: Props) {
       // 先本地暂停，避免面板 IPC 返回前桌宠又多跳一步。
       menuOpenRef.current = true
       setMenuOpen(true)
+      requestFrame()
       void togglePetMenu().then((visible) => {
         menuOpenRef.current = visible
         setMenuOpen(visible)
+        requestFrame()
       })
     })
 
-    frame = requestAnimationFrame(tick)
+    const onVisibilityChange = () => {
+      if (!document.hidden) requestFrame()
+    }
+    requestPaintRef.current = requestFrame
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    requestFrame()
     return () => {
       disposed = true
+      requestPaintRef.current = null
       themeObserver.disconnect()
-      cancelAnimationFrame(frame)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      if (frame !== undefined) cancelAnimationFrame(frame)
+      if (wakeTimer !== undefined) window.clearTimeout(wakeTimer)
       void persist()
     }
   }, [preview])
@@ -402,7 +455,11 @@ export function PetWindow({ preview = false }: Props) {
     if (preview || !isTauriRuntime()) return
     let disposed = false
     const unlisten = listen<boolean>('pet-menu-state', (event) => {
-      if (!disposed) setMenuOpen(Boolean(event.payload))
+      if (disposed) return
+      const visible = Boolean(event.payload)
+      menuOpenRef.current = visible
+      setMenuOpen(visible)
+      requestPaintRef.current?.()
     })
     return () => {
       disposed = true

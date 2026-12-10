@@ -1,5 +1,5 @@
 import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import { renderReact } from '../testSupport/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SelectMenu } from './SelectMenu'
 
@@ -10,19 +10,13 @@ const options = [
   { value: 'b', label: '绿意盆栽' }
 ]
 
-let root: Root | null = null
-let container: HTMLDivElement | null = null
+let mounted: ReturnType<typeof renderReact> | undefined
 
 function render(value = 'a', onChange = vi.fn()) {
-  container = document.createElement('div')
-  document.body.appendChild(container)
-  root = createRoot(container)
-  act(() => {
-    root?.render(
-      <SelectMenu ariaLabel="选择建筑" value={value} options={options} onChange={onChange} />
-    )
-  })
-  return { container, onChange }
+  mounted = renderReact(
+    <SelectMenu ariaLabel="选择建筑" value={value} options={options} onChange={onChange} />
+  )
+  return { container: mounted.container, onChange }
 }
 
 function trigger(el: HTMLElement): HTMLButtonElement {
@@ -34,9 +28,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (root) act(() => root?.unmount())
-  root = null
-  container = null
+  mounted?.unmount()
+  mounted = undefined
 })
 
 describe('SelectMenu（D-20261124-089）', () => {

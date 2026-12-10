@@ -1,6 +1,6 @@
-import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act } from 'react'
+import { renderReact as render } from '../testSupport/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TimeWheelPicker } from './TimeWheelPicker'
 
 /**
@@ -15,22 +15,6 @@ import { TimeWheelPicker } from './TimeWheelPicker'
 
 vi.mock('../audio/sound', () => ({ playSnapSound: vi.fn() }))
 vi.mock('../platform', () => ({ triggerHaptic: vi.fn() }))
-
-function render(ui: React.ReactElement) {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  act(() => {
-    root.render(ui)
-  })
-  return {
-    container,
-    unmount: () => {
-      act(() => root.unmount())
-      container.remove()
-    }
-  }
-}
 
 const ROW = 26
 /** 视口 3 行时，scrollTop=0 处中心行是第 1 行 */
@@ -54,7 +38,7 @@ async function notched(col: HTMLElement, deltaY = 120) {
   const clientY = rect.top + rect.height / 2
   await act(async () => {
     root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
-    await new Promise((r) => setTimeout(r, 30))
+    await vi.advanceTimersByTimeAsync(30)
     col.dispatchEvent(
       new WheelEvent('wheel', {
         deltaY,
@@ -65,7 +49,7 @@ async function notched(col: HTMLElement, deltaY = 120) {
         clientY
       })
     )
-    await new Promise((r) => setTimeout(r, 260))
+    await vi.advanceTimersByTimeAsync(260)
   })
 }
 
@@ -73,7 +57,12 @@ function columns(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll('.tw-col')) as HTMLElement[]
 }
 
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+
 afterEach(() => {
+  vi.useRealTimers()
   vi.clearAllMocks()
 })
 
@@ -117,7 +106,7 @@ describe('TimeWheelPicker（D-20261126-116）', () => {
 
     await act(async () => {
       root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
-      await new Promise((r) => setTimeout(r, 30))
+      await vi.advanceTimersByTimeAsync(30)
     })
     expect(root.classList.contains('is-open')).toBe(true)
     expect(root.querySelector('.tw-view')?.classList.contains('is-expanded')).toBe(true)
@@ -125,7 +114,7 @@ describe('TimeWheelPicker（D-20261126-116）', () => {
     // 点外部收起
     await act(async () => {
       document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
-      await new Promise((r) => setTimeout(r, 30))
+      await vi.advanceTimersByTimeAsync(30)
     })
     expect(root.classList.contains('is-open')).toBe(false)
     unmount()
@@ -185,7 +174,7 @@ describe('TimeWheelPicker（D-20261126-116）', () => {
     const hourCol = columns(container)[0]
     await act(async () => {
       hourCol.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
-      await new Promise((r) => setTimeout(r, 260))
+      await vi.advanceTimersByTimeAsync(260)
     })
     expect(onChange).toHaveBeenLastCalledWith('00:59')
     unmount()
@@ -204,13 +193,13 @@ describe('TimeWheelPicker（D-20261126-116）', () => {
     const root = container.querySelector('.tw') as HTMLElement
     await act(async () => {
       root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
-      await new Promise((r) => setTimeout(r, 30))
+      await vi.advanceTimersByTimeAsync(30)
     })
     expect(root.classList.contains('is-open')).toBe(true)
     const hourCol = columns(container)[0]
     await act(async () => {
       hourCol.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-      await new Promise((r) => setTimeout(r, 200))
+      await vi.advanceTimersByTimeAsync(200)
     })
     expect(root.classList.contains('is-open')).toBe(false)
     unmount()
@@ -235,7 +224,7 @@ describe('TimeWheelPicker（D-20261126-116）', () => {
     // 展开只切 class，不写内联高度 —— 布局尺寸因此完全由占位决定，不会随展开变化
     await act(async () => {
       root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
-      await new Promise((r) => setTimeout(r, 30))
+      await vi.advanceTimersByTimeAsync(30)
     })
     expect(root.classList.contains('is-open')).toBe(true)
     expect(root.style.height).toBe('')
@@ -269,7 +258,7 @@ describe('TimeWheelPicker（D-20261126-116）', () => {
     // 1) 没点过：滚轮完全不动值，也不展开
     await act(async () => {
       minuteCol.dispatchEvent(wheel('right'))
-      await new Promise((r) => setTimeout(r, 120))
+      await vi.advanceTimersByTimeAsync(120)
     })
     expect(onChange).not.toHaveBeenCalled()
     expect(root.classList.contains('is-open')).toBe(false)
@@ -277,14 +266,14 @@ describe('TimeWheelPicker（D-20261126-116）', () => {
     // 2) 点一下展开
     await act(async () => {
       root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
-      await new Promise((r) => setTimeout(r, 30))
+      await vi.advanceTimersByTimeAsync(30)
     })
     expect(root.classList.contains('is-open')).toBe(true)
 
     // 3) 展开后：右半边（分钟）滚一格 → 分钟 +1
     await act(async () => {
       minuteCol.dispatchEvent(wheel('right'))
-      await new Promise((r) => setTimeout(r, 320))
+      await vi.advanceTimersByTimeAsync(320)
     })
     expect(onChange).toHaveBeenLastCalledWith('21:31')
     unmount()

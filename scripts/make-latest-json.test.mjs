@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -77,7 +77,8 @@ describe('formatPubDate / readTextFile', () => {
   })
 
   it('readTextFile 读取并 trim 签名文件', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bh-latest-'))
+    const dir = fs.mkdtempSync(path.resolve(os.tmpdir(), 'bh-latest-'))
+    onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }))
     const file = path.join(dir, 'a.sig')
     fs.writeFileSync(file, '  sig\n')
     expect(readTextFile(file)).toBe('sig')

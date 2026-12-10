@@ -17,8 +17,8 @@ export function useI18n(): { lang: Language; t: TranslationSchema } {
 
 /** 获取经过本地化处理的蓝图名称 */
 export function getBlueprintName(id: string, lang: Language = 'zh'): string {
-  const t = getTranslation(lang)
-  return t.blueprints[id] ?? id
+  const names: Readonly<Record<string, string>> = getTranslation(lang).blueprints
+  return names[id] ?? id
 }
 
 export * from './types'

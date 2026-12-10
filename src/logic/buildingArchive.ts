@@ -1,6 +1,6 @@
 import type { AppState, CheckIn, Habit, MicroMood, PlacedBlock } from '../types'
 import { blueprints, blueprintOrder } from './blueprints'
-import { dateKey } from './dates'
+import { dateKey, localDateKeyOfIso, parseTimestamp } from './dates'
 
 /**
  * 建筑档案（B3 / D-20261110-065）纯逻辑层。
@@ -105,16 +105,6 @@ export interface BuildingArchive {
 
 const DAY_MS = 86_400_000
 
-function isValidIso(iso: string | undefined | null): boolean {
-  return typeof iso === 'string' && iso.length > 0 && Number.isFinite(Date.parse(iso))
-}
-
-/** ISO UTC → 本地日期键；非法返回 null */
-function localDateKeyOfIso(iso: string | undefined | null): string | null {
-  if (!isValidIso(iso)) return null
-  return dateKey(new Date(Date.parse(iso as string)))
-}
-
 /** 两个本地日期键的日历天数差（UTC 归一，避免夏令时） */
 function dayDiff(a: string, b: string): number {
   const [ay, am, ad] = a.split('-').map(Number)
@@ -142,8 +132,8 @@ function completionMsOfBuilds(builds: PlacedBlock[], blueprintId: string): numbe
   if (blocks.length < capacity) return null
   let max = -Infinity
   for (const block of blocks) {
-    if (!isValidIso(block.placedAt)) continue
-    max = Math.max(max, Date.parse(block.placedAt))
+    const ms = parseTimestamp(block.placedAt)
+    if (Number.isFinite(ms)) max = Math.max(max, ms)
   }
   return max === -Infinity ? null : max
 }
@@ -152,14 +142,9 @@ function completionMsOf(state: BuildingArchiveState, blueprintId: string): numbe
   return completionMsOfBuilds(state.builds, blueprintId)
 }
 
-/**
- * 该蓝图的落成日（本地日期键）。
- * 与 A2 的 logic/yearbook.ts completionDateOf 同口径（本模块只需 AppState 切片，因此单独实现；
- * 两者由单测交叉校验，避免口径漂移）。
- */
+/** 该蓝图的落成日（本地日期键）。 */
 export function completionDateOf(state: BuildingArchiveState, blueprintId: string): string | null {
-  const ms = completionMsOf(state, blueprintId)
-  return ms === null ? null : dateKey(new Date(ms))
+  return completionDateOfBuilds(state.builds, blueprintId)
 }
 
 /**

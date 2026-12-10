@@ -248,7 +248,8 @@ export function createFetchTransport(fetchImpl: FetchLike): DiagnoseTransport {
     let text: string | undefined
     try {
       text = await response.text()
-    } catch {
+    } catch (error) {
+      if (init.method === 'GET' && response.ok) throw error
       text = undefined
     }
     const headers: Record<string, string> = {}
@@ -335,7 +336,7 @@ function authHeadersFor(username: string, password: string): Record<string, stri
 
 /**
  * 执行一次完整自检。任何阶段失败后，后续阶段标记 skipped（ok=true, code='skipped'）；
- * 唯一例外是 cleanup：只要临时文件可能已创建（PUT 成功），无论 GET 成败都会尝试 DELETE。
+ * 唯一例外是 cleanup：PUT 成功或结果未知时，都尝试删除本次临时文件。
  * 本函数不抛异常（错误都收敛进 stages）。
  */
 export async function runWebDavDiagnosis(options: DiagnoseOptions): Promise<DiagnoseResult> {
@@ -465,7 +466,6 @@ export async function runWebDavDiagnosis(options: DiagnoseOptions): Promise<Diag
   const tempName = makeTempFileName()
   const tempUrl = encodeUrlPath(`${collectionUrl}${tempName}`)
   const payload = JSON.stringify({ blockhabit: 'diagnose', at: new Date().toISOString() })
-  let putAttempted = false
   let tempCreated = false
 
   /**
@@ -499,7 +499,6 @@ export async function runWebDavDiagnosis(options: DiagnoseOptions): Promise<Diag
   }
 
   try {
-    putAttempted = true
     const putResponse = await requestWithTimeout(
       transport,
       tempUrl,
@@ -539,8 +538,7 @@ export async function runWebDavDiagnosis(options: DiagnoseOptions): Promise<Diag
       cancelled = true
       push('readwrite', { ok: false, code: 'cancelled' })
       // 取消时 PUT 可能已成功但响应被中止：仍尽力清理，不让临时文件留在用户服务器上
-      if (putAttempted) await cleanupTempFile(true)
-      else skip('cleanup')
+      await cleanupTempFile(true)
       return finish()
     }
     const classified = classifyTransportError(err)
@@ -551,11 +549,7 @@ export async function runWebDavDiagnosis(options: DiagnoseOptions): Promise<Diag
     })
   }
 
-  // 5) 清理：确保临时文件不留在用户服务器上（PUT 成功后必定尝试）
-  if (!tempCreated) {
-    skip('cleanup')
-    return finish()
-  }
-  await cleanupTempFile(false)
+  // 5) PUT 传输异常时服务器可能已经写入，使用短超时尝试清理。
+  await cleanupTempFile(!tempCreated)
   return finish()
 }

@@ -74,6 +74,10 @@ export interface CheckIn {
   actualMinutes?: number
   /** 累积完成数值（counter 习惯） */
   value?: number
+  /** 显式补签：恢复连胜但不代表真实数值 */
+  streakRepair?: boolean
+  /** 当日连胜里程碑已结算，撤销后仍保留以防重复发放 */
+  streakMilestoneAwarded?: boolean
   /** 打卡感悟/微日记笔记 */
   note?: string
   /** 微状态心境胶囊（预设） */
@@ -142,6 +146,17 @@ export interface ShowcasePlacement {
   gridY: number
   /** 已落位建筑的 90° 象限（0–3）；右键旋转后持久化，0/缺省 = 原朝向 */
   rotation?: number
+  /**
+   * 最近一次落位 / 移动 / 旋转的时间。同步合并时同一建筑有多个落位则新者胜，
+   * 并与撤下墓碑比较；旧档与旧客户端写的落位没有它，视为最早。
+   */
+  placedAt?: string
+}
+
+/** 沙盘删除墓碑：同步合并时删除胜出，防止远端旧存档把已删沙盘复活 */
+export interface DeletedSandbox {
+  id: string
+  deletedAt: string
 }
 
 /** 沙盘颜色方案（D-20261128-129）：只决定底座颜色，展台不再生成植被 */
@@ -216,8 +231,14 @@ export interface AppState {
   showcaseSandboxes?: ShowcaseSandbox[]
   /** 当前展台沙盘 id */
   activeSandboxId?: string
-  /** 蓝图落成奠基石铭言：blueprintId -> noteText */
+  /** 展台撤下墓碑：blueprintId → 撤下时间。一座建筑全局最多陈列一次，故按蓝图记 */
+  showcaseTombstones?: Record<string, string>
+  /** 沙盘删除墓碑（D-20261127-127 遗留的「沙盘删除没有墓碑」在此补上） */
+  deletedSandboxes?: DeletedSandbox[]
+  /** 蓝图落成奠基石铭言：blueprintId -> noteText（清空存空串） */
   foundationNotes?: Record<string, string>
+  /** 铭言最近一次写入时间：同步合并时新者胜，清空因此能跨设备收敛；旧档没有它时保持本地优先 */
+  foundationNoteUpdatedAt?: Record<string, string>
   /** 提醒当日处置记录：habitId -> { date, action }，用于「跳过今天」跨重启静默 */
   reminderLog?: Record<string, ReminderLogEntry>
 }

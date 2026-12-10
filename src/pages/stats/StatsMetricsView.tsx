@@ -1,15 +1,19 @@
+import { memo, useCallback, useMemo } from 'react'
 import type { CheckIn, Habit } from '../../types'
 import type { TranslationSchema } from '../../i18n/types'
 import { Heatmap } from '../../components/Heatmap'
 import { IconNote } from '../../components/Icons'
 import { REPAIR_WINDOW_DAYS } from '../../logic/repairBricks'
+import { dayCheckInsFor } from '../../logic/checkin'
+import { daysBetweenKeys } from '../../logic/dates'
+import { bestStreak, currentStreak } from '../../logic/streak'
 import type { RepairTarget, StatsRow } from './types'
 
 interface Props {
   t: TranslationSchema
   habits: Habit[]
   checkIns: CheckIn[]
-  rows: StatsRow[]
+  now: Date
   today: string
   repairBricks: number
   onRequestRepair: (target: RepairTarget) => void
@@ -18,17 +22,63 @@ interface Props {
 }
 
 /** 指标视图：每个习惯一张热图卡片 + 连击/次数/专注 + 近期随笔 */
-export function StatsMetricsView({
+export const StatsMetricsView = memo(function StatsMetricsView({
   t,
   habits,
   checkIns,
-  rows,
+  now,
   today,
   repairBricks,
   onRequestRepair,
   onRefreshRepair,
   onToast
 }: Props) {
+  const rows = useMemo<StatsRow[]>(() => {
+    const byHabit = new Map<string, CheckIn[]>()
+    for (const checkIn of checkIns) {
+      const list = byHabit.get(checkIn.habitId)
+      if (list) list.push(checkIn)
+      else byHabit.set(checkIn.habitId, [checkIn])
+    }
+    return habits.map((habit) => {
+      const records = byHabit.get(habit.id) ?? []
+      const liveRecords = records.filter((record) => !record.deletedAt)
+      const notes = records
+        .filter((record) => record.note?.trim())
+        .sort((a, b) => (b.date > a.date ? 1 : -1))
+        .slice(0, 3)
+      return {
+        habit,
+        current: currentStreak(habit, checkIns, now),
+        best: bestStreak(habit, checkIns),
+        total: liveRecords.length,
+        totalMinutes: liveRecords.reduce(
+          (sum, record) => sum + (record.actualMinutes ?? habit.targetMinutes ?? 0),
+          0
+        ),
+        notes
+      }
+    })
+  }, [habits, checkIns, now])
+  const requestRepair = useCallback(
+    (habit: Habit, day: string) => {
+      const diffDays = daysBetweenKeys(day, today)
+      if (dayCheckInsFor(checkIns, habit.id, day).length > 0) return
+      if (diffDays > REPAIR_WINDOW_DAYS || diffDays < 0) {
+        onToast(t.stats.repairLimitToast, 2200)
+        return
+      }
+      if (repairBricks <= 0) {
+        // 月初第一次进来可能还没结算，触发一次并提示。
+        onRefreshRepair()
+        onToast(t.stats.repairNoBricksToast, 2600)
+        return
+      }
+      onRequestRepair({ habitId: habit.id, habitName: habit.name, date: day })
+    },
+    [checkIns, today, repairBricks, onRefreshRepair, onRequestRepair, onToast, t]
+  )
+
   if (rows.length === 0) {
     return (
       <div style={{ color: 'var(--ink-2)', fontSize: 'var(--fs-subhead)' }}>{t.stats.empty}</div>
@@ -37,7 +87,7 @@ export function StatsMetricsView({
 
   return (
     <div>
-      {rows.map(({ habit, current, best, total, totalMinutes }) => (
+      {rows.map(({ habit, current, best, total, totalMinutes, notes }) => (
         <div
           key={habit.id}
           className="card"
@@ -47,33 +97,11 @@ export function StatsMetricsView({
           }}
         >
           <div style={{ marginBottom: 14 }}>
-            <Heatmap
+            <HabitHeatmap
+              habit={habit}
               habits={habits}
               checkIns={checkIns}
-              habitId={habit.id}
-              cell={13}
-              weeks={13}
-              onDayClick={(day) => {
-                const todayMs = new Date(today + 'T00:00:00').getTime()
-                const diffDays = Math.round(
-                  (todayMs - new Date(day + 'T00:00:00').getTime()) / 86400000
-                )
-                const already = checkIns.some(
-                  (c) => c.habitId === habit.id && c.date === day && !c.deletedAt
-                )
-                if (already) return
-                if (diffDays > REPAIR_WINDOW_DAYS || diffDays < 0) {
-                  onToast(t.stats.repairLimitToast, 2200)
-                  return
-                }
-                if (repairBricks <= 0) {
-                  // 月初第一次进来可能还没结算：触发一次并提示
-                  onRefreshRepair()
-                  onToast(t.stats.repairNoBricksToast, 2600)
-                  return
-                }
-                onRequestRepair({ habitId: habit.id, habitName: habit.name, date: day })
-              }}
+              onRequestRepair={requestRepair}
             />
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -108,63 +136,83 @@ export function StatsMetricsView({
             <Stat label={t.stats.metric.totalCheckIns} value={total} />
           </div>
 
-          {(() => {
-            const notes = checkIns
-              .filter((c) => c.habitId === habit.id && c.note?.trim())
-              .sort((a, b) => (b.date > a.date ? 1 : -1))
-              .slice(0, 3)
-            if (notes.length === 0) return null
-            return (
-              <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px dashed var(--line)' }}>
-                <div
-                  style={{
-                    fontSize: 'var(--fs-caption)',
-                    color: 'var(--ink-2)',
-                    marginBottom: 6,
-                    fontWeight: 600,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5
-                  }}
-                >
-                  <IconNote size={13} style={{ color: 'var(--ink-2)', flexShrink: 0 }} />
-                  <span>{t.stats.recentReflections}</span>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {notes.map((n) => (
-                    <div
-                      key={n.id}
+          {notes.length > 0 && (
+            <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px dashed var(--line)' }}>
+              <div
+                style={{
+                  fontSize: 'var(--fs-caption)',
+                  color: 'var(--ink-2)',
+                  marginBottom: 6,
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5
+                }}
+              >
+                <IconNote size={13} style={{ color: 'var(--ink-2)', flexShrink: 0 }} />
+                <span>{t.stats.recentReflections}</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {notes.map((n) => (
+                  <div
+                    key={n.id}
+                    style={{
+                      fontSize: 'var(--fs-small)',
+                      color: 'var(--ink)',
+                      display: 'flex',
+                      gap: 8,
+                      alignItems: 'baseline'
+                    }}
+                  >
+                    <span
                       style={{
-                        fontSize: 'var(--fs-small)',
-                        color: 'var(--ink)',
-                        display: 'flex',
-                        gap: 8,
-                        alignItems: 'baseline'
+                        fontSize: 'var(--fs-caption)',
+                        color: 'var(--ink-2)',
+                        flexShrink: 0
                       }}
                     >
-                      <span
-                        style={{
-                          fontSize: 'var(--fs-caption)',
-                          color: 'var(--ink-2)',
-                          flexShrink: 0
-                        }}
-                      >
-                        {n.date}
-                      </span>
-                      <span style={{ minWidth: 0, wordBreak: 'break-word', opacity: 0.88 }}>
-                        {n.note}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                      {n.date}
+                    </span>
+                    <span style={{ minWidth: 0, wordBreak: 'break-word', opacity: 0.88 }}>
+                      {n.note}
+                    </span>
+                  </div>
+                ))}
               </div>
-            )
-          })()}
+            </div>
+          )}
         </div>
       ))}
     </div>
   )
-}
+})
+
+const HabitHeatmap = memo(function HabitHeatmap({
+  habit,
+  habits,
+  checkIns,
+  onRequestRepair
+}: {
+  habit: Habit
+  habits: Habit[]
+  checkIns: CheckIn[]
+  onRequestRepair: (habit: Habit, day: string) => void
+}) {
+  const onDayClick = useCallback(
+    (day: string) => onRequestRepair(habit, day),
+    [habit, onRequestRepair]
+  )
+  return (
+    <Heatmap
+      habits={habits}
+      checkIns={checkIns}
+      habitId={habit.id}
+      cell={13}
+      weeks={13}
+      onDayClick={onDayClick}
+    />
+  )
+})
 
 function Stat({
   label,

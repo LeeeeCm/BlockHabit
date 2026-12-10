@@ -167,7 +167,7 @@ src/
 │  └─ blueprints/    35 个模型的程序化几何与内容版本 manifest
 ├─ render/           等距投影、积木三面着色、建造/展台场景、导出画布
 ├─ pet/              独立透明桌宠窗口与右键面板
-├─ platform/         窗口、通知、快捷键、存储适配、桌宠定位
+├─ platform/         窗口、通知、快捷键、凭据、桌宠定位
 ├─ storage/          存档读取/迁移/版本门、备份、档案包
 ├─ store/            zustand 全局状态 + 防抖持久化 + 同步合并
 ├─ sync/             WebDAV 同步控制器与合并策略
@@ -190,7 +190,7 @@ scripts/             design:check / check:versions / release:check
 
 - **Windows 10 / 11**（桌面端正式目标）
 - **macOS**（实验性未签名 universal 构建，暂不提供正式支持）
-- **Node.js 22+** 与 npm
+- **Node.js `^22.13.0 || >=24.0.0`** 与 npm >=10
 - **Rust stable** 与 **Visual Studio Build Tools（MSVC / Windows SDK）**
 - WebView2（Windows 11 通常已内置）
 
@@ -229,6 +229,9 @@ export PATH="/c/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MS
 | `npm run tauri dev` | 启动 Tauri 桌面窗口 |
 | `npm test` | Vitest 全量单元 / 组件测试 |
 | `npx tsc --noEmit` | TypeScript 类型检查 |
+| `npx tsc -p tsconfig.node.json --noEmit` | Node 配置与脚本类型检查 |
+| `npm run lint` | React Hooks 规则检查 |
+| `npm run test:coverage` | Vitest 全量测试与覆盖率门禁 |
 | `npm run build` | 类型检查 + 生产前端构建 |
 | `npm run tauri build` | 生成 Windows 安装包（`src-tauri/target/release/bundle/`） |
 | `npm run design:check` | 设计台账一致性 + 未审批删除检测 |
@@ -242,10 +245,14 @@ CI（`.github/workflows/ci.yml`）在 push 到 `main` 与所有 PR 上执行：
 
 1. `npm run check:versions`
 2. `npx tsc --noEmit`
-3. `npm test`
-4. `npm run design:check`
-5. `npm run format:check`
-6. `npm run build`
+3. `npx tsc -p tsconfig.node.json --noEmit`
+4. `npm run lint`（React Hooks 规则）
+5. `npm run test:coverage`（Vitest 全量测试及覆盖率门禁）
+6. `npm run design:check`
+7. `npm run format:check`
+8. `npm run build`
+
+CI 使用 Node 22，另在独立 Rust 作业运行 `cargo fmt --manifest-path src-tauri/Cargo.toml --check` 和 `cargo test --manifest-path src-tauri/Cargo.toml`。
 
 本地提交前至少运行：
 
@@ -253,6 +260,8 @@ CI（`.github/workflows/ci.yml`）在 push 到 `main` 与所有 PR 上执行：
 npx tsc --noEmit
 npm test
 npm run design:check
+npm run format:check
+npm run check:versions
 ```
 
 纯逻辑（`src/logic/**`）必须由 Vitest 覆盖；修 bug 先写失败用例再修复，不允许通过修改测试让流程变绿。
@@ -270,7 +279,7 @@ npm run tauri build
 - 发布流程：`.github/workflows/release.yml`（手动触发，版本号必须与 `package.json` / `tauri.conf.json` / `Cargo.toml` 一致）
 - macOS 实验性构建：`.github/workflows/release-macos.yml` 生成未签名 universal DMG，并以预发布（`vX.Y.Z-macos`）发布，避免影响 Windows 的 `latest.json` 更新通道
 
-发布链路使用 GitHub Releases + minisign 签名；更新检查是**手动**入口，不做启动自动检查、后台轮询或静默下载。签名私钥只放 CI secrets，绝不入库。
+Windows 通过 GitHub Releases 发布 minisign 签名的安装包，用户在设置中手动检查更新。CI 从 Actions secrets 读取签名私钥，授权的本机签名使用仓库外的密钥。[发布手册](docs/release/release-runbook.md)
 
 ## 数据位置与版本门
 
@@ -308,7 +317,8 @@ npm run tauri build
 - `docs/superpowers/specs/2026-09-30-blockhabit-optimization-design.md`
 - `docs/superpowers/specs/2026-10-03-blockhabit-ux-review-fixes.md`
 - `docs/superpowers/specs/2026-11-10-blockhabit-design-hub-design.md`
-- `docs/release/release-runbook.md` / `docs/release/real-device-acceptance.md`
+
+[文档索引](docs/README.md) 同时收录持续维护的发布手册、真机验收清单与历史规格。
 
 ## 常见问题
 

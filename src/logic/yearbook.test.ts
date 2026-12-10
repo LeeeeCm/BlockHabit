@@ -1,3 +1,4 @@
+import { atLocal, blueprintBlocks, habitFixture } from '../testSupport/fixtures'
 import { describe, expect, it } from 'vitest'
 import type { CheckIn, DayClaim, Habit, PlacedBlock } from '../types'
 import { zh } from '../i18n/locales/zh'
@@ -23,13 +24,7 @@ import {
 const CREATED = '2026-01-01T08:00:00.000Z'
 
 function makeHabit(id: string, overrides: Partial<Habit> = {}): Habit {
-  return { id, name: id, frequency: { type: 'daily' }, createdAt: CREATED, ...overrides }
-}
-
-/** 构造“本地某天某时刻”的 ISO 时间戳，避免测试依赖机器时区 */
-function atLocal(date: string, hour = 8, minute = 0): string {
-  const [year, month, day] = date.split('-').map(Number)
-  return new Date(year, month - 1, day, hour, minute).toISOString()
+  return habitFixture(id, CREATED, overrides)
 }
 
 function makeCheckIn(
@@ -38,7 +33,7 @@ function makeCheckIn(
   date: string,
   overrides: Partial<CheckIn> = {}
 ): CheckIn {
-  return { id, habitId, date, at: atLocal(date), ...overrides }
+  return { id, habitId, date, at: atLocal(date, 8), ...overrides }
 }
 
 function makeClaim(date: string, overrides: Partial<DayClaim> = {}): DayClaim {
@@ -51,17 +46,10 @@ function makeClaim(date: string, overrides: Partial<DayClaim> = {}): DayClaim {
   }
 }
 
-/** 用某蓝图真实容量生成一组积木（日期循环取用） */
 function makeBlocks(blueprintId: string, dates: string[]): PlacedBlock[] {
-  const blueprint = blueprints[blueprintId]
-  return blueprint.blocks.map((_, index) => ({
-    id: `${blueprintId}-${index}`,
-    blueprintId,
-    index,
-    placedAt: atLocal(dates[Math.min(index, dates.length - 1)], 12),
-    fromHabitId: 'h1',
-    bonus: false
-  }))
+  return blueprintBlocks(blueprints[blueprintId], (index) =>
+    atLocal(dates[Math.min(index, dates.length - 1)], 12)
+  )
 }
 
 function makeState(overrides: Partial<YearbookState> = {}): YearbookState {
@@ -84,7 +72,7 @@ describe('availableYears', () => {
         makeCheckIn('c1', 'h1', '2026-03-01'),
         makeCheckIn('c2', 'h1', '2026-03-02'),
         makeCheckIn('c3', 'h1', '2024-06-01'),
-        makeCheckIn('c4', 'h1', '2023-06-01', { deletedAt: atLocal('2023-06-02') })
+        makeCheckIn('c4', 'h1', '2023-06-01', { deletedAt: atLocal('2023-06-02', 8) })
       ],
       builds: [
         ...makeBlocks('plant', ['2025-12-30']),
@@ -95,7 +83,7 @@ describe('availableYears', () => {
           placedAt: atLocal('2020-01-05', 12),
           fromHabitId: 'h1',
           bonus: false,
-          deletedAt: atLocal('2020-01-06')
+          deletedAt: atLocal('2020-01-06', 8)
         }
       ],
       dayClaims: [makeClaim('2022-05-01')]
@@ -144,7 +132,7 @@ describe('墓碑与时间口径', () => {
         makeCheckIn('c2', 'h1', '2026-02-02', {
           actualMinutes: 50,
           note: '被撤销',
-          deletedAt: atLocal('2026-02-03')
+          deletedAt: atLocal('2026-02-03', 8)
         })
       ],
       builds: [
@@ -163,7 +151,7 @@ describe('墓碑与时间口径', () => {
           placedAt: atLocal('2026-02-02', 12),
           fromHabitId: 'h1',
           bonus: false,
-          deletedAt: atLocal('2026-02-03')
+          deletedAt: atLocal('2026-02-03', 8)
         }
       ],
       dayClaims: [makeClaim('2026-02-01'), makeClaim('2026-02-02')],

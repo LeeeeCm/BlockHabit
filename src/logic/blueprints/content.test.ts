@@ -169,8 +169,8 @@ const V3_FINGERPRINTS: Record<string, string> = {
   watertower: 'e823afbb'
 }
 
-const ZH = getTranslation('zh')
-const EN = getTranslation('en')
+const ZH: Readonly<Record<string, string>> = getTranslation('zh').blueprints
+const EN: Readonly<Record<string, string>> = getTranslation('en').blueprints
 
 describe('内容包 manifest（B1 / D-20261127-125）', () => {
   it('CONTENT_VERSION = 6，包含 v1/v2/v3/v6 四个建筑内容包', () => {
@@ -306,10 +306,10 @@ describe('蓝图注册表完备性', () => {
 
   it('每座蓝图都有中文与英文名称（i18n 已配齐，不是裸 id）', () => {
     for (const id of blueprintOrder) {
-      expect(ZH.blueprints[id], `zh name missing: ${id}`).toBeTruthy()
-      expect(EN.blueprints[id], `en name missing: ${id}`).toBeTruthy()
-      expect(ZH.blueprints[id]).not.toBe(id)
-      expect(EN.blueprints[id]).not.toBe(id)
+      expect(ZH[id], `zh name missing: ${id}`).toBeTruthy()
+      expect(EN[id], `en name missing: ${id}`).toBeTruthy()
+      expect(ZH[id]).not.toBe(id)
+      expect(EN[id]).not.toBe(id)
     }
   })
 })

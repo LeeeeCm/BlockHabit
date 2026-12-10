@@ -1,3 +1,4 @@
+import { blueprintBlocks, emptyArchive, habitFixture } from '../testSupport/fixtures'
 /**
  * A4 档案包测试共享夹具（自 archive.test.ts 拆分，D-20261110-062）：
  * BASE_STATE / archiveState / plantBlocks / FAKE_PNG / ZIP 解析器 / mock fs。
@@ -12,19 +13,10 @@ import { ARCHIVE_TMP_PREFIX, utf8Decode, type ArchiveFs } from './archive'
 
 /* ---------------- 夹具 ---------------- */
 
-export const BASE_STATE: AppState = {
-  schemaVersion: 2,
-  habits: [
-    { id: 'h1', name: '读书', frequency: { type: 'daily' }, createdAt: '2026-01-01T08:00:00.000Z' }
-  ],
-  checkIns: [],
-  builds: [],
-  activeBlueprintId: 'plant',
-  completedBlueprintIds: [],
-  settings: { theme: 'light', language: 'zh' },
-  dayClaims: [],
+export const BASE_STATE = emptyArchive({
+  habits: [habitFixture('h1', '2026-01-01T08:00:00.000Z', { name: '读书' })],
   deletedDayClaims: []
-}
+})
 
 export function archiveState(overrides: Partial<AppState> = {}): {
   state: AppState
@@ -41,14 +33,7 @@ export function plantBlocks(overrides: { placedAt?: string; count?: number } = {
   const capacity = blueprints.plant.blocks.length
   const count = overrides.count ?? capacity
   const placedAt = overrides.placedAt ?? new Date(2026, 2, 12, 12).toISOString()
-  return blueprints.plant.blocks.slice(0, count).map((_, index) => ({
-    id: `plant-${index}`,
-    blueprintId: 'plant',
-    index,
-    placedAt,
-    fromHabitId: 'h1',
-    bonus: false
-  }))
+  return blueprintBlocks(blueprints.plant, () => placedAt).slice(0, count)
 }
 
 export const FAKE_PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 1, 2, 3])

@@ -1,23 +1,11 @@
 import { act, type ReactElement } from 'react'
-import { createRoot } from 'react-dom/client'
+import { renderReact } from '../testSupport/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GuideTip } from './GuideTip'
 
 function renderTip(ui: ReactElement) {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  act(() => {
-    root.render(ui)
-  })
-  return {
-    container,
-    unmount: () => {
-      act(() => root.unmount())
-      container.remove()
-    },
-    note: () => container.querySelector('[role="note"]') as HTMLElement | null
-  }
+  const mounted = renderReact(ui)
+  return { ...mounted, note: () => mounted.container.querySelector<HTMLElement>('[role="note"]') }
 }
 
 function baseProps() {

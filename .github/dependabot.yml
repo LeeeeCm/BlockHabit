@@ -1,4 +1,4 @@
-# Dependabot：每周检查 npm 与 cargo 依赖，只开 PR，不自动合并。
+# Dependabot：每周检查 npm、cargo 与 GitHub Actions 依赖，只开 PR，不自动合并。
 # 合入前仍须过 CI 与人工 review；依赖升级不做 automerge。
 # Tauri 生态（npm 的 @tauri-apps/* 与 Rust 的 tauri / tauri-build / tauri-plugin-*）的 major 升级被显式忽略：
 # 本仓库 tauri 2.x 是手工 pin 的版本线（Cargo.toml 中写 "2"），
@@ -39,3 +39,10 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: 'tauri-plugin-*'
         update-types: ['version-update:semver-major']
+
+  # 工作流里引用的 actions（checkout / setup-node / codeql-action 等）
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3

@@ -158,14 +158,7 @@ export function IconRotateCw(props: IconProps) {
 }
 
 /** 逆时针旋转 90° */
-export function IconRotateCcw(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M5.5 9.5a7 7 0 117 7" />
-      <path d="M5.5 5v4.5H10" />
-    </Svg>
-  )
-}
+export const IconRotateCcw = IconRestore
 
 /** 置顶图钉：与编辑（铅笔）、删除（垃圾桶）风格完全统一的几何线条图钉 */
 export function IconPin({ pinned = false, ...props }: IconProps & { pinned?: boolean }) {

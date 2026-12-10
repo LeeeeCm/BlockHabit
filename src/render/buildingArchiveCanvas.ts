@@ -1,7 +1,7 @@
 import type { Blueprint, Language } from '../types'
 import type { TranslationSchema } from '../i18n/types'
 import type { ArchiveMilestone, BuildingArchive } from '../logic/buildingArchive'
-import { downloadBlob } from '../platform/download'
+import { canvasToPngBlob, downloadBlob } from '../platform/download'
 import {
   DEFAULT_ISO_CONFIG,
   drawCube,
@@ -368,14 +368,7 @@ export async function saveArchivePng(
   canvas: HTMLCanvasElement,
   blueprintId: string
 ): Promise<boolean> {
-  if (typeof canvas.toBlob !== 'function') return false
-  const blob = await new Promise<Blob | null>((resolve) => {
-    try {
-      canvas.toBlob((value) => resolve(value), 'image/png')
-    } catch {
-      resolve(null)
-    }
-  })
+  const blob = await canvasToPngBlob(canvas)
   if (!blob) return false
   return downloadBlob(archivePngFileName(blueprintId), blob)
 }

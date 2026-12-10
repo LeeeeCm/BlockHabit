@@ -167,7 +167,7 @@ src/
 │  └─ blueprints/    Procedural geometry and content-version manifest for 35 models
 ├─ render/           Isometric projection, three-face brick shading, build/showcase scenes, export canvases
 ├─ pet/              Separate transparent pet window and right-click panel
-├─ platform/         Windows, notifications, shortcuts, storage adapters, pet positioning
+├─ platform/         Window controls, notifications, shortcuts, credentials, pet positioning
 ├─ storage/          Save load/migration/version gate, backups, archive packages
 ├─ store/            zustand global state + debounced persistence + sync merge
 ├─ sync/             WebDAV sync controller and merge strategy
@@ -190,7 +190,7 @@ scripts/             design:check / check:versions / release:check
 
 - **Windows 10 / 11** (the official desktop target)
 - **macOS** (experimental unsigned universal build; no official support yet)
-- **Node.js 22+** and npm
+- **Node.js `^22.13.0 || >=24.0.0`** and npm >=10
 - **Rust stable** and **Visual Studio Build Tools (MSVC / Windows SDK)**
 - WebView2 (usually included with Windows 11)
 
@@ -229,6 +229,9 @@ export PATH="/c/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MS
 | `npm run tauri dev` | Start the Tauri desktop window |
 | `npm test` | Full Vitest unit / component suite |
 | `npx tsc --noEmit` | TypeScript type check |
+| `npx tsc -p tsconfig.node.json --noEmit` | Node configuration and scripts type check |
+| `npm run lint` | React Hooks lint |
+| `npm run test:coverage` | Full Vitest suite and coverage thresholds |
 | `npm run build` | Type check + production frontend build |
 | `npm run tauri build` | Build the Windows installer (`src-tauri/target/release/bundle/`) |
 | `npm run design:check` | Design ledger consistency + unapproved deletion detection |
@@ -242,10 +245,14 @@ CI (`.github/workflows/ci.yml`) runs on every push to `main` and every PR:
 
 1. `npm run check:versions`
 2. `npx tsc --noEmit`
-3. `npm test`
-4. `npm run design:check`
-5. `npm run format:check`
-6. `npm run build`
+3. `npx tsc -p tsconfig.node.json --noEmit`
+4. `npm run lint` (React Hooks rules)
+5. `npm run test:coverage` (full Vitest suite and coverage thresholds)
+6. `npm run design:check`
+7. `npm run format:check`
+8. `npm run build`
+
+CI uses Node 22 and also runs `cargo fmt --manifest-path src-tauri/Cargo.toml --check` and `cargo test --manifest-path src-tauri/Cargo.toml` in a separate Rust job.
 
 Before committing locally, run at least:
 
@@ -253,6 +260,8 @@ Before committing locally, run at least:
 npx tsc --noEmit
 npm test
 npm run design:check
+npm run format:check
+npm run check:versions
 ```
 
 Pure logic (`src/logic/**`) must be covered by Vitest. For bug fixes, write a failing test first, then fix it; never make the pipeline green by changing tests.
@@ -270,7 +279,7 @@ Outputs:
 - Release flow: `.github/workflows/release.yml` (manual trigger; the version must match `package.json` / `tauri.conf.json` / `Cargo.toml`)
 - macOS experimental build: `.github/workflows/release-macos.yml` builds an unsigned universal DMG and publishes it as a pre-release (`vX.Y.Z-macos`), so the Windows `latest.json` updater channel stays intact
 
-The release pipeline uses GitHub Releases + minisign signatures. Update checks are **manual**: no automatic check on startup, no background polling, no silent download. The signing private key lives only in CI secrets and is never committed.
+Windows releases use GitHub Releases and minisign signatures. Check for updates manually from Settings. CI reads the signing key from Actions secrets. Authorized local signing uses a key stored outside the repository. [Release runbook](docs/release/release-runbook.md)
 
 ## Data location & version gate
 
@@ -308,7 +317,8 @@ The release pipeline uses GitHub Releases + minisign signatures. Update checks a
 - `docs/superpowers/specs/2026-09-30-blockhabit-optimization-design.md`
 - `docs/superpowers/specs/2026-10-03-blockhabit-ux-review-fixes.md`
 - `docs/superpowers/specs/2026-11-10-blockhabit-design-hub-design.md`
-- `docs/release/release-runbook.md` / `docs/release/real-device-acceptance.md`
+
+The [documentation index](docs/README.md) links to the maintained release runbook and device acceptance checklist as well as the historical specs.
 
 ## FAQ
 

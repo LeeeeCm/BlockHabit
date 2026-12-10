@@ -2,7 +2,14 @@ import { describe, it, expect } from 'vitest'
 import { mergeAppState } from './merge'
 import { rebuildBuilds } from '../logic/builds'
 import { getBlueprint } from '../logic/blueprints'
-import type { AppState, CheckIn, DayClaim, Habit } from '../types'
+import type {
+  AppState,
+  CheckIn,
+  DayClaim,
+  Habit,
+  ShowcasePlacement,
+  ShowcaseSandbox
+} from '../types'
 
 function createMockState(overrides: Partial<AppState> = {}): AppState {
   return {
@@ -39,6 +46,43 @@ function recentIso(daysAgo: number, hour = 8): string {
 }
 
 describe('mergeAppState facts merge (schema v2)', () => {
+  it('preserves counter repair and milestone facts when a same-id tombstone wins', () => {
+    const date = recentDate(1)
+    const habit: Habit = {
+      id: 'h',
+      name: 'counter',
+      kind: 'counter',
+      targetValue: 3,
+      frequency: { type: 'daily' },
+      createdAt: '2026-01-01T00:00:00Z'
+    }
+    const live: CheckIn = {
+      id: 'c',
+      habitId: 'h',
+      date,
+      at: recentIso(1),
+      value: 3,
+      streakRepair: true,
+      streakMilestoneAwarded: true
+    }
+    const tombstone: CheckIn = {
+      id: 'c',
+      habitId: 'h',
+      date,
+      at: recentIso(1),
+      value: 3,
+      deletedAt: new Date().toISOString()
+    }
+    const a = createMockState({ habits: [habit], checkIns: [live] })
+    const b = createMockState({ habits: [habit], checkIns: [tombstone] })
+    for (const merged of [mergeAppState(a, b), mergeAppState(b, a)]) {
+      expect(merged.checkIns[0]).toMatchObject({
+        deletedAt: tombstone.deletedAt,
+        streakRepair: true,
+        streakMilestoneAwarded: true
+      })
+    }
+  })
   it('union merges checkIns from both devices by id or habitId+date, preserving all check-ins', () => {
     const checkIn1: CheckIn = {
       id: 'c1',
@@ -238,6 +282,47 @@ describe('mergeAppState facts merge (schema v2)', () => {
     const merged = mergeAppState(local, remote)
     expect(merged.checkIns).toHaveLength(4)
     expect(merged.checkIns.map((c) => c.id).sort()).toEqual(['cw1', 'cw2', 'cw3', 'cw4'])
+  })
+
+  it('keeps recorded counter increments and their tombstones after changing habit type', () => {
+    const counter: Habit = {
+      id: 'quantity',
+      name: '读书',
+      kind: 'counter',
+      targetValue: 20,
+      frequency: { type: 'daily' },
+      createdAt: recentIso(2),
+      updatedAt: recentIso(2)
+    }
+    const first: CheckIn = {
+      id: 'first',
+      habitId: counter.id,
+      date: recentDate(1),
+      at: recentIso(1, 8),
+      value: 5
+    }
+    const second = {
+      ...first,
+      id: 'second',
+      at: recentIso(1, 9),
+      value: 15,
+      placedBlockId: 'reward',
+      blueprintId: 'plant'
+    }
+    const deletedAt = recentIso(1, 10)
+    const older = createMockState({ habits: [counter], checkIns: [first, second] })
+    const edited = createMockState({
+      habits: [{ ...counter, kind: 'instant', updatedAt: recentIso(0) }],
+      checkIns: [{ ...first, deletedAt }, second]
+    })
+
+    for (const result of [mergeAppState(older, edited), mergeAppState(edited, older)]) {
+      expect(result.habits[0].kind).toBe('instant')
+      expect(result.checkIns).toHaveLength(2)
+      expect(result.checkIns.find((entry) => entry.id === 'first')?.deletedAt).toBe(deletedAt)
+      expect(result.checkIns.find((entry) => entry.id === 'second')?.value).toBe(15)
+      expect(result.builds.map((block) => block.id)).toEqual(['reward'])
+    }
   })
 
   it('undo (tombstone) on one device is not resurrected by the other (deletion wins)', () => {
@@ -728,5 +813,296 @@ describe('mergeAppState facts merge (schema v2)', () => {
       createMockState({ habits: [remote] })
     )
     expect(merged.habits[0].name).toBe('本地名')
+  })
+})
+
+/**
+ * 展台删除墓碑：撤下 / 移走建筑、删除沙盘，不能被没同步过的旧设备合并回来。
+ * 旧实现是「远端 ∪ 本地、本地优先」，任何删除在两轮同步后都会被撤销。
+ */
+describe('展台删除墓碑（撤下 / 移走 / 删沙盘不被旧设备复活）', () => {
+  /** 测试夹具用的沙盘：placements 写成宽类型，方便塞带 / 不带时间戳的落位 */
+  const sb = (id: string, placements: Array<Record<string, unknown>> = []): ShowcaseSandbox => ({
+    id,
+    placements: placements as unknown as ShowcasePlacement[]
+  })
+  /** 这座建筑现在陈列在哪个沙盘（没有则 null） */
+  const sandboxOf = (s: AppState, blueprintId: string): string | null =>
+    s.showcaseSandboxes?.find((box) => box.placements.some((p) => p.blueprintId === blueprintId))
+      ?.id ?? null
+  const placementOf = (s: AppState, blueprintId: string) =>
+    s.showcaseSandboxes?.flatMap((box) => box.placements).find((p) => p.blueprintId === blueprintId)
+
+  it('A 撤下一座建筑后，与仍陈列它的 B 合并（两个方向）都不会把它加回来', () => {
+    const stale = createMockState({
+      showcaseSandboxes: [
+        sb('sandbox-1', [
+          { blueprintId: 'plant', gridX: 2, gridY: 2, placedAt: '2026-12-01T10:00:00.000Z' }
+        ])
+      ],
+      activeSandboxId: 'sandbox-1'
+    })
+    const tucked = createMockState({
+      showcaseSandboxes: [sb('sandbox-1')],
+      activeSandboxId: 'sandbox-1',
+      showcaseTombstones: { plant: '2026-12-02T10:00:00.000Z' }
+    })
+    const onA = mergeAppState(tucked, stale)
+    expect(sandboxOf(onA, 'plant')).toBeNull()
+    const onB = mergeAppState(stale, onA)
+    expect(sandboxOf(onB, 'plant')).toBeNull()
+    // 墓碑随合并继续传播
+    expect(onB.showcaseTombstones?.plant).toBe('2026-12-02T10:00:00.000Z')
+  })
+
+  it('撤下之后重新上架（落位时间不早于墓碑）保留', () => {
+    const tucked = createMockState({
+      showcaseSandboxes: [sb('sandbox-1')],
+      activeSandboxId: 'sandbox-1',
+      showcaseTombstones: { plant: '2026-12-02T10:00:00.000Z' }
+    })
+    const rePlaced = createMockState({
+      showcaseSandboxes: [
+        sb('sandbox-1', [
+          { blueprintId: 'plant', gridX: 3, gridY: 3, placedAt: '2026-12-03T09:00:00.000Z' }
+        ])
+      ],
+      activeSandboxId: 'sandbox-1'
+    })
+    expect(placementOf(mergeAppState(tucked, rePlaced), 'plant')).toMatchObject({
+      gridX: 3,
+      gridY: 3
+    })
+    expect(placementOf(mergeAppState(rePlaced, tucked), 'plant')).toMatchObject({
+      gridX: 3,
+      gridY: 3
+    })
+  })
+
+  it('把建筑从沙盘 1 移到沙盘 2 后，旧设备沙盘 1 里的落位不会把它拉回去', () => {
+    const stale = createMockState({
+      showcaseSandboxes: [
+        sb('sandbox-1', [
+          { blueprintId: 'plant', gridX: 1, gridY: 1, placedAt: '2026-12-01T10:00:00.000Z' }
+        ]),
+        sb('sandbox-2')
+      ],
+      activeSandboxId: 'sandbox-1'
+    })
+    const moved = createMockState({
+      showcaseSandboxes: [
+        sb('sandbox-1'),
+        sb('sandbox-2', [
+          { blueprintId: 'plant', gridX: 4, gridY: 4, placedAt: '2026-12-05T10:00:00.000Z' }
+        ])
+      ],
+      activeSandboxId: 'sandbox-2'
+    })
+    const onNew = mergeAppState(moved, stale)
+    expect(sandboxOf(onNew, 'plant')).toBe('sandbox-2')
+    expect(placementOf(onNew, 'plant')).toMatchObject({ gridX: 4, gridY: 4 })
+    const onStale = mergeAppState(stale, onNew)
+    expect(sandboxOf(onStale, 'plant')).toBe('sandbox-2')
+  })
+
+  it('删除沙盘后，旧设备上的同名沙盘（连同其落位）不会复活', () => {
+    const stale = createMockState({
+      showcaseSandboxes: [
+        sb('sandbox-1'),
+        sb('sandbox-2', [
+          { blueprintId: 'plant', gridX: 1, gridY: 1, placedAt: '2026-12-01T10:00:00.000Z' }
+        ])
+      ],
+      activeSandboxId: 'sandbox-2'
+    })
+    const removed = createMockState({
+      showcaseSandboxes: [sb('sandbox-1')],
+      activeSandboxId: 'sandbox-1',
+      deletedSandboxes: [{ id: 'sandbox-2', deletedAt: '2026-12-02T10:00:00.000Z' }]
+    })
+    const onNew = mergeAppState(removed, stale)
+    expect(onNew.showcaseSandboxes?.map((s) => s.id)).toEqual(['sandbox-1'])
+    const onStale = mergeAppState(stale, onNew)
+    expect(onStale.showcaseSandboxes?.map((s) => s.id)).toEqual(['sandbox-1'])
+    expect(sandboxOf(onStale, 'plant')).toBeNull()
+    expect(onStale.deletedSandboxes).toEqual([
+      { id: 'sandbox-2', deletedAt: '2026-12-02T10:00:00.000Z' }
+    ])
+  })
+
+  it('同一座建筑的两个落位（同一沙盘或跨沙盘）：时间戳新者胜，与谁是本地无关', () => {
+    const older = createMockState({
+      showcaseSandboxes: [
+        sb('sandbox-1', [
+          { blueprintId: 'plant', gridX: 1, gridY: 1, placedAt: '2026-12-01T10:00:00.000Z' }
+        ])
+      ],
+      activeSandboxId: 'sandbox-1'
+    })
+    const newer = createMockState({
+      showcaseSandboxes: [
+        sb('sandbox-1', [
+          { blueprintId: 'plant', gridX: 7, gridY: 7, placedAt: '2026-12-05T10:00:00.000Z' }
+        ])
+      ],
+      activeSandboxId: 'sandbox-1'
+    })
+    expect(placementOf(mergeAppState(older, newer), 'plant')).toMatchObject({ gridX: 7, gridY: 7 })
+    expect(placementOf(mergeAppState(newer, older), 'plant')).toMatchObject({ gridX: 7, gridY: 7 })
+  })
+
+  it('旧档落位没有时间戳：相互冲突时保持本地优先；遇到墓碑时墓碑胜', () => {
+    // 无时间戳 vs 无时间戳 → 本地优先（既有行为）
+    const local = createMockState({
+      showcaseSandboxes: [sb('sandbox-1', [{ blueprintId: 'plant', gridX: 1, gridY: 1 }])],
+      activeSandboxId: 'sandbox-1'
+    })
+    const remote = createMockState({
+      showcaseSandboxes: [sb('sandbox-1', [{ blueprintId: 'plant', gridX: 9, gridY: 9 }])],
+      activeSandboxId: 'sandbox-1'
+    })
+    expect(placementOf(mergeAppState(local, remote), 'plant')).toMatchObject({ gridX: 1, gridY: 1 })
+    // 无时间戳 vs 有时间戳 → 有时间戳的更新
+    const dated = createMockState({
+      showcaseSandboxes: [
+        sb('sandbox-1', [
+          { blueprintId: 'plant', gridX: 8, gridY: 8, placedAt: '2026-12-01T10:00:00.000Z' }
+        ])
+      ],
+      activeSandboxId: 'sandbox-1'
+    })
+    expect(placementOf(mergeAppState(local, dated), 'plant')).toMatchObject({ gridX: 8, gridY: 8 })
+    // 旧客户端写入的落位（无时间戳）遇到墓碑 → 视为最早，墓碑胜
+    const tombstoned = createMockState({
+      showcaseSandboxes: [sb('sandbox-1')],
+      activeSandboxId: 'sandbox-1',
+      showcaseTombstones: { plant: '2026-12-02T10:00:00.000Z' }
+    })
+    expect(sandboxOf(mergeAppState(local, tombstoned), 'plant')).toBeNull()
+  })
+
+  it('两侧都有同一座建筑的撤下墓碑时保留更晚的那个', () => {
+    const earlier = createMockState({
+      showcaseSandboxes: [sb('sandbox-1')],
+      activeSandboxId: 'sandbox-1',
+      showcaseTombstones: { plant: '2026-12-01T10:00:00.000Z' }
+    })
+    const later = createMockState({
+      showcaseSandboxes: [sb('sandbox-1')],
+      activeSandboxId: 'sandbox-1',
+      showcaseTombstones: { plant: '2026-12-05T10:00:00.000Z' }
+    })
+    // 无论谁是本地，都保留更晚的撤下时间
+    expect(mergeAppState(earlier, later).showcaseTombstones?.plant).toBe('2026-12-05T10:00:00.000Z')
+    expect(mergeAppState(later, earlier).showcaseTombstones?.plant).toBe('2026-12-05T10:00:00.000Z')
+  })
+
+  it('两侧的沙盘互相被对方的删除墓碑清空时，回落到一个未被删除的默认沙盘而不是崩掉', () => {
+    const local = createMockState({
+      showcaseSandboxes: [sb('sandbox-1', [{ blueprintId: 'plant', gridX: 1, gridY: 1 }])],
+      activeSandboxId: 'sandbox-1',
+      deletedSandboxes: [{ id: 'sandbox-2', deletedAt: '2026-12-02T10:00:00.000Z' }]
+    })
+    const remote = createMockState({
+      showcaseSandboxes: [sb('sandbox-2', [{ blueprintId: 'coffee', gridX: 1, gridY: 1 }])],
+      activeSandboxId: 'sandbox-2',
+      deletedSandboxes: [{ id: 'sandbox-1', deletedAt: '2026-12-03T10:00:00.000Z' }]
+    })
+    const merged = mergeAppState(local, remote)
+    expect(merged.showcaseSandboxes?.map((s) => s.id)).toEqual(['sandbox-3'])
+    expect(merged.activeSandboxId).toBe('sandbox-3')
+    expect(merged.showcaseSandboxes?.[0].placements).toEqual([])
+    expect(merged.deletedSandboxes).toHaveLength(2)
+  })
+
+  it('没有墓碑、没有时间戳时合并结果与旧实现完全一致（不凭空多出字段）', () => {
+    const merged = mergeAppState(createMockState({}), createMockState({}))
+    expect('showcaseTombstones' in merged).toBe(false)
+    expect('deletedSandboxes' in merged).toBe(false)
+  })
+})
+
+/** 铭言与提醒记录的删除收敛：清空铭言、删除习惯之后，不被没同步过的旧设备撤销 */
+describe('铭言与提醒记录的删除收敛', () => {
+  const habit = (id: string): Habit => ({
+    id,
+    name: id,
+    frequency: { type: 'daily' },
+    createdAt: '2026-01-01T00:00:00.000Z'
+  })
+
+  it('A 清空铭言后，与仍留着旧文字的 B 合并（两个方向）都保持清空', () => {
+    const cleared = createMockState({
+      foundationNotes: { plant: '' },
+      foundationNoteUpdatedAt: { plant: '2026-12-05T10:00:00.000Z' }
+    })
+    const stale = createMockState({ foundationNotes: { plant: '旧文字' } })
+    expect(mergeAppState(cleared, stale).foundationNotes?.plant).toBe('')
+    expect(mergeAppState(stale, cleared).foundationNotes?.plant).toBe('')
+  })
+
+  it('清空之后再写的新铭言（时间更晚）不会被旧设备上的清空抹掉', () => {
+    const rewritten = createMockState({
+      foundationNotes: { plant: '新文字' },
+      foundationNoteUpdatedAt: { plant: '2026-12-06T10:00:00.000Z' }
+    })
+    const clearedEarlier = createMockState({
+      foundationNotes: { plant: '' },
+      foundationNoteUpdatedAt: { plant: '2026-12-05T10:00:00.000Z' }
+    })
+    expect(mergeAppState(rewritten, clearedEarlier).foundationNotes?.plant).toBe('新文字')
+    expect(mergeAppState(clearedEarlier, rewritten).foundationNotes?.plant).toBe('新文字')
+  })
+
+  it('两侧都没有时间戳的旧档保持本地优先（既有行为不变）；时间戳表随合并保留较晚者', () => {
+    const local = createMockState({ foundationNotes: { plant: '' } })
+    const remote = createMockState({ foundationNotes: { plant: '远端文字' } })
+    expect(mergeAppState(local, remote).foundationNotes?.plant).toBe('')
+
+    const a = createMockState({
+      foundationNotes: { plant: 'a', coffee: 'a' },
+      foundationNoteUpdatedAt: {
+        plant: '2026-12-01T10:00:00.000Z',
+        coffee: '2026-12-06T10:00:00.000Z'
+      }
+    })
+    const b = createMockState({
+      foundationNotes: { plant: 'b', coffee: 'b' },
+      foundationNoteUpdatedAt: {
+        plant: '2026-12-05T10:00:00.000Z',
+        coffee: '2026-12-02T10:00:00.000Z'
+      }
+    })
+    const merged = mergeAppState(a, b)
+    expect(merged.foundationNotes).toEqual({ plant: 'b', coffee: 'a' })
+    expect(merged.foundationNoteUpdatedAt).toEqual({
+      plant: '2026-12-05T10:00:00.000Z',
+      coffee: '2026-12-06T10:00:00.000Z'
+    })
+  })
+
+  it('没有铭言时间戳时不凭空多出字段', () => {
+    expect(
+      'foundationNoteUpdatedAt' in mergeAppState(createMockState({}), createMockState({}))
+    ).toBe(false)
+  })
+
+  it('已删除习惯的提醒记录不会随合并复活；不存在的习惯的记录一并清掉', () => {
+    const local = createMockState({
+      habits: [habit('h1')],
+      deletedHabits: [{ id: 'h2', deletedAt: recentIso(1) }],
+      reminderLog: { h1: { date: '2026-12-05', action: 'skipped' } }
+    })
+    const remote = createMockState({
+      habits: [habit('h2')], // 旧设备上这个习惯还在
+      reminderLog: {
+        h1: { date: '2026-12-04', action: 'skipped' },
+        h2: { date: '2026-12-06', action: 'skipped' },
+        hGhost: { date: '2026-12-06', action: 'skipped' }
+      }
+    })
+    expect(mergeAppState(local, remote).reminderLog).toEqual({
+      h1: { date: '2026-12-05', action: 'skipped' }
+    })
   })
 })

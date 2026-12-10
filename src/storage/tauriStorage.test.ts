@@ -10,11 +10,12 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   readDir: vi.fn()
 }))
 vi.mock('@tauri-apps/api/path', () => ({
-  appDataDir: async () => 'C:/appdata',
-  join: async (...parts: string[]) => parts.join('/')
+  appDataDir: vi.fn(async () => 'C:/appdata'),
+  join: vi.fn(async (...parts: string[]) => parts.join('/'))
 }))
 
 import * as fsPlugin from '@tauri-apps/plugin-fs'
+import * as pathApi from '@tauri-apps/api/path'
 import { createTauriStorageAdapter } from './tauriStorage'
 
 const exists = vi.mocked(fsPlugin.exists)
@@ -42,6 +43,7 @@ function adapterState() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(fsPlugin.mkdir).mockResolvedValue(undefined)
   exists.mockResolvedValue(true)
   readTextFile.mockResolvedValue(validArchive())
   writeTextFile.mockResolvedValue(undefined)
@@ -49,6 +51,14 @@ beforeEach(() => {
 })
 
 describe('tauriStorage.load', () => {
+  it('桌面启动遇到退役的 v1 档时挂起持久化并保护原件', async () => {
+    readTextFile.mockResolvedValue(JSON.stringify({ ...adapterState(), schemaVersion: 1 }))
+    const result = await createTauriStorageAdapter().load()
+    expect(result).toMatchObject({ state: null, loadFailed: true })
+    expect(writeTextFile).not.toHaveBeenCalled()
+    expect(rename).not.toHaveBeenCalled()
+  })
+
   it('文件不存在 → 无存档，且不算读取失败', async () => {
     exists.mockResolvedValue(false)
     const res = await createTauriStorageAdapter().load()
@@ -85,6 +95,18 @@ describe('tauriStorage.load', () => {
     expect(res.state?.activeBlueprintId).toBe('plant')
     expect(res.loadFailed).toBeFalsy()
   })
+
+  it.each(['{ damaged JSON', 'null'])(
+    'flags load failure when the raw backup cannot be written (%s)',
+    async (raw) => {
+      readTextFile.mockResolvedValue(raw)
+      writeTextFile.mockRejectedValueOnce(new Error('disk full'))
+      const loaded = await createTauriStorageAdapter().load()
+      expect(loaded).toMatchObject({ state: null, loadFailed: true })
+      expect(loaded.corruptRecovered).toBeUndefined()
+      expect(writeTextFile).toHaveBeenCalledWith(`${MAIN}.corrupt-backup`, raw)
+    }
+  )
 })
 
 describe('tauriStorage.save', () => {
@@ -105,11 +127,54 @@ describe('tauriStorage.save', () => {
     expect(written[0]).not.toBe(written[1])
   })
 
+  it('shares the resolved path and one successful mkdir across saves', async () => {
+    const adapter = createTauriStorageAdapter()
+    await adapter.save(adapterState())
+    await adapter.save(adapterState())
+    await adapter.save(adapterState())
+
+    expect.soft(pathApi.appDataDir).toHaveBeenCalledTimes(1)
+    expect.soft(pathApi.join).toHaveBeenCalledTimes(1)
+    expect.soft(fsPlugin.mkdir).toHaveBeenCalledTimes(1)
+    expect(writeTextFile).toHaveBeenCalledTimes(3)
+    expect(rename).toHaveBeenCalledTimes(3)
+    const unique = new Set(writeTextFile.mock.calls.map(([path]) => path))
+    expect(unique.size).toBe(3)
+  })
+
+  it('prepares the directory again after a temporary write fails', async () => {
+    const adapter = createTauriStorageAdapter()
+    await adapter.save(adapterState())
+    writeTextFile.mockRejectedValueOnce(new Error('directory removed'))
+    await expect(adapter.save(adapterState())).rejects.toThrow('directory removed')
+    await adapter.save(adapterState())
+
+    expect(fsPlugin.mkdir).toHaveBeenCalledTimes(2)
+    expect(rename).toHaveBeenCalledTimes(2)
+  })
+
   it('rename 失败时抛出，且绝不回退直接覆盖主档', async () => {
     rename.mockRejectedValue(new Error('EPERM'))
     await expect(createTauriStorageAdapter().save(adapterState())).rejects.toThrow('EPERM')
     const written = writeTextFile.mock.calls.map((c) => c[0] as string)
     // 只有 tmp 写入，没有任何一次直写主档（非原子写会产生半截 JSON）
     expect(written.every((p) => p !== MAIN)).toBe(true)
+  })
+
+  it('连续替换失败时保留最新的完整快照，成功替换后清理该快照', async () => {
+    const remove = vi.mocked(fsPlugin.remove).mockResolvedValue(undefined)
+    rename
+      .mockRejectedValueOnce(new Error('first EPERM'))
+      .mockRejectedValueOnce(new Error('second EPERM'))
+    const adapter = createTauriStorageAdapter()
+    await expect(adapter.save(adapterState())).rejects.toThrow('first EPERM')
+    expect(remove).not.toHaveBeenCalled()
+
+    await expect(adapter.save(adapterState())).rejects.toThrow('second EPERM')
+    const [first, second] = writeTextFile.mock.calls.map(([path]) => path)
+    expect(remove.mock.calls.map(([path]) => path)).toEqual([first])
+
+    await adapter.save(adapterState())
+    expect(remove.mock.calls.map(([path]) => path)).toEqual([first, second])
   })
 })

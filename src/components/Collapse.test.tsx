@@ -1,5 +1,5 @@
 import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import { renderReact } from '../testSupport/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Collapse } from './Collapse'
 
@@ -11,31 +11,16 @@ import { Collapse } from './Collapse'
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-let root: Root | null = null
-let container: HTMLDivElement | null = null
+let mounted: ReturnType<typeof renderReact> | undefined
 
 function render(ui: React.ReactElement) {
-  container = document.createElement('div')
-  document.body.appendChild(container)
-  root = createRoot(container)
-  act(() => {
-    root!.render(ui)
-  })
-  return {
-    container,
-    rerender: (next: React.ReactElement) => {
-      act(() => {
-        root!.render(next)
-      })
-    }
-  }
+  mounted = renderReact(ui)
+  return mounted
 }
 
 function cleanup() {
-  act(() => root?.unmount())
-  container?.remove()
-  root = null
-  container = null
+  mounted?.unmount()
+  mounted = undefined
 }
 
 const originalMatchMedia = window.matchMedia

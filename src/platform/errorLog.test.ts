@@ -90,7 +90,7 @@ describe('errorLog 本地崩溃日志', () => {
     expect(text).toContain('No data was uploaded')
   })
 
-  it('exports diagnostics as a local text download without network requests', async () => {
+  it('exports diagnostics as a local text download without network requests', () => {
     recordCrash('error', new Error('download me'))
 
     const fetchSpy = vi.fn()
@@ -118,6 +118,7 @@ describe('errorLog 本地崩溃日志', () => {
       downloadedFileName = this.download
     })
 
+    vi.useFakeTimers()
     try {
       downloadDiagnostics()
 
@@ -132,9 +133,10 @@ describe('errorLog 本地崩溃日志', () => {
       expect(document.querySelector('a[download^="blockhabit-diagnostics-"]')).toBeNull()
 
       // 等延迟回收定时器跑完，URL 被回收
-      await new Promise((resolve) => window.setTimeout(resolve, 1100))
+      vi.advanceTimersByTime(1100)
       expect(revokeObjectURL).toHaveBeenCalledWith('blob:blockhabit-diagnostics')
     } finally {
+      vi.useRealTimers()
       Object.defineProperty(URL, 'createObjectURL', {
         configurable: true,
         writable: true,

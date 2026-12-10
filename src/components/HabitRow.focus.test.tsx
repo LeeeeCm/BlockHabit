@@ -1,5 +1,4 @@
-import { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { renderReact } from '../testSupport/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HabitRow } from './HabitRow'
 import type { Habit } from '../types'
@@ -30,21 +29,9 @@ const focusHabit: Habit = {
 const zh = getTranslation('zh')
 
 function renderRow(done = false) {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  act(() => {
-    root.render(<HabitRow habit={focusHabit} done={done} streak={0} day={DAY} onCheck={vi.fn()} />)
-  })
-  return {
-    container,
-    unmount: () => {
-      act(() => {
-        root.unmount()
-      })
-      container.remove()
-    }
-  }
+  return renderReact(
+    <HabitRow habit={focusHabit} done={done} streak={0} day={DAY} onCheck={vi.fn()} />
+  )
 }
 
 describe('HabitRow 专注会话同步（B4 回归）', () => {

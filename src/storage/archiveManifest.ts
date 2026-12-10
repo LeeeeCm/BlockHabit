@@ -3,11 +3,8 @@
  *
  * - `archiveFormatVersion` 是档案**格式**版本（manifest 字段 / 目录布局），与 AppState.contentVersion 无关；
  * - `appContentVersion` 是导出时应用内置的蓝图内容版本（写出 CONTENT_VERSION），说明这批建筑属于哪一代内容；
- * - 旧档案的 manifest 把格式版本写在 `contentVersion` 字段里：`parseArchiveManifest` 兼容读取，
- *   缺失 `appContentVersion` 时回退当前内容版本（旧档不记录该值，仅作人读提示，不影响导入路径）；
- * - 本文件不写盘、不读盘（纯类型 / 解析 / 文本生成）；对外仍经 `archive.ts` barrel 导出，既有 import 路径不变。
+ * - 本文件生成 manifest 类型和目录说明，导入读取的是快照中的 AppState JSON。
  */
-import { CONTENT_VERSION } from '../logic/blueprints/manifest'
 import { getTranslation } from '../i18n'
 
 /**
@@ -15,12 +12,6 @@ import { getTranslation } from '../i18n'
  * 与 AppState.contentVersion（蓝图内容版本）是两回事，两者分别演进。
  */
 export const ARCHIVE_FORMAT_VERSION = 1
-/**
- * @deprecated 旧名（容易与 AppState.contentVersion 混淆）；等价于 ARCHIVE_FORMAT_VERSION，
- * 保留仅为兼容既有调用方与测试。新代码请用 ARCHIVE_FORMAT_VERSION。
- */
-export const ARCHIVE_CONTENT_VERSION = ARCHIVE_FORMAT_VERSION
-
 export interface ArchiveBuilding {
   blueprintId: string
   /** 本地日期键（落成日 = 该蓝图全部积木 placedAt 最大值转本地日期） */
@@ -46,75 +37,6 @@ export interface ArchiveManifest {
   platform: 'desktop' | 'browser'
   /** 文件清单（不含 manifest.json / checksums.txt 自身，避免自引用） */
   files: ArchiveManifestFile[]
-}
-
-/**
- * 解析后的档案包 manifest。
- *
- * 兼容旧档案：v0.2.0 及更早写出的 manifest 只有 `contentVersion` 字段（当时它就是格式版本，
- * 早于「蓝图内容版本」概念），读取时回退为 `archiveFormatVersion`；旧档缺失 `appContentVersion`
- * 时回退到当前安装包的内容版本（旧档不记录该值，仅作人读提示，不参与导入判定、也不影响导入路径）。
- */
-export interface ParsedArchiveManifest {
-  appVersion: string
-  schemaVersion: number
-  archiveFormatVersion: number
-  appContentVersion: number
-  exportedAt: string
-  platform: 'desktop' | 'browser'
-  files: ArchiveManifestFile[]
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function isPositiveInt(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1
-}
-
-function parseManifestFile(value: unknown): ArchiveManifestFile | null {
-  if (!isRecord(value)) return null
-  if (typeof value.path !== 'string' || value.path.length === 0) return null
-  if (typeof value.bytes !== 'number' || !Number.isInteger(value.bytes) || value.bytes < 0)
-    return null
-  if (typeof value.sha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(value.sha256)) return null
-  return { path: value.path, bytes: value.bytes, sha256: value.sha256.toLowerCase() }
-}
-
-/** 解析档案包 manifest（JSON 值 → 归一化结构）；格式不合法时返回 null */
-export function parseArchiveManifest(raw: unknown): ParsedArchiveManifest | null {
-  if (!isRecord(raw)) return null
-  if (typeof raw.appVersion !== 'string' || typeof raw.exportedAt !== 'string') return null
-  if (!isPositiveInt(raw.schemaVersion)) return null
-  const platform =
-    raw.platform === 'browser' ? 'browser' : raw.platform === 'desktop' ? 'desktop' : null
-  if (!platform) return null
-  // 新字段优先；旧档案（无 archiveFormatVersion）回退读取当时的 contentVersion 别名
-  const archiveFormatVersion = isPositiveInt(raw.archiveFormatVersion)
-    ? raw.archiveFormatVersion
-    : isPositiveInt(raw.contentVersion)
-      ? raw.contentVersion
-      : ARCHIVE_FORMAT_VERSION
-  const appContentVersion = isPositiveInt(raw.appContentVersion)
-    ? raw.appContentVersion
-    : CONTENT_VERSION
-  if (!Array.isArray(raw.files)) return null
-  const files: ArchiveManifestFile[] = []
-  for (const entry of raw.files) {
-    const file = parseManifestFile(entry)
-    if (!file) return null
-    files.push(file)
-  }
-  return {
-    appVersion: raw.appVersion,
-    schemaVersion: raw.schemaVersion,
-    archiveFormatVersion,
-    appContentVersion,
-    exportedAt: raw.exportedAt,
-    platform,
-    files
-  }
 }
 
 /** 人读 README（双语小节；档案包可能被十年后的自己或别人打开） */
@@ -218,9 +140,9 @@ export function buildArchiveReadme(input: {
 }
 
 function blueprintNames(blueprintId: string): { zh: string; en: string } {
-  const zh = getTranslation('zh').blueprints[blueprintId] || blueprintId
-  const en = getTranslation('en').blueprints[blueprintId] || blueprintId
-  return { zh, en }
+  const chinese: Readonly<Record<string, string>> = getTranslation('zh').blueprints
+  const english: Readonly<Record<string, string>> = getTranslation('en').blueprints
+  return { zh: chinese[blueprintId] || blueprintId, en: english[blueprintId] || blueprintId }
 }
 
 /** 建筑年表 README（双语；供人对照 PNG 阅读） */

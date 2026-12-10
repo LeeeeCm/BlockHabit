@@ -1315,6 +1315,15 @@
       "owner": "Claude Code",
       "reviewer": "pending",
       "file": "design/records/D-20261130-146-release-signature-verify.md"
+    },
+    {
+      "id": "D-20261209-001",
+      "date": "2026-12-09",
+      "title": "量化习惯连胜按当日达标计算",
+      "status": "proposed",
+      "owner": "codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261209-001-counter-streak.md"
     }
   ]
 }

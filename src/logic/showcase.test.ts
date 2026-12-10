@@ -17,6 +17,7 @@ import {
   SHOWCASE_SANDBOX_MAX
 } from './showcase'
 import { blueprints } from './blueprints'
+import { mulberry32 } from '../testSupport/random'
 import type { BlockDef, Blueprint, ShowcasePlacement } from '../types'
 
 describe('showcase collision & layout logic', () => {
@@ -345,5 +346,117 @@ describe('canPlaceModel 的会话旋转参数（拖拽校验复用）', () => {
         }
       )
     ).toBe(false)
+  })
+})
+
+/**
+ * 占地足迹缓存与旋转校验去重（T-013 / T-021）：结果必须与「每次调用都重算」的朴素实现完全一致。
+ * 参考实现是改动前的写法，原样留在这里；不要"优化"它。
+ */
+describe('足迹缓存与 canRotatePlacement 委托（结果与朴素实现一致）', () => {
+  interface Fp {
+    width: number
+    depth: number
+    minX: number
+    minY: number
+  }
+  function refFootprint(blocks: readonly BlockDef[], rotation: number): Fp {
+    const coords = rotateBlockCoords(blocks, rotation)
+    if (coords.length === 0) return { width: 1, depth: 1, minX: 0, minY: 0 }
+    let maxX = 0
+    let maxY = 0
+    for (const p of coords) {
+      if (p.x > maxX) maxX = p.x
+      if (p.y > maxY) maxY = p.y
+    }
+    return { width: maxX + 1, depth: maxY + 1, minX: 0, minY: 0 }
+  }
+  /** 改动前的 canRotatePlacement：边界 + 邻居 AABB 各写了一遍 */
+  function refCanRotate(
+    blueprintId: string,
+    gridX: number,
+    gridY: number,
+    nextRotation: number,
+    existing: readonly ShowcasePlacement[],
+    blueprintsMap: Record<string, Blueprint>,
+    rotations?: Record<string, number>
+  ): boolean {
+    const bp = blueprintsMap[blueprintId]
+    if (!bp) return false
+    const rot = rotations ?? rotationsFromPlacements(existing)
+    const fp = refFootprint(bp.blocks, nextRotation)
+    if (
+      gridX < 0 ||
+      gridY < 0 ||
+      gridX + fp.width > SHOWCASE_GRID_SIZE ||
+      gridY + fp.depth > SHOWCASE_GRID_SIZE
+    ) {
+      return false
+    }
+    for (const p of existing) {
+      if (p.blueprintId === blueprintId) continue
+      const otherBp = blueprintsMap[p.blueprintId]
+      if (!otherBp) continue
+      const otherFp = refFootprint(otherBp.blocks, rot[p.blueprintId] ?? 0)
+      if (
+        isAABBOverlapping(
+          { x: gridX, y: gridY, width: fp.width, depth: fp.depth },
+          { x: p.gridX, y: p.gridY, width: otherFp.width, depth: otherFp.depth }
+        )
+      ) {
+        return false
+      }
+    }
+    return true
+  }
+  const allBlueprints = Object.values(blueprints)
+
+  it('全部蓝图 × 旋转 -2..9：缓存结果与逐次重算逐一相等', () => {
+    for (const bp of allBlueprints) {
+      for (let r = -2; r <= 9; r++) {
+        expect(getRotatedFootprint(bp.blocks, r), `${bp.id} rot=${r}`).toEqual(
+          refFootprint(bp.blocks, r)
+        )
+      }
+    }
+  })
+
+  it('同一 blocks + 旋转命中缓存返回同一对象；结果不可被调用方改写', () => {
+    const { blocks } = blueprints.castle
+    expect(getRotatedFootprint(blocks, 1)).toBe(getRotatedFootprint(blocks, 5)) // 5 ≡ 1（模 4）
+    expect(getRotatedFootprint(blocks, 1)).not.toBe(getRotatedFootprint(blocks, 2))
+    expect(() => {
+      ;(getRotatedFootprint(blocks, 1) as { width: number }).width = 99
+    }).toThrow()
+  })
+
+  it('canRotatePlacement ≡ 改动前的实现（随机落位差分，含 / 不含显式旋转表）', () => {
+    const rand = mulberry32(20261207)
+    const pick = () => allBlueprints[Math.floor(rand() * allBlueprints.length)]
+    const at = () => Math.floor(rand() * SHOWCASE_GRID_SIZE)
+    for (let round = 0; round < 600; round++) {
+      const existing: ShowcasePlacement[] = []
+      const used = new Set<string>()
+      for (let k = 0, n = Math.floor(rand() * 5); k < n; k++) {
+        const bp = pick()
+        if (used.has(bp.id)) continue
+        used.add(bp.id)
+        existing.push({
+          blueprintId: bp.id,
+          gridX: at(),
+          gridY: at(),
+          rotation: Math.floor(rand() * 4)
+        })
+      }
+      const target = pick()
+      const x = at()
+      const y = at()
+      const next = Math.floor(rand() * 8) - 2
+      const explicit = round % 2 === 0 ? undefined : rotationsFromPlacements(existing)
+      expect(
+        canRotatePlacement(target.id, x, y, next, existing, blueprints, explicit),
+        `round ${round}`
+      ).toBe(refCanRotate(target.id, x, y, next, existing, blueprints, explicit))
+    }
   })
 })

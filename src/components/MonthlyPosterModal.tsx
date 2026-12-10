@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTransient } from '../platform/useTransient'
 import { downloadDataUrl } from '../platform/download'
 import { useAppStore } from '../store/appStore'
@@ -8,9 +8,9 @@ import { DEFAULT_ISO_CONFIG, paletteFromDocument } from '../render/iso'
 import { paintModelStage } from '../render/modelStage'
 import { prepareCanvas, readCssVar, truncateToWidth } from '../render/print/canvasKit'
 import { getBlueprintName, useI18n } from '../i18n'
-import { dateKey } from '../logic/dates'
+import { dateKey, parseKey } from '../logic/dates'
 import { dayCompletionRatio } from '../logic/checkin'
-import { bestStreak, currentStreak } from '../logic/streak'
+import { currentStreak } from '../logic/streak'
 import { IconClose, IconPoster, IconShuffle } from './Icons'
 import { triggerHaptic } from '../platform'
 import { useDialogA11y } from './useDialogA11y'
@@ -39,20 +39,57 @@ export function MonthlyPosterModal({ onClose }: Props) {
   const month = now.getMonth() + 1
   const monthStr = String(month).padStart(2, '0')
   const monthPrefix = `${year}-${monthStr}`
+  const today = dateKey(now)
+  const daysInMonth = new Date(year, month, 0).getDate()
 
+  const monthEntries = useMemo(
+    () => checkIns.filter((c) => c.date.startsWith(monthPrefix)),
+    [checkIns, monthPrefix]
+  )
   const monthNotes = useMemo(() => {
-    const list = checkIns.filter(
-      (c) => !c.deletedAt && c.date.startsWith(monthPrefix) && c.note?.trim()
-    )
+    const list = monthEntries.filter((c) => !c.deletedAt && c.note?.trim())
     list.sort((a, b) => {
       if (a.starred && !b.starred) return -1
       if (!a.starred && b.starred) return 1
       return b.date.localeCompare(a.date)
     })
     return list
-  }, [checkIns, monthPrefix])
+  }, [monthEntries])
+  const matrix = useMemo(
+    () =>
+      Array.from({ length: daysInMonth }, (_, day) => {
+        const key = `${monthPrefix}-${String(day + 1).padStart(2, '0')}`
+        return key > today ? undefined : dayCompletionRatio(habits, checkIns, key)
+      }),
+    [checkIns, daysInMonth, habits, monthPrefix, today]
+  )
+  const monthStats = useMemo(() => {
+    let checkInCount = 0
+    let focusMinutes = 0
+    for (const entry of monthEntries) {
+      if (!entry.deletedAt) checkInCount++
+      focusMinutes += entry.actualMinutes ?? 0
+    }
+    return { checkInCount, focusMinutes }
+  }, [monthEntries])
+  const monthBlocks = useMemo(
+    () => builds.filter((b) => dateKey(new Date(b.placedAt)).startsWith(monthPrefix)).length,
+    [builds, monthPrefix]
+  )
+  const streak = useMemo(() => {
+    const date = parseKey(today)
+    let longest = 0
+    for (const habit of habits) {
+      if (!habit.archivedAt) longest = Math.max(longest, currentStreak(habit, checkIns, date))
+    }
+    return longest
+  }, [habits, checkIns, today])
 
   const [quoteIdx, setQuoteIdx] = useState(0)
+  const cycleQuote = useCallback(
+    () => setQuoteIdx((prev) => (prev + 1) % monthNotes.length),
+    [monthNotes.length]
+  )
   const { ref: dialogRef } = useDialogA11y({ open: true, onClose })
 
   useEffect(() => {
@@ -67,13 +104,6 @@ export function MonthlyPosterModal({ onClose }: Props) {
     const { W, H } = dimMap[aspectRatio]
     const ctx = prepareCanvas(canvas, W, H, 2)
     if (!ctx) return
-    const now = new Date()
-    const year = now.getFullYear()
-    const month = now.getMonth() + 1
-    const monthStr = String(month).padStart(2, '0')
-    const monthPrefix = `${year}-${monthStr}`
-    const daysInMonth = new Date(year, month, 0).getDate()
-
     // 读取当前主题 CSS 变量色彩
     const colorBg = readCssVar('--bg', '#f7f4ee')
     const colorSurface = readCssVar('--surface', '#ffffff')
@@ -209,11 +239,9 @@ export function MonthlyPosterModal({ onClose }: Props) {
     const matrixGridY = matrixY + 24
     const matrixTotalW = cols * (cellSize + cellGap) - cellGap
 
-    for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
-      const dKey = `${monthPrefix}-${String(dayNum).padStart(2, '0')}`
-      const ratio = dayCompletionRatio(habits, checkIns, dKey)
-      const dayDate = new Date(dKey + 'T00:00:00')
-      const isFuture = dayDate > now
+    for (let dayNum = 1; dayNum <= matrix.length; dayNum++) {
+      const ratio = matrix[dayNum - 1]
+      const isFuture = ratio === undefined
 
       const colIdx = (dayNum - 1) % cols
       const rowIdx = Math.floor((dayNum - 1) / cols)
@@ -242,7 +270,7 @@ export function MonthlyPosterModal({ onClose }: Props) {
       }
 
       // 单元格数字
-      ctx.fillStyle = ratio > 0 && !isFuture ? '#ffffff' : colorInk2
+      ctx.fillStyle = !isFuture && ratio > 0 ? '#ffffff' : colorInk2
       ctx.font = '700 11px "Rubik", sans-serif'
       ctx.textAlign = 'center'
       ctx.fillText(String(dayNum), cxPos + cellSize / 2, cyPos + cellSize / 2 + 3.8)
@@ -252,29 +280,11 @@ export function MonthlyPosterModal({ onClose }: Props) {
     // 5. 核心指标卡片 (Metrics Grid)
     const metricsX = matrixGridX + matrixTotalW + 18
     const metricsW = W - margin - metricsX
-    const monthCheckIns = checkIns.filter(
-      (c) => !c.deletedAt && c.date.startsWith(monthPrefix)
-    ).length
-    const monthFocusMins = checkIns
-      .filter((c) => c.date.startsWith(monthPrefix))
-      .reduce((s, c) => s + (c.actualMinutes ?? 0), 0)
-    const monthBlocks = builds.filter((b) =>
-      dateKey(new Date(b.placedAt)).startsWith(monthPrefix)
-    ).length
-
-    const activeHabits = habits.filter((h) => !h.archivedAt)
-    let best = 0
-    let curr = 0
-    for (const h of activeHabits) {
-      curr = Math.max(curr, currentStreak(h, checkIns, now))
-      best = Math.max(best, bestStreak(h, checkIns))
-    }
-
     const metrics = [
-      { label: t.poster.metricCheckIns, val: `${monthCheckIns}` },
-      { label: t.poster.metricFocusTime, val: `${(monthFocusMins / 60).toFixed(1)}h` },
+      { label: t.poster.metricCheckIns, val: `${monthStats.checkInCount}` },
+      { label: t.poster.metricFocusTime, val: `${(monthStats.focusMinutes / 60).toFixed(1)}h` },
       { label: t.poster.metricBlocksAdded, val: `+${monthBlocks}` },
-      { label: t.poster.metricStreak, val: `${curr}d` }
+      { label: t.poster.metricStreak, val: `${streak}d` }
     ]
 
     const mCellH = 43
@@ -325,7 +335,22 @@ export function MonthlyPosterModal({ onClose }: Props) {
     const rightTag = currentNote ? t.poster.builderRecord(currentNote.date) : 'BLOCKHABIT CHRONICLE'
     ctx.fillText(rightTag, W - margin, footerY + 22)
     ctx.textAlign = 'left'
-  }, [habits, checkIns, builds, completed, lang, monthNotes, quoteIdx, aspectRatio])
+  }, [
+    builds,
+    completed,
+    lang,
+    t,
+    monthNotes,
+    quoteIdx,
+    aspectRatio,
+    year,
+    month,
+    monthStr,
+    matrix,
+    monthStats,
+    monthBlocks,
+    streak
+  ])
 
   async function handleCopy() {
     const canvas = canvasRef.current
@@ -454,7 +479,7 @@ export function MonthlyPosterModal({ onClose }: Props) {
           {monthNotes.length > 1 && (
             <button
               className="btn ghost"
-              onClick={() => setQuoteIdx((prev) => (prev + 1) % monthNotes.length)}
+              onClick={cycleQuote}
               style={{
                 fontSize: 'var(--fs-small)',
                 padding: '6px 12px',

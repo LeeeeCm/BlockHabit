@@ -1,4 +1,5 @@
 import type { CheckIn } from '../types'
+import { daysBetweenKeys } from './dates'
 
 /**
  * 「积木历史回响」选取（D-20261130-143）：
@@ -19,7 +20,5 @@ export function pickEchoEntry(
 
 /** 回声条目距今天数（至少 1，跨时区/夏令时用本地午夜取整） */
 export function echoDaysAgo(entryDate: string, today: string): number {
-  const todayMs = new Date(today + 'T00:00:00').getTime()
-  const entryMs = new Date(entryDate + 'T00:00:00').getTime()
-  return Math.max(1, Math.round((todayMs - entryMs) / 86_400_000))
+  return Math.max(1, daysBetweenKeys(entryDate, today))
 }

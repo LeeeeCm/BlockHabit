@@ -99,9 +99,9 @@ export function buildChecks({
   sigText,
   sha256Text,
   exeHeadStatus,
-  exeSha256,
+  exeSha256 = undefined,
   expectedSha256,
-  signatureVerified
+  signatureVerified = undefined
 }) {
   const checks = []
   const push = (name, ok, detail) => checks.push({ name, ok: Boolean(ok), detail: detail ?? '' })

@@ -1,5 +1,6 @@
 import type { Blueprint } from '../types'
 import { blueprints } from '../logic/blueprints'
+import { canvasToPngBlob } from '../platform/download'
 import {
   DEFAULT_ISO_CONFIG,
   STUD_H,
@@ -113,20 +114,6 @@ export function paintBlueprintToContext(
     })
   }
   ctx.restore()
-}
-
-function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
-  return new Promise((resolve) => {
-    if (typeof canvas.toBlob !== 'function') {
-      resolve(null)
-      return
-    }
-    try {
-      canvas.toBlob((blob) => resolve(blob), 'image/png')
-    } catch {
-      resolve(null)
-    }
-  })
 }
 
 /**

@@ -1,7 +1,7 @@
 import type { StoreApi } from 'zustand'
 import type { AppState } from '../types'
 import { getBlueprint } from '../logic/blueprints'
-import type { StorageAdapter } from '../storage/adapter'
+import type { LoadResult, StorageAdapter } from '../storage/adapter'
 import { serializeState } from './serializeState'
 import type { AppStore } from './appStoreTypes'
 
@@ -77,7 +77,12 @@ export async function initPersistence(
     // 演示模式：main.tsx 已注入内存态（applyDemoCastleState），不读写本地存档
     if (isDemoMode()) return
 
-    const res = await adapter.load()
+    let res: LoadResult
+    try {
+      res = await adapter.load()
+    } catch (error) {
+      res = { state: null, loadFailed: true, detail: String(error) }
+    }
     if (res.needsUpgrade) {
       // 存档来自更高版本的应用：挂起持久化（不注入 flush、不订阅保存），
       // 防止低版本会话把默认空态写回、覆盖高版本存档；UI 层提示升级。
@@ -115,7 +120,7 @@ export async function initPersistence(
     // F8：启动时结算本月修复积木额度（跨月后第一次打开就能拿到当月额度）
     if (refreshAllowance) store.getState().refreshRepairAllowance()
 
-    let timer: number | undefined
+    let timer: ReturnType<typeof setTimeout> | undefined
     let pendingState: AppState | null = null
 
     /** 在途 + 排队中的写盘数量：0 表示可以立即同步发起（保持"关键动作立即落盘"的既有语义） */

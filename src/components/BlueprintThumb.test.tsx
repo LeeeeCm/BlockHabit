@@ -1,5 +1,5 @@
-import { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { recordingCanvasContext as createFakeContext } from '../testSupport/canvas'
+import { renderReact } from '../testSupport/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { blueprints } from '../logic/blueprints'
 import { clearCubeSpriteCache } from '../render/iso'
@@ -7,53 +7,14 @@ import { BlueprintThumb, silhouettePalette, thumbBlocks } from './BlueprintThumb
 
 /** B1：图鉴锁定态剪影 —— 单色（--ink 派生）+ 不压暗名字的缩略图。 */
 
-interface RecordedCall {
-  name: string
-  args: unknown[]
-}
-
-function createFakeContext(): { ctx: CanvasRenderingContext2D; calls: RecordedCall[] } {
-  const calls: RecordedCall[] = []
-  const gradient = { addColorStop: () => undefined }
-  const target: Record<string, unknown> = {
-    measureText: (text: string) => ({ width: String(text).length * 7 }),
-    createLinearGradient: () => gradient,
-    createRadialGradient: () => gradient,
-    getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 })
-  }
-  const proxy = new Proxy(target, {
-    get(obj, prop) {
-      if (prop in obj) return obj[prop as string]
-      if (typeof prop !== 'string') return undefined
-      return (...args: unknown[]) => {
-        calls.push({ name: prop, args })
-      }
-    },
-    set(obj, prop, value) {
-      obj[prop as string] = value
-      return true
-    }
-  })
-  return { ctx: proxy as unknown as CanvasRenderingContext2D, calls }
-}
-
 let fake: ReturnType<typeof createFakeContext>
 let getContextSpy: ReturnType<typeof vi.spyOn>
 
 function renderThumb(element: React.ReactElement) {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  act(() => {
-    root.render(element)
-  })
+  const mounted = renderReact(element)
   return {
-    container,
-    canvas: () => container.querySelector('canvas') as HTMLCanvasElement,
-    unmount: () => {
-      act(() => root.unmount())
-      container.remove()
-    }
+    ...mounted,
+    canvas: () => mounted.container.querySelector('canvas') as HTMLCanvasElement
   }
 }
 

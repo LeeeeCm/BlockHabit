@@ -304,6 +304,8 @@ export function PolaroidModal({ blueprint, onClose }: Props) {
   useEffect(() => {
     if (frontCanvasRef.current) paintPolaroid(frontCanvasRef.current, false)
     if (backCanvasRef.current) paintPolaroid(backCanvasRef.current, true)
+    // 绘制函数每次渲染重建；仅在影响画面的数据变化时重绘。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blueprint, builds, lang, t, foundationNote, blueprintNotes, habits])
 
   async function handleCopy() {

@@ -73,6 +73,14 @@ describe('habitImport CSV', () => {
   it('缺少 name 列时整体报错', () => {
     expect(parseHabitsCsv('frequency,times\ndaily,1').error).toBe('missing-name-column')
   })
+
+  it('rejects an unterminated CSV quoted field instead of consuming the next habit', () => {
+    expect(parseHabitsCsv('name,note\nWalk,"unfinished\nRead,book')).toEqual({
+      candidates: [],
+      skipped: [],
+      error: 'invalid-csv'
+    })
+  })
 })
 
 describe('habitImport JSON', () => {
@@ -96,6 +104,30 @@ describe('habitImport JSON', () => {
   it('语法错误与缺少数组时整体报错', () => {
     expect(parseHabitsJson('{').error).toBe('invalid-json')
     expect(parseHabitsJson('{"foo":1}').error).toBe('missing-habits-array')
+  })
+
+  it('skips a malformed JSON name and still previews the following habit', () => {
+    const result = parseHabitsJson('[{"name":{"toString":null}},{"name":"Read"}]')
+    expect(result.candidates.map((habit) => habit.name)).toEqual(['Read'])
+    expect(result.skipped).toEqual([{ row: 1, name: '', reason: 'empty-name' }])
+  })
+
+  it('skips explicit malformed JSON frequencies while allowing an omitted one', () => {
+    const raw = [
+      { name: 'List', frequency: [] },
+      { name: 'Number', frequency: 2 },
+      { name: 'Missing type', frequency: { times: 3 } },
+      { name: 'Unknown type', frequency: 'constructor', days: [1] },
+      { name: 'Read' }
+    ]
+    const result = parseHabitsJson(JSON.stringify(raw))
+    expect(result.candidates.map((habit) => habit.name)).toEqual(['Read'])
+    expect(result.skipped.map(({ row, reason }) => [row, reason])).toEqual([
+      [1, 'bad-frequency'],
+      [2, 'bad-frequency'],
+      [3, 'bad-frequency'],
+      [4, 'bad-frequency']
+    ])
   })
 })
 

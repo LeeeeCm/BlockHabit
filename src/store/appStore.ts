@@ -7,15 +7,16 @@ import type {
   Habit,
   ShowcasePlacement
 } from '../types'
-import { canCheckIn, canClaimDay, habitMetOnDay } from '../logic/checkin'
-import { refreshMonthlyAllowance, repairBricksForStreak } from '../logic/repairBricks'
-import { currentStreak, dayClaimStreak } from '../logic/streak'
+import { canCheckIn, canClaimDay, dayCheckInsFor, habitMetOnDay } from '../logic/checkin'
+import { checkInIndexOf } from '../logic/checkInIndex'
 import {
-  awardBlock,
-  canSelectBlueprint,
-  currentBuildBlueprintId,
-  nextSlot
-} from '../logic/blueprint'
+  isWithinRepairWindow,
+  REPAIR_STREAK_MILESTONE_DAYS,
+  refreshMonthlyAllowance,
+  repairBricksForStreak
+} from '../logic/repairBricks'
+import { currentStreak, dayClaimStreak } from '../logic/streak'
+import { awardBlock, canSelectBlueprint } from '../logic/blueprint'
 import {
   rebuildBuilds,
   liveCheckInsView,
@@ -23,7 +24,7 @@ import {
   removeBlocksAndCompact,
   BLUEPRINT_CAPACITY
 } from '../logic/builds'
-import { blueprints, getBlueprint } from '../logic/blueprints'
+import { blueprints } from '../logic/blueprints'
 import {
   SHOWCASE_SANDBOX_MAX,
   canPlaceModel,
@@ -34,19 +35,27 @@ import {
   normalizeSandboxDesign,
   rotationsFromPlacements
 } from '../logic/showcase'
-import { todayKey } from '../logic/dates'
+import { todayKey, dateKey, localDateKeyOf, parseTimestamp } from '../logic/dates'
 import type { StorageAdapter } from '../storage/adapter'
 import { prepareImport } from '../storage/adapter'
 import { clearHabitSliceCache } from './habitSelectors'
 import { serializeState } from './serializeState'
 import type { AppStore } from './appStoreTypes'
-import { defaultState, applyCompletionBlock, reconcileCompletion, uid } from './appStoreHelpers'
+import {
+  defaultState,
+  applyCompletionBlock,
+  getCompletionTarget,
+  reconcileCompletion,
+  stampPlacement,
+  uid
+} from './appStoreHelpers'
 import {
   removePlacementsEverywhere,
   resolveShowcaseState,
   setSandboxPlacements,
   showcaseFields
 } from '../logic/showcaseState'
+import { addDeletedSandbox, clearTombstone, tuckTombstone } from '../logic/showcaseTombstones'
 import {
   applyDemoCastleState as applyDemoCastleStateToStore,
   initPersistence as initPersistenceWithStore,
@@ -188,28 +197,27 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     }))
   },
   setFoundationNote(blueprintId, noteText) {
+    const updatedAt = new Date().toISOString()
+    // 清空也是一次写入并记录时间：否则同步时旧设备会把已清空的铭言推回来
     set((s) => ({
       foundationNotes: {
         ...(s.foundationNotes ?? {}),
         [blueprintId]: noteText.trim()
-      }
+      },
+      foundationNoteUpdatedAt: { ...(s.foundationNoteUpdatedAt ?? {}), [blueprintId]: updatedAt }
     }))
   },
   checkIn(habitId, actualMinutes, note, counterDelta, mood, starred): CheckInResult {
-    const { habits, checkIns, builds, activeBlueprintId, completedBlueprintIds, repairBricks } =
-      get()
-    const showcase = resolveShowcaseState(get())
-    let nextSandboxes = showcase.sandboxes
-    let nextPlacements = showcase.active.placements
-    const day = todayKey()
+    const state = get()
+    const { habits, checkIns, repairBricks } = state
+    const now = new Date()
+    const day = dateKey(now)
     const verdict = canCheckIn(habits, checkIns, habitId, day)
     if (!verdict.ok) return { bonus: false, complete: false, reason: verdict.reason }
 
     const habit = habits.find((h) => h.id === habitId)
     const isCounter = habit?.kind === 'counter'
-    const todayCheckIns = checkIns.filter(
-      (c) => c.habitId === habitId && c.date === day && !c.deletedAt
-    )
+    const todayCheckIns = dayCheckInsFor(checkIns, habitId, day)
     const prevValue = todayCheckIns.reduce((sum, c) => sum + (c.value ?? 0), 0)
     const stepDelta = counterDelta ?? habit?.step ?? 1
     const nextValue = prevValue + stepDelta
@@ -220,90 +228,62 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const reachedTarget = stepDelta > 0 && prevValue < targetValue && nextValue >= targetValue
     const shouldAwardBlock = !isCounter || (!awardedToday && reachedTarget)
 
-    const blueprint = getBlueprint(currentBuildBlueprintId(completedBlueprintIds))
-    const buildTargetId = blueprint.id
-    const placedCount = builds.filter((b) => b.blueprintId === buildTargetId).length
-    const slot = shouldAwardBlock ? nextSlot(blueprint.blocks, placedCount) : null
-
-    let nextBuilds = builds
-    let complete = false
-    let nextCompleted = completedBlueprintIds
-    let nextRepair = repairBricks ?? 0
+    const target = getCompletionTarget(state, shouldAwardBlock)
+    const { slot } = target
     const blockId = uid()
 
-    // 连击里程碑奖励（B1）：本次打卡后该习惯的连续天数每满 7 天，掉落的这块积木变为点缀色 bonus 块。
-    // currentStreak 只按「习惯 × 日期」计数，与打卡记录的其它字段无关，故用最小占位记录参与计算。
+    // 连击里程碑必须使用本次真实步进，量化习惯的部分进度不计入连胜。
     const streakAfter = habit
       ? currentStreak(
           habit,
-          [...checkIns, { id: blockId, habitId, date: day, at: '' } as CheckIn],
-          new Date()
+          [
+            ...checkIns,
+            {
+              id: blockId,
+              habitId,
+              date: day,
+              at: '',
+              value: isCounter ? stepDelta : undefined
+            } as CheckIn
+          ],
+          now
         )
       : 0
     const isBonus = Boolean(slot) && awardBlock(streakAfter)
     // F8：连击每满 30 天额外奖励 1 块修复积木（与月度额度独立叠加）
-    const prevStreak = habit ? currentStreak(habit, checkIns, new Date()) : 0
-    nextRepair = repairBricksForStreak(nextRepair, prevStreak, streakAfter)
-
-    if (slot) {
-      const applied = applyCompletionBlock({
-        builds,
-        completedBlueprintIds,
-        repairBricks: nextRepair,
-        blueprintId: buildTargetId,
-        totalBlocks: blueprint.blocks.length,
-        block: {
-          id: blockId,
-          blueprintId: buildTargetId,
-          index: placedCount,
-          placedAt: new Date().toISOString(),
-          fromHabitId: habitId,
-          bonus: isBonus
-        }
-      })
-      nextBuilds = applied.builds
-      nextCompleted = applied.completedBlueprintIds
-      nextRepair = applied.repairBricks
-      complete = applied.complete
-      if (applied.complete && !nextPlacements.some((p) => p.blueprintId === buildTargetId)) {
-        const placement = findNextAvailablePlacement(buildTargetId, nextPlacements, blueprints)
-        // 展台已满：跳过自动上展台（不阻塞落成）
-        if (placement) {
-          nextPlacements = [...nextPlacements, placement]
-          nextSandboxes = setSandboxPlacements(nextSandboxes, showcase.activeId, nextPlacements)
-        }
-      }
-    } else {
-      complete = false
-    }
+    const prevStreak = habit ? currentStreak(habit, checkIns, now) : 0
+    const crossedMilestone =
+      Math.floor(streakAfter / REPAIR_STREAK_MILESTONE_DAYS) >
+      Math.floor(prevStreak / REPAIR_STREAK_MILESTONE_DAYS)
+    const alreadyAwarded = Boolean(
+      isCounter && crossedMilestone && checkInIndexOf(checkIns).milestoneDays.get(habitId)?.has(day)
+    )
+    const settleMilestone = crossedMilestone && (!isCounter || !alreadyAwarded)
+    const nextRepair = settleMilestone
+      ? repairBricksForStreak(repairBricks ?? 0, prevStreak, streakAfter)
+      : repairBricksForStreak(repairBricks ?? 0, prevStreak, prevStreak)
+    const block = slot
+      ? { id: blockId, placedAt: now.toISOString(), fromHabitId: habitId, bonus: isBonus }
+      : undefined
+    const { complete, fields } = applyCompletionBlock(state, target, nextRepair, block)
 
     const entry: CheckIn = {
       id: uid(),
       habitId,
       date: day,
-      at: new Date().toISOString(),
+      at: now.toISOString(),
       placedBlockId: slot ? blockId : undefined,
-      blueprintId: slot ? buildTargetId : undefined,
+      blueprintId: slot ? target.blueprintId : undefined,
       actualMinutes: actualMinutes ?? habit?.targetMinutes,
       value: isCounter ? stepDelta : undefined,
+      streakMilestoneAwarded: (isCounter && settleMilestone) || undefined,
       note: note?.trim() || undefined,
       mood,
       starred,
       bonus: isBonus ? true : undefined
     }
 
-    set({
-      checkIns: [...checkIns, entry],
-      builds: nextBuilds,
-      completedBlueprintIds: nextCompleted,
-      // 图鉴可以查看已完成建筑；只有当前施工目标完成时才把查看目标顺延到下一座
-      activeBlueprintId:
-        activeBlueprintId === buildTargetId && complete
-          ? currentBuildBlueprintId(nextCompleted)
-          : activeBlueprintId,
-      repairBricks: nextRepair,
-      ...showcaseFields(nextSandboxes, showcase.activeId)
-    })
+    set({ checkIns: [...checkIns, entry], ...fields })
     requestFlushNow()
     return { placed: slot ?? undefined, bonus: isBonus, complete, checkInId: entry.id }
   },
@@ -406,11 +386,15 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     if (habit.archivedAt) return { ok: false, reason: 'archived' }
     // 拒绝未来日期（补卡只应发生在过去）
     if (date > todayKey()) return { ok: false, reason: 'future' }
-    // 拒绝早于习惯创建日：那之前用户还没这个习惯，补出来的连击是假的
-    const createdDay = habit.createdAt.slice(0, 10)
-    if (/^\d{4}-\d{2}-\d{2}$/.test(createdDay) && date < createdDay) {
+    // 拒绝早于习惯创建日：那之前用户还没这个习惯，补出来的连击是假的。
+    // 创建日按本地日历算：createdAt 是 UTC 的 ISO 串，直接取日期前缀在 UTC+8 会差一天。
+    // 先于窗口判断：日期在习惯创建之前时，这个原因对用户更准确。
+    const createdMs = parseTimestamp(habit.createdAt)
+    if (!Number.isNaN(createdMs) && date < localDateKeyOf(habit.createdAt)) {
       return { ok: false, reason: 'before-creation' }
     }
+    // 拒绝 30 天窗口之外的日期：此前只有界面层限制，store 自己不拦（isWithinRepairWindow 没有生产调用方）
+    if (!isWithinRepairWindow(date, todayKey())) return { ok: false, reason: 'out-of-window' }
     if (checkIns.some((c) => !c.deletedAt && c.habitId === habitId && c.date === date)) {
       return { ok: false, reason: 'already' }
     }
@@ -418,7 +402,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       id: uid(),
       habitId,
       date,
-      at: new Date().toISOString()
+      at: new Date().toISOString(),
+      streakRepair: true
     }
     set({
       checkIns: [...checkIns, entry],
@@ -434,10 +419,13 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const placements = showcase.active.placements
     const ok = canPlaceModel({ blueprintId, gridX, gridY }, placements, blueprints)
     if (!ok) return false
-    // 保留已有 rotation（拖拽只改位置，不改朝向）
+    // 保留已有 rotation（拖拽只改位置，不改朝向）；刷新时间戳 → 同步时以最后一次拖动为准
+    const at = new Date().toISOString()
     const next = placements.some((p) => p.blueprintId === blueprintId)
-      ? placements.map((p) => (p.blueprintId === blueprintId ? { ...p, gridX, gridY } : p))
-      : [...placements, { blueprintId, gridX, gridY }]
+      ? placements.map((p) =>
+          p.blueprintId === blueprintId ? stampPlacement({ ...p, gridX, gridY }, at) : p
+        )
+      : [...placements, stampPlacement({ blueprintId, gridX, gridY }, at)]
     const nextSandboxes = setSandboxPlacements(showcase.sandboxes, showcase.activeId, next)
     set(showcaseFields(nextSandboxes, showcase.activeId))
     return true
@@ -459,7 +447,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     if (!ok) return false
     const next = showcase.active.placements.map((p) =>
       p.blueprintId === blueprintId
-        ? { ...p, rotation: nextRotation === 0 ? undefined : nextRotation }
+        ? stampPlacement({ ...p, rotation: nextRotation === 0 ? undefined : nextRotation })
         : p
     )
     const nextSandboxes = setSandboxPlacements(showcase.sandboxes, showcase.activeId, next)
@@ -473,6 +461,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     // 只重排当前沙盘已有的陈列，不把其他沙盘 / 堆场里的建筑拉进来（保持全局唯一陈列）
     const source = showcase.active.placements.map((p) => p.blueprintId)
     const rotations = rotationsFromPlacements(showcase.active.placements)
+    const originals = new Map(showcase.active.placements.map((p) => [p.blueprintId, p]))
     const next: ShowcasePlacement[] = []
     let overflow = false
     for (const blueprintId of source) {
@@ -487,7 +476,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         overflow = true
         break
       }
-      next.push(placement)
+      // 自动排列只挪位置：沿用原落位时间，不刷新（见 stampPlacement 的说明）
+      next.push({ ...placement, placedAt: originals.get(blueprintId)?.placedAt })
     }
     // 放不下时保持原布局不动，交由页面提示，避免自动排列把建筑挤回堆场
     if (overflow) return false
@@ -501,7 +491,15 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     if (!showcase.active.placements.some((p) => p.blueprintId === blueprintId)) return false
     const next = showcase.active.placements.filter((p) => p.blueprintId !== blueprintId)
     const nextSandboxes = setSandboxPlacements(showcase.sandboxes, showcase.activeId, next)
-    set(showcaseFields(nextSandboxes, showcase.activeId))
+    // 写撤下墓碑：否则没同步过的旧设备会在合并时把这座建筑放回展台
+    set({
+      ...showcaseFields(nextSandboxes, showcase.activeId),
+      showcaseTombstones: tuckTombstone(
+        get().showcaseTombstones,
+        blueprintId,
+        new Date().toISOString()
+      )
+    })
     return true
   },
 
@@ -516,14 +514,20 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       blueprints
     )
     if (!placement) return false
-    // 全局唯一陈列：若它在别的沙盘上，先从那里移除再放到当前沙盘
+    // 全局唯一陈列：若它在别的沙盘上，先从那里移除再放到当前沙盘。
+    // 新落位带当前时间：它晚于旧沙盘里的那次落位，合并时不会被判成「两边各放了一个」
     const cleared = removePlacementsEverywhere(showcase.sandboxes, new Set([blueprintId]))
     const activeAfterMove = cleared.find((s) => s.id === showcase.activeId) ?? cleared[0]
     const nextSandboxes = setSandboxPlacements(cleared, activeAfterMove.id, [
       ...activeAfterMove.placements,
-      placement
+      stampPlacement(placement)
     ])
-    set(showcaseFields(nextSandboxes, activeAfterMove.id))
+    // 重新上架：撤下墓碑使命完成，清掉
+    const tombstones = clearTombstone(state.showcaseTombstones, blueprintId)
+    set({
+      ...showcaseFields(nextSandboxes, activeAfterMove.id),
+      ...(tombstones !== state.showcaseTombstones ? { showcaseTombstones: tombstones } : {})
+    })
     return true
   },
 
@@ -551,7 +555,11 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const next = showcase.sandboxes.filter((s) => s.id !== id)
     if (next.length === showcase.sandboxes.length) return false
     const activeId = showcase.activeId === id ? next[0].id : showcase.activeId
-    set(showcaseFields(next, activeId))
+    // 写沙盘删除墓碑：否则旧设备会在合并时把这个沙盘连同里面的落位一起复活
+    set({
+      ...showcaseFields(next, activeId),
+      deletedSandboxes: addDeletedSandbox(get().deletedSandboxes, id, new Date().toISOString())
+    })
     return true
   },
 
@@ -565,18 +573,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   },
 
   checkInDay(): ClaimDayResult {
-    const {
-      habits,
-      checkIns,
-      builds,
-      activeBlueprintId,
-      completedBlueprintIds,
-      dayClaims,
-      repairBricks
-    } = get()
-    const showcase = resolveShowcaseState(get())
-    let nextSandboxes = showcase.sandboxes
-    let nextPlacements = showcase.active.placements
+    const state = get()
+    const { habits, checkIns, dayClaims, repairBricks } = state
     const day = todayKey()
     // 全勤判定基于有效打卡（排除墓碑），防止"打卡→领块→撤销→再领"刷块
     const verdict = canClaimDay(habits, liveCheckInsView(checkIns), dayClaims, day)
@@ -586,63 +584,21 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const streakAfter = dayClaimStreak([...dayClaims.map((c) => c.date), day], new Date())
     const isStreakBonus = awardBlock(streakAfter)
 
-    const blueprint = getBlueprint(currentBuildBlueprintId(completedBlueprintIds))
-    const buildTargetId = blueprint.id
-    const placedCount = builds.filter((b) => b.blueprintId === buildTargetId).length
-    const slot = nextSlot(blueprint.blocks, placedCount)
-
-    let nextBuilds = builds
-    let complete = false
-    let nextCompleted = completedBlueprintIds
-    let nextRepair = repairBricks ?? 0
+    const target = getCompletionTarget(state)
+    const { blueprintId, slot } = target
     // 仅当真正掉块时才记录 blockId（蓝图已建完的领取无块可挂，重建时按空 blockId 跳过）
     const blockId = slot ? uid() : ''
-
-    if (slot) {
-      const applied = applyCompletionBlock({
-        builds,
-        completedBlueprintIds,
-        repairBricks: nextRepair,
-        blueprintId: buildTargetId,
-        totalBlocks: blueprint.blocks.length,
-        block: {
-          id: blockId,
-          blueprintId: buildTargetId,
-          index: placedCount,
-          placedAt: claimAt,
-          fromHabitId: '__day__',
-          bonus: true // 全勤专属奖励块自带高亮/点缀
-        }
-      })
-      nextBuilds = applied.builds
-      nextCompleted = applied.completedBlueprintIds
-      nextRepair = applied.repairBricks
-      complete = applied.complete
-      if (applied.complete && !nextPlacements.some((p) => p.blueprintId === buildTargetId)) {
-        const placement = findNextAvailablePlacement(buildTargetId, nextPlacements, blueprints)
-        // 展台已满：跳过自动上展台（不阻塞落成）
-        if (placement) {
-          nextPlacements = [...nextPlacements, placement]
-          nextSandboxes = setSandboxPlacements(nextSandboxes, showcase.activeId, nextPlacements)
-        }
-      }
-    }
+    // 全勤专属积木始终使用点缀色，和本次是否跨过全勤里程碑无关。
+    const block = slot
+      ? { id: blockId, placedAt: claimAt, fromHabitId: '__day__', bonus: true }
+      : undefined
+    const { complete, fields } = applyCompletionBlock(state, target, repairBricks ?? 0, block)
 
     const nextClaims: DayClaim[] = [
       ...dayClaims,
-      { date: day, claimedAt: claimAt, blockId, blueprintId: buildTargetId }
+      { date: day, claimedAt: claimAt, blockId, blueprintId }
     ]
-    set({
-      dayClaims: nextClaims,
-      builds: nextBuilds,
-      completedBlueprintIds: nextCompleted,
-      activeBlueprintId:
-        activeBlueprintId === buildTargetId && complete
-          ? currentBuildBlueprintId(nextCompleted)
-          : activeBlueprintId,
-      repairBricks: nextRepair,
-      ...showcaseFields(nextSandboxes, showcase.activeId)
-    })
+    set({ dayClaims: nextClaims, ...fields })
     requestFlushNow()
     return { placed: slot ?? undefined, bonus: isStreakBonus, complete }
   },

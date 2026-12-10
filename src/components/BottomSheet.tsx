@@ -1,12 +1,9 @@
 import React, { useEffect } from 'react'
 import { triggerHaptic } from '../platform'
-import { lockBodyScroll, unlockBodyScroll, _resetBodyScrollLockForTest } from '../platform/dom'
+import { lockBodyScroll, unlockBodyScroll } from '../platform/dom'
 import { useI18n } from '../i18n'
 import { IconClose } from './Icons'
 
-export function _resetSheetLockCountForTest() {
-  _resetBodyScrollLockForTest()
-}
 export interface BottomSheetProps {
   open: boolean
   onClose: () => void

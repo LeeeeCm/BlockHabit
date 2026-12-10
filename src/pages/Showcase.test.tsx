@@ -246,7 +246,9 @@ describe('展台多沙盘（D-20261127-127）', () => {
     act(() => (view.querySelector('[data-testid="ctx-plant"]') as HTMLButtonElement).click())
     expect(document.querySelector('.sc-ctx')).not.toBeNull()
     click(document.body, '旋转 90°')
-    expect(placementsOfStore()).toEqual([{ blueprintId: 'plant', gridX: 2, gridY: 2, rotation: 1 }])
+    expect(placementsOfStore()).toEqual([
+      { blueprintId: 'plant', gridX: 2, gridY: 2, rotation: 1, placedAt: expect.any(String) }
+    ])
 
     act(() => (view.querySelector('[data-testid="ctx-plant"]') as HTMLButtonElement).click())
     click(document.body, '收拢回堆场')

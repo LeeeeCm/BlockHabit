@@ -39,6 +39,31 @@ describe('repairBricks · 月度额度', () => {
     expect(r.granted).toBe(0)
   })
 
+  it('跨年回拨和追平月份都不会再次发放，直到进入下一个月', () => {
+    const rolledBack = refreshMonthlyAllowance(0, '2027-01', new Date(2026, 11, 31, 23))
+    expect(rolledBack).toEqual({ count: 0, month: '2027-01', granted: 0 })
+
+    const caughtUp = refreshMonthlyAllowance(
+      rolledBack.count,
+      rolledBack.month,
+      new Date(2027, 0, 1)
+    )
+    expect(caughtUp).toEqual(rolledBack)
+    expect(refreshMonthlyAllowance(caughtUp.count, caughtUp.month, new Date(2027, 1, 1))).toEqual({
+      count: 2,
+      month: '2027-02',
+      granted: 2
+    })
+  })
+
+  it('无效的已存月份不会阻止真实月份结算', () => {
+    expect(refreshMonthlyAllowance(0, '2026-99', new Date(2026, 10, 1))).toEqual({
+      count: 2,
+      month: '2026-11',
+      granted: 2
+    })
+  })
+
   it('补足不会超过持有上限', () => {
     const r = refreshMonthlyAllowance(REPAIR_MAX, '2026-10', new Date('2026-11-01T00:00:00'))
     expect(r.count).toBe(REPAIR_MAX)
@@ -56,25 +81,18 @@ describe('repairBricks · 月度额度', () => {
 })
 
 describe('repairBricks · 连击里程碑', () => {
-  it('连击跨过 30 天奖励 1 块', () => {
-    expect(repairBricksForStreak(0, 29, 30)).toBe(1)
-  })
-
   it('未跨过整数倍不奖励', () => {
     expect(repairBricksForStreak(1, 30, 31)).toBe(1)
     expect(repairBricksForStreak(1, 5, 6)).toBe(1)
   })
 
-  it('一次跨多个里程碑按倍数奖励', () => {
-    expect(repairBricksForStreak(0, 0, 60)).toBe(2)
-  })
-
-  it('奖励后不超过持有上限', () => {
-    expect(repairBricksForStreak(REPAIR_MAX, 29, 30)).toBe(REPAIR_MAX)
-  })
-
-  it('连击回退（撤销打卡）不扣块', () => {
-    expect(repairBricksForStreak(2, 30, 10)).toBe(2)
+  it.each<[string, number, number, number, number]>([
+    ['连击跨过 30 天奖励 1 块', 0, 29, 30, 1],
+    ['一次跨多个里程碑按倍数奖励', 0, 0, 60, 2],
+    ['奖励后不超过持有上限', REPAIR_MAX, 29, 30, REPAIR_MAX],
+    ['连击回退（撤销打卡）不扣块', 2, 30, 10, 2]
+  ])('%s', (_title, stock, before, after, expected) => {
+    expect(repairBricksForStreak(stock, before, after)).toBe(expected)
   })
 })
 

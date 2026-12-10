@@ -1,4 +1,5 @@
 import type { HabitPeriod } from '../../types'
+import { prefersReducedMotion } from '../../platform/dom'
 
 /** 自上而下：任意 → 早晨 → 午后 → 夜晚 */
 export const PERIOD_ORDER: HabitPeriod[] = ['any', 'morning', 'afternoon', 'evening']
@@ -8,9 +9,7 @@ export function focusHabitCard(id: string | null | undefined) {
   if (!id) return
   const el = document.getElementById(`habit-${id}`)
   if (!el) return
-  const reduceMotion =
-    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' })
+  el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' })
   el.classList.add('habit-focus-flash')
   setTimeout(() => el.classList.remove('habit-focus-flash'), 2600)
 }

@@ -104,6 +104,25 @@ describe('runArchiveExport（桌面端文件夹）', () => {
     expect(result.dir).toMatch(/-2$/)
   })
 
+  it('取消：最终目录查重期间收到取消时清理暂存，且不提交目录', async () => {
+    const controller = new AbortController()
+    const mock = createMockFs()
+    const exists = mock.fs.exists
+    mock.fs.exists = async (path) => {
+      if (path.includes(ARCHIVE_FOLDER_PREFIX)) controller.abort()
+      return exists(path)
+    }
+
+    const { result } = await runDesktop(mock, { signal: controller.signal })
+    expect(result).toEqual({ ok: false, cancelled: true })
+    expect(
+      mock.calls.some((call) => call.startsWith('remove:') && call.includes(ARCHIVE_TMP_PREFIX))
+    ).toBe(true)
+    expect(
+      mock.calls.some((call) => call.startsWith('rename:') || call.startsWith('reveal:'))
+    ).toBe(false)
+  })
+
   it('并发保护：导出进行中再次调用返回 busy', async () => {
     let release: () => void = () => {}
     const gate = new Promise<void>((resolve) => {

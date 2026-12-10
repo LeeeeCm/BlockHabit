@@ -3,34 +3,10 @@
 本项目遵循「每次改动都能追到一条设计记录」的约定：每条变更下方的 `D-YYYYMMDD-NNN` 指向
 `design/records/` 里对应的记录（含背景、方案、取舍与验收证据）。
 
-## [0.2.4] — 2026-11-25（第十五轮：周频完成态 / 倒角方块 / 桌宠胶囊眼）
+## [未发布]
 
-### 周频习惯今日打卡完成态（D-20261125-110 approved）
-
-- 周频习惯的今日达标改为「今日有效打卡或本周配额已满」；卡片显示「每周 X/Y 次」，今日打卡立即计入今日简报/顶栏完成数，配额满后本周剩余日期保持完成态。
-- 配额满但今日无打卡时保持完成态且不可撤销；休息日主动打卡仍可撤销；专注计时中达成配额保留「放弃」入口；无目标值 counter 统一按目标 1 判定。
-- 热图/年鉴/全勤判定同步口径；年鉴历史完成率改用 `habitActiveOnDay` 筛选，归档习惯在归档前的日期仍计入。
-- 新增 checkin / dayclaim / yearbook / 专注回归测试。
-
-### 全站胶囊改为倒角方块（D-20261125-111 approved）
-
-- 新增 `--r-xs: 6px`；按钮/分段项 10px、小徽章/标签 6px、toast/分段外框 14px；全站清除 `999px` 与 `var(--r-pill)` 引用，`--r-pill` 令牌保留但退役。
-- 圆形 `50%` 图标按钮保持不变。
-
-### 桌宠眼睛改为竖向胶囊（D-20261125-113 approved；D-20261125-112 superseded）
-
-- 桌宠常态眼睛由椭圆改为竖向胶囊（`roundRect`，约 2:1），block / cat 均已截图核对。
-
-### 升级与文档
-
-- `schemaVersion = 2`、`contentVersion = 4`、app identifier `com.blockhabit.app` 均未变；0.2.3 本地存档在 0.2.4 原样读取，新增回归测试覆盖完整存档字段。
-- README 默认英文，中文版移至 `README.zh-CN.md`；两版均补充「周频本周进度」「升级保留数据」与 macOS 实验性构建说明。
-- 版本号 0.2.3 → 0.2.4（package.json / package-lock / tauri.conf / Cargo.toml / Cargo.lock）。
-
-### 发布
-
-- 新增 `.github/workflows/release-macos.yml`：macOS universal 未签名 DMG，以预发布 `vX.Y.Z-macos` 发布；Windows release 继续持有 `latest.json` 更新通道。
-- 发布后整理：只保留 0.2.4 Windows（latest）与 0.2.4 macOS（pre-release）两个 GitHub Release；旧的 v0.2.1–v0.2.3 release 资产删除，git tag 保留。
+- 存档读档失败时暂停覆盖保存和同步。归档取消、跨日提醒、补签和同步删除补齐边界校验。
+- 统计、保存、展台与建造场景减少重复计算或调用。测试覆盖应用窗口分流和习惯编辑校验。
 
 ## [0.2.5] — 2026-11-27（第十六轮：桌宠蓝图下线 / 积木迁移 / 图鉴收敛）
 
@@ -39,9 +15,19 @@
 - 版本号 0.2.4 → 0.2.5（package.json / package-lock / tauri.conf / Cargo.toml / Cargo.lock）；`schemaVersion = 2` 不变。
 - 重新构建 `src-tauri/target/release/blockhabit.exe` 并刷新桌面快捷方式，打开的即是 0.2.5。
 
+### 0.2.5 版本线后续变更
+
+- `502b742` 新增展台多沙盘与颜色方案，收起建造微生态。内容包 v6 追加 12 座建筑，图鉴共 35 座。
+- `0a9a367` 随笔编辑可通过点击模块外结束，输入时焦点保持在编辑区。
+- `e5cbe4a` 修复习惯删除级联和同步合并的墓碑处理。
+- `99b74f1` 修复旧几何、导出、有效打卡记录与补签入口相关问题。
+- `9297293` 修复建造目标、展台取景与拍立得展示。
+- `12f36fd` 删除零引用依赖并统一平台基础实现。
+- `c557a82` 修复落成结算重复、凭据重试与发布验签。
+
 ### 桌宠蓝图下线，图鉴只保留建筑（D-20261127-125 proposed）
 
-- 删除 `pet-cat` / `pet-bot` 两条桌宠蓝图与 v4 内容包登记；`contentVersion` 升到 5，图鉴只保留 23 座建筑，并删除「桌宠蓝图 / 建筑蓝图」两个二级标题。
+- 移除 `pet-cat`、`pet-bot` 及其 v4 登记。当时内容版本为 5，图鉴保留 23 座建筑并合并分组。当前 0.2.5 版本线使用内容版本 6，共 35 座建筑。
 - 桌宠只保留积木形象：设置页与右键面板的「形象」选项删除，右键面板高度收到 236×252；旧存档中的 `petSkin` / `petModel` 字段读取时忽略。
 - 存档迁移：旧桌宠蓝图里已放置的积木及其打卡 / 全勤事实，并入当前未完成建筑（容量不够时按主线顺序继续填后续未完成建筑）；宠物完成态与展台摆放一并清理，未落位的积木只保留打卡记录。
 - 重新构建 `src-tauri/target/release/blockhabit.exe`，桌面快捷方式打开的即是新版本。
@@ -55,9 +41,9 @@
 - 设置页尾「修复积木库存」改为读 `REPAIR_MAX`，与统计页一致显示 `x / 4`（此前写死 `x / 2`）。
 - 桌宠材质色从 6 色扩到 11 色（全部取自 D-067 批准色板），色板改为 6 列等分网格，跟随主题 + 11 色正好两行。
 
-### 桌宠用蓝图积木拼成 + 习惯弹窗时间复用 + 星期过滤与全勤口径（D-20261126-121 / 122 proposed）
+### 习惯时间、星期与全勤规则，以及蓝图桌宠历史记录（D-20261126-121 / 122）
 
-- 桌宠建好蓝图（`pet-cat` / `pet-bot`）后，直接用该蓝图的积木逐块绘制，外形与建造页/图鉴完全一致，不再出现手写几何的三角耳朵；未建成时仍是原积木角色。修掉向左走动时画布边缘的 1px 细线（每帧复位变换 + 绘制内收 1.5%）。
+- 历史：D-122 的蓝图桌宠在此版本线被 D-125 退役。此前建好蓝图（`pet-cat` / `pet-bot`）后，直接用该蓝图的积木逐块绘制，外形与建造页/图鉴完全一致，不再出现手写几何的三角耳朵；未建成时仍是原积木角色。修掉向左走动时画布边缘的 1px 细线（每帧复位变换 + 绘制内收 1.5%）。
 - 新建/编辑习惯的「到点提醒」时间改用设置页同一个时间滚轮，分钟粒度从 15 分钟栅格变为逐分钟。
 - 指定了星期的习惯只在对应星期出现在今日列表，也不再计入今日完成度分母（历史热图/年鉴口径不变）。
 - 全勤积木改为「当天领过即不可再领」：领取后即使再新建并完成习惯，也不再出现「领取」按钮；判定顺序改为先看「是否已领」。
@@ -130,6 +116,35 @@
 - **图鉴缩略图**（D-092）：建造中卡片只画已落块并叠极淡完整轮廓；缩略图外层 132×92 裁剪、fit 改 `pad=12 / maxScale=0.72`，高模型不再顶到卡片边；0 块时显示计划轮廓而不是空白。
 - **设置分组**（D-093）：8 组合并为 4 组（通用 / 数据与同步 / 关于 / 实验室），全部分组可折叠（含通用）；声音与系统成为通用组内子段，诊断包移入数据与同步。
 - 桌宠重建工作不在本次提交；相关设计记录保留在 `design/records/`，代码草稿移至 `.pet-wip/`。
+
+## [0.2.4] — 2026-11-25（第十五轮：周频完成态 / 倒角方块 / 桌宠胶囊眼）
+
+### 周频习惯今日打卡完成态（D-20261125-110 approved）
+
+- 周频习惯的今日达标改为「今日有效打卡或本周配额已满」；卡片显示「每周 X/Y 次」，今日打卡立即计入今日简报/顶栏完成数，配额满后本周剩余日期保持完成态。
+- 配额满但今日无打卡时保持完成态且不可撤销；休息日主动打卡仍可撤销；专注计时中达成配额保留「放弃」入口；无目标值 counter 统一按目标 1 判定。
+- 热图/年鉴/全勤判定同步口径；年鉴历史完成率改用 `habitActiveOnDay` 筛选，归档习惯在归档前的日期仍计入。
+- 新增 checkin / dayclaim / yearbook / 专注回归测试。
+
+### 全站胶囊改为倒角方块（D-20261125-111 approved）
+
+- 新增 `--r-xs: 6px`；按钮/分段项 10px、小徽章/标签 6px、toast/分段外框 14px；全站清除 `999px` 与 `var(--r-pill)` 引用，`--r-pill` 令牌保留但退役。
+- 圆形 `50%` 图标按钮保持不变。
+
+### 桌宠眼睛改为竖向胶囊（D-20261125-113 approved；D-20261125-112 superseded）
+
+- 桌宠常态眼睛由椭圆改为竖向胶囊（`roundRect`，约 2:1），block / cat 均已截图核对。
+
+### 升级与文档
+
+- `schemaVersion = 2`、`contentVersion = 4`、app identifier `com.blockhabit.app` 均未变；0.2.3 本地存档在 0.2.4 原样读取，新增回归测试覆盖完整存档字段。
+- README 默认英文，中文版移至 `README.zh-CN.md`；两版均补充「周频本周进度」「升级保留数据」与 macOS 实验性构建说明。
+- 版本号 0.2.3 → 0.2.4（package.json / package-lock / tauri.conf / Cargo.toml / Cargo.lock）。
+
+### 发布
+
+- 新增 `.github/workflows/release-macos.yml`：macOS universal 未签名 DMG，以预发布 `vX.Y.Z-macos` 发布；Windows release 继续持有 `latest.json` 更新通道。
+- 发布后整理：只保留 0.2.4 Windows（latest）与 0.2.4 macOS（pre-release）两个 GitHub Release；旧的 v0.2.1–v0.2.3 release 资产删除，git tag 保留。
 
 ## [0.2.3] — 2026-11-15（第十四轮：单文件 800 行债清零 / 0.2.2 后修复随版发行）
 
@@ -421,21 +436,23 @@
 - 仍未自动完成：T6（自动更新真机流程）与 T7（关键动作前强制结束进程验证）需真机人工执行，
   清单与载荷见 `docs/release/real-device-acceptance.md`。
 
-## [未发布] — 2026-11-12（第十一轮：P3 收尾 / 审核摘要 / 发布链路脚手架）
+## 0.2.0 至 0.2.1 的历史开发记录
+
+### 2026-11-12（第十一轮：P3 收尾 / 审核摘要 / 发布链路脚手架）
 
 人类确认「开始做」后，处理第十轮 verifier 的 P3 与发布准备项。**未新增运行时依赖、版本仍 0.2.0、无密钥入库。**
 
-### P3 收尾（D-20261112-071 approved）
+#### P3 收尾（D-20261112-071 approved）
 
 - 移动端（实验态）新增工具类 `.touch-target-mobile`：仅在 ≤640px 断点给装饰模式开关与「检查更新」按钮 44×44 命中区域；桌面尺寸不变；不新增颜色/圆角/阴影。
 - 图鉴「可建造但未开始」卡片由「开始建造 · 94 / 94 块」改为「开始建造 · 共 94 块」（新增 `gallery.totalBlocks` zh/en），不再把容量读成进度；进行中/已完成口径不变；测试 +1。
 - 装饰会话态与 `updateShowcasePlacement` 仍按基础 footprint 二次校验的限制继续在 D-068/发布报告中如实记录（本轮不改 store 接口）。
 
-### 58 条 proposed 记录批量审核摘要
+#### 58 条 proposed 记录批量审核摘要
 
 - `design/REVIEW-QUEUE.md` §12 新增 58 条 proposed 记录的分组摘要：已实施功能 6 / 已实施工程 40 / 文档·方案·决议 12；每条给出「建议批准」，并标注 D-048 的 F6「暂不接 updater」已被 D-069/C4 取代。**未改动任何记录状态**，仅作为人类批量审批入口。
 
-### 发布链路脚手架（C4，代码就绪；凭证仍待人类）
+#### 发布链路脚手架（C4，代码就绪；凭证仍待人类）
 
 - 新增 `.github/workflows/release.yml`：手动触发（workflow_dispatch），跑 tsc/test/design/format/check:versions，校验输入版本与三处构建文件一致、**校验 pubkey/endpoints/私钥 secret 非空**，带 `VITE_UPDATER_ENABLED=1` 与 `TAURI_SIGNING_PRIVATE_KEY` 构建签名包，创建 GitHub Release 并生成/上传 `latest.json`。
 - 新增 `src-tauri/tauri.release.conf.json`：发布专用 `createUpdaterArtifacts: true`（本地默认构建不受影响，开发者无需密钥）。
@@ -443,18 +460,18 @@
 - 新增 `docs/release/release-runbook.md`：密钥生成/保管、pubkey 与 endpoints 填写、Actions secrets、发布步骤、T6 验收、回滚、私有仓库需公开或 CDN 的明确限制、`on_before_exit` 前置项。
 - 实测 `npx tauri build --no-bundle --config src-tauri/tauri.release.conf.json` 成功（配置合并路径正确）。
 
-### 验证
+#### 验证
 
 - 实测：`npx tsc --noEmit` 0 错；`npm test` **105 文件 / 1099 用例全绿**（新增 latest.json 8 例 + 图鉴 1 例）；`design:check` **71 条**；`format:check`、`check:versions` 通过；`build` 426.19KB / gzip 130.33KB；`tauri build --no-bundle --config src-tauri/tauri.release.conf.json` 成功。
 - 仍未做：签名私钥/pubkey 实际值、发布端点与 latest.json 托管、CI secrets、Windows 代码签名、`on_before_exit` 存档握手、T6/T7 真机验收。
 
-## [未发布] — 2026-11-11（第十轮：人类批准项落地 —— 自由装饰模式 / 内容包 v3 / 手动检查更新）
+### 2026-11-11（第十轮：人类批准项落地 —— 自由装饰模式 / 内容包 v3 / 手动检查更新）
 
 人类确认「批准所有内容，继续完成，合并 main」后，本轮把此前 blocked 的三项全部落地：
 D-20261111-068（自由装饰模式）与 D-20261111-069（手动检查更新）改为 approved，
 新增 approved 记录 D-20261111-070（内容包 v3）。**版本号仍 0.2.0；不 push、不打 tag。**
 
-### C1 自由装饰模式（D-20261111-068 approved）
+#### C1 自由装饰模式（D-20261111-068 approved）
 
 - 全落成（`completedBlueprintIds` 覆盖 `blueprintOrder` 全部；数量动态，当前 23）后展台出现「装饰模式」开关（默认关）。
 - 会话内 90° 象限旋转：整数格点旋转 + bbox 归一化，宽深互换；旋转前校验不出界/不与其它模型（按其会话旋转）重叠，非法不应用并 toast 还原。
@@ -464,7 +481,7 @@ D-20261111-068（自由装饰模式）与 D-20261111-069（手动检查更新）
 - 测试：logic/showcase 21、render/showcaseLayout 20、pages/Showcase 6；`rotations={}` 与旧调用完全一致（回归断言）。
 - 已知限制：store 侧落位二次校验仍按基础 footprint（旋转仅会话态，不扩大 store 接口），极端拖拽会回弹，无数据损坏。
 
-### C3 内容包 v3（D-20261111-070 approved，CONTENT_VERSION=3）
+#### C3 内容包 v3（D-20261111-070 approved，CONTENT_VERSION=3）
 
 - 新增 5 座免费扩展蓝图（追加在既有 18 座之后，既有 18 座几何/顺序/块数/色值零改动，FNV 指纹锁定）：
   街角面包房 bakery 98 / 旧书店 bookshop 104 / 邮政所 postoffice 92 / 消防站 firestation 112 / 水塔 watertower 94，
@@ -474,7 +491,7 @@ D-20261111-068（自由装饰模式）与 D-20261111-069（手动检查更新）
 - 兼容矩阵随版本升级：旧 v2 档读入升 3、未来 v4 needsUpgrade（raw 不变/同步 0 请求/导入拒绝）、merge 取高不写低；三处白名单与 archive `appContentVersion` 自动跟随。
 - 图鉴 23 卡 / 容量 23 / 建造·展台·年鉴·档案·关于页数字全部动态；内容包测试 29 例、独立 `.tmp-c3/data-check.mjs` 141 断言 PASS；浏览器四主题 zh/en 23 卡、新座建造正常、0 page error。
 
-### C4 手动检查更新 + updater 骨架（D-20261111-069 approved）
+#### C4 手动检查更新 + updater 骨架（D-20261111-069 approved）
 
 - 新增依赖 `@tauri-apps/plugin-updater@2.14.1` / `@tauri-apps/plugin-process@2.4.0` 与 Rust `tauri-plugin-updater` / `tauri-plugin-process`，lib.rs 注册、capabilities 授权、`plugins.updater` 占位（空 pubkey/endpoints，`installMode: passive`，未开 `createUpdaterArtifacts`）。
 - 新增 `src/platform/updater.ts`：`isUpdaterEnabled()`（`VITE_UPDATER_ENABLED=1` 且 Tauri 运行时）、`checkForUpdate()` 四态、`installUpdate()`、`discardPendingUpdate()`，插件按需动态 import。
@@ -482,7 +499,7 @@ D-20261111-068（自由装饰模式）与 D-20261111-069（手动检查更新）
 - 单测 19 例（updater 10 + AboutPanel 9）含「默认构建不 import 插件/不发请求」；`npm run tauri build -- --no-bundle` 成功（Rust 2m17s）。
 - **仍 blocked（需人类提供）**：签名密钥生成与保管、发布端点 URL、`latest.json` 托管、CI release secrets、`createUpdaterArtifacts` 开启、Windows Authenticode（可选）、启用前 Rust `on_before_exit` 存档握手；keyring 仍为设计+迁移方案（未接依赖、未改存储格式）。
 
-### 文档与验证
+#### 文档与验证
 
 - README：23 座 / 2485 块、contentVersion=3、自由装饰模式、版本与更新说明；SURFACES：展台装饰模式、图鉴动态卡数、设置页「版本与更新」行。
 - docs/release：内容包 v3 评估更新为已实施；自动更新评估更新实施状态与 blocked 清单；真机验收清单补 T7 装饰模式与更新项。
@@ -492,33 +509,33 @@ D-20261111-068（自由装饰模式）与 D-20261111-069（手动检查更新）
 - `npm run tauri build -- --no-bundle` 成功（含 updater/process 插件）。
 - 已以 `--no-ff` 将 `chore/release-prep` 合并到 `main`（merge commit 8f85837，不 push、不打 tag）；随后 `4a4dfcb` 增加 `.gitattributes` 统一文本 LF，修复 Windows 检出 CRLF 导致 `design:check`/Prettier 在 main 工作区失败的问题。
 
-## [未发布] — 2026-11-11（第九轮补充：C4 零依赖项 + C3 内容包脚手架 + D-069）
+### 2026-11-11（第九轮补充：C4 零依赖项 + C3 内容包脚手架 + D-069）
 
 在第九轮发布候选基础上，继续推进「依赖与人类决策之前就能做」的零依赖收尾。**未新增依赖、未生产内容、未改视觉语言/存储格式/版本号。**
 
-### C4 自动更新/签名/keyring（零依赖部分，2a87fb1）
+#### C4 自动更新/签名/keyring（零依赖部分，2a87fb1）
 
 - 新增 `scripts/check-versions.mjs`：校验 package.json / tauri.conf.json / Cargo.toml `[package].version` 三处一致（`--json` 可机读），`npm run check:versions` 已接入 CI（Version consistency 步骤）；`scripts/check-versions.test.mjs` 6 例覆盖一致/不一致/缺失/Cargo 解析边界。**未生成签名密钥、未改发布链路。**
 - 新增设计记录 **D-20261111-069（proposed）**「手动检查更新入口」：版本与更新行、idle/checking/up-to-date/available/error 状态机、无自动检查/无静默下载、未启用发布链路时诚实禁用；依赖/签名/端点获批后再实现，本轮不写实现代码。
 - keyring 维持「rememberPassword 不落盘（B1 已实现）；OS keychain 需人类批准 Rust 依赖」。
 
-### C3 下一批内容包脚手架（2f30844）
+#### C3 下一批内容包脚手架（2f30844）
 
 - 新增 `src/logic/blueprints/contentPackKit.ts`：`validateContentPackDraft`（id 唯一、version=nextContentVersion、蓝图必须追加、座数 4–6、每座 80–120 块、整包 400–600 块，规则可覆盖）、`planAppendedOrder` / `packBlockCount` / `existingPackBlueprintIds` / `nextContentVersion`；纯函数、可注入合成注册表。
 - `contentPackKit.test.ts` 12 例（含真实注册表 18 座/1985 块断言）。**未生产任何建筑数据、未改 generators.ts、未改 CONTENT_VERSION**；内容主题/规模仍待人类确认。
 
-### 验证（2026-11-11 续作）
+#### 验证（2026-11-11 续作）
 
 - `npx tsc --noEmit` 0 错；`npm test` **102 文件 / 1008 用例全绿**（新增 2 个测试文件 18 例）；`npm run design:check` **69 条记录通过**（新增 D-069）；`npm run format:check`、`npm run check:versions` 通过；`npm run build` 成功（主入口仍 414.61KB / gzip 127.44KB——脚手架未被运行路径引用）。
 - 独立 verifier 结论（前 20 条提交）仍适用；上述续作改动为纯增量、不触碰运行路径，门禁已复跑。
 - 仍 blocked：C1（D-068 待审核）、C4 依赖/签名/端点/密钥、C3 内容主题与规模确认、C6 真机验收。
 
-## [未发布] — 2026-11-11（第九轮：Git 整理 + B 类技术收尾 + C 类发布增强 → 发布候选）
+### 2026-11-11（第九轮：Git 整理 + B 类技术收尾 + C 类发布增强 → 发布候选）
 
 本轮按用户目标做三件事：先把历轮未提交成果整理成可回滚的 Git 基线（任务 A），再完成 B1–B6
 技术收尾，最后完成 C1–C6 产品/发布增强。**不改版本号、不新增依赖、不 push、不打 tag。**
 
-### Git 整理（任务 A）
+#### Git 整理（任务 A）
 
 - 在 `main` 之上新建分支 `chore/release-prep`，把工作区约 200 项改动按主题拆成 8 条基线提交：
   工程配置与设计台账 / 0.2.0 基线 / 第四轮打开动机 / Wave 1 / Wave 2 / B1 内容包 / 18 座配色 /
@@ -530,7 +547,7 @@ D-20261111-068（自由装饰模式）与 D-20261111-069（手动检查更新）
   无法重建独立中间态，**单条中间提交不保证单独可编译**（已在各 commit body 说明）；回滚方式为
   按序列反向 revert 或以分支整体回退。
 
-### B 类技术收尾
+#### B 类技术收尾
 
 - **B1 A3 WebDAV**：分步自检可取消（AbortController；取消后不再发起后续阶段、仍尽力 DELETE 已创建
   的临时文件，结果区分「已取消 / 取消但清理失败」）；`rememberPassword` 开关（关闭时
@@ -557,7 +574,7 @@ D-20261111-068（自由装饰模式）与 D-20261111-069（手动检查更新）
 - **B6 工程卫生**：vitest 排除 `**/.tmp-*/**`（`npm test` 只跑源码测试）；`.prettierignore`
   忽略 `.tmp*`；`format:check` 通过；修正 ShowcaseScene / generators.ts 过期块数注释。
 
-### C 类产品/发布增强
+#### C 类产品/发布增强
 
 - **C2 内容路线/关于**：设置页新增「内容路线」分组（默认折叠）——动态展示 18 座 / 1985 块 /
   contentVersion 2、年度免费扩建节奏、跨设备升级说明、本地优先承诺；zh/en 齐全，不写死未来
@@ -580,7 +597,7 @@ D-20261111-068（自由装饰模式）与 D-20261111-069（手动检查更新）
   落盘/reveal、A3 真实 Nextcloud/坚果云/群晖、B2 真实 25 分钟+系统通知+托盘、B3 100 块时间线；
   每项列「操作步骤 + 期望结果 + 本机自动化证据」，真机项交人类执行。
 
-### 验证
+#### 验证
 
 - Lead 门禁：`npx tsc --noEmit` 0 错；`npm test` **100 文件 / 990 用例全绿**（全部源码测试；
   2 个历史 `.tmp-verify-a2` 验证脚本已移出匹配范围）；`npm run design:check` **68 条记录通过**
@@ -599,41 +616,41 @@ D-20261111-068（自由装饰模式）与 D-20261111-069（手动检查更新）
   提交不可编译」为跨轮次主题切片的已知限制（见任务 A 说明），不阻断 HEAD，回滚按序列反向 revert。
   报告 `.tmp-verify-final/report.md`（不提交产物）。
 
-## [未发布] — 2026-11-11（第八轮：18 座蓝图逐座色彩设计）
+### 2026-11-11（第八轮：18 座蓝图逐座色彩设计）
 
 本轮按人类要求「每一个蓝图都要有颜色设计」，建立材质调色板并逐座检查 18 个模型；不改几何/块数/顺序，不新增色相。
 
-### 色彩系统（D-20261111-067）
+#### 色彩系统（D-20261111-067）
 
 - 固定材质调色板：石/浅/木土/暖光/冷光/生命/信号七族，全部复用仓库既有 hex；每座在 `palette.ts` 声明角色→色值，`palette.test` 验证角色实际出现、≥3 色、跨 ≥2 家族、非中性 accent 占比 ≥ 8%（按座微调）。 *D-20261111-067*
 - 6 座灰阶模型补齐材质色：灯塔白塔/红条/蓝灯室、工厂红砖/石烟囱/暖窗、方尖碑沙岩/黄铜顶、金字塔双层沙岩/金尖、机甲分件红胸甲/蓝眼/红天线、城堡灰石/红陶塔顶/暖窗。 *D-20261111-067*
 - 扩展 6 座强化识别：树屋绿树冠+露台花池、温室红陶基座/顶脊+绿植槽、钟楼红陶尖顶+黄铜钟、石桥木桥面+黄铜灯、天文台铜绿穹顶、图书馆红砖墙+暖窗+黄铜门灯。 *D-20261111-067*
 - 逐座 contact sheet（18 座大图）检查、四主题与 zh/en 渲染回归；基础 12 座几何/块数/顺序与 git HEAD 逐块一致，仅颜色变化；扩展包块数 treehouse 119 / bridge 101，全量 18 座 1985 块。 *D-20261111-067*
 
-### 验证
+#### 验证
 
 - Lead 门禁：`npx tsc --noEmit` 0 错；`npm test` 94 文件 / 913 用例全绿；`npm run design:check` 67 条通过；`npm run tauri build -- --no-bundle` 成功（release exe 1m40s）。
 - 构建：主入口 405.40KB（gzip 125.08KB），MiniDeskToy 懒加载 12.80KB（gzip 3.40KB）；CSS 252.17KB（gzip 108.68KB）。
 - 独立验证（verifier / `task-25`）：**PASS，P0/P1/P2=0**；18 座 palette 13/13、旧 12 座与 HEAD 逐块几何一致、新 6 座 1985 总数、contact sheet 逐座可辨识、图鉴四主题 zh/en 与建造/展台/档案渲染正常、0 console error；P3 为口径/环境边界（ART 已校正 accent 口径、记录已补实际最小 9.5%、火箭红翼例外、Tauri 真机未测）。报告 `.tmp-verify-color/report.md`。
-## [未发布] — 2026-11-10（第七轮：B1 技术前置 — 内容版本门 + 兼容矩阵）
+### 2026-11-10（第七轮：B1 技术前置 — 内容版本门 + 兼容矩阵）
 
 本轮只做 B1 的数据安全前置，不生产内容、不改定价；避免旧客户端/同步在未知蓝图出现时静默丢数据。
 
-### 内容版本门
+#### 内容版本门
 
 - 新增 `src/logic/blueprints/manifest.ts`：`CONTENT_VERSION=1`、base 内容包清单（与 `blueprintOrder` 一致）、版本归一化与「未来版本」判断。 *D-20261110-063*
 - `AppState.contentVersion` 为可选字段，独立于 `schemaVersion`：缺省视为 1；追加内容包时只 +1，不升 schemaVersion。 *D-20261110-063*
 - 读取门禁在 sanitize **之前**：本地加载遇到更高内容版本 → `needsUpgrade`（挂起持久化、提示升级，未知 blueprint 不清洗不落盘）；导入/远程同步同样拒绝，不覆盖远端。 *D-20261110-063*
 - 三处存档白名单接通 `contentVersion`（持久化 / 导出 / 同步），复用唯一 `serializeState`；`mergeAppState` 取双方较高值，避免旧端把内容版本写低。 *D-20261110-063*
 
-### 扩展内容包（B1 本体）
+#### 扩展内容包（B1 本体）
 
 - 新增 6 座免费扩展蓝图（追加在基础 12 座之后，不改既有建筑数据）：林间树屋 115 / 玻璃温室 83 / 钟楼 99 / 石拱桥 99 / 山顶天文台 90 / 旧图书馆 108，共 594 块；全量 18 座 1979 块（后续色彩阶段 treehouse +4、bridge +2，最终 600 / 1985）。 *D-20261110-063*
 - `CONTENT_VERSION` 升 2，manifest 增加 v2 内容包清单；图鉴/建造/容量/展台/年鉴/建筑档案全部沿用动态总数（18），旧 12 座顺序与块数零改动。 *D-20261110-063*
 - 图鉴锁定态改为灰阶剪影（只用 `--ink` 透明度派生，忽略建筑自定义色），名字与「待解锁」保持可读；完成 12 座后自动解锁新包第一座，其余按顺序。 *D-20261110-063*
 - 新增内容测试 16 例：两包版本/并集顺序、基础 12 座零改动、v2 每座 40–120 块、坐标唯一、无完全悬空、装饰上限、解锁顺序；总计 93 文件 / 904 用例全绿。 *D-20261110-063*
 
-### 验证
+#### 验证
 
 - 新增兼容矩阵测试：旧档补写版本、未来档 needsUpgrade + 原存档字节不变、导入拒绝、双端同步 PUT=0、merge max、内容 manifest 与 18 座蓝图一致性。
 - Lead 门禁：`npx tsc --noEmit` 0 错；`npm test` 93 文件 / 905 用例全绿；`npm run design:check` 66 条通过；`npm run tauri build -- --no-bundle` 成功（release exe 1m06s）。
@@ -641,66 +658,66 @@ D-20261111-068（自由装饰模式）与 D-20261111-069（手动检查更新）
 - 独立验证（verifier / `task-21`）：**PASS，P0/P1/P2=0**；旧 12 座逐块与 HEAD 一致、新 6 座 594 块、18 卡/容量/展台/年鉴/B3 全动态、旧档补写 2、未来 v3 needsUpgrade/raw 不变/同步 PUT=0。修复其 P3①「显式 contentVersion=1 保存后仍写 1」→ 读档/保存统一升到当前版本。
 - 聚焦复验（`task-22`）：**PASS，P0/P1/P2=0**；显式 v1 读档→2、保存/导出/导入均 2、无字段旧档→2、未来 v3 仍 needsUpgrade+raw 逐字节不变+同步 0 请求；merge 双端显式旧版本也至少写当前版本；报告 `.tmp-verify-b1-fix/report.md`。
 - 独立验证（verifier / `task-18`）：**PASS，P0/P1/P2=0**；浏览器 14/14（future contentVersion 本地加载 needsUpgrade 且 raw 逐字节不变、sanitize 前拦截、同步 PUT=0、旧档补写 1、merge max、manifest 与 blueprintOrder 一致），3 个 P3 为文档/环境边界。报告 `.tmp-verify-b1/report.md`。
-## [未发布] — 2026-11-10（第六轮：Wave 2 — 数据主权 / 编年史 / 专注陪伴）
+### 2026-11-10（第六轮：Wave 2 — 数据主权 / 编年史 / 专注陪伴）
 
 本轮实现 Wave 2 三项（D-062 / D-065 / D-064），仍在既有定位与视觉语言内，不新增字段与依赖；记录保持 `proposed`，待人工审核。
 
-### 数据主权（A4）
+#### 数据主权（A4）
 
 - 设置 → 数据安全新增「完整档案包」：生成 README + manifest + 数据 JSON + checksums + 已落成建筑透明 PNG（640×640），桌面写入 `appDataDir/exports/…`（tmp→rename、失败清理、同名 -2、revealItemInDir 打开）；浏览器下载单 ZIP（无依赖 STORE+CRC32，DEFLATE 可选降级）。 *D-20261110-062*
 - 档案内 `state.json` 必须经 `prepareImport` round-trip、manifest/checksums/文件三者一致、全包不含 WebDAV 凭据；导出有进度/取消/并发闸。 *D-20261110-062*
 
-### 编年史（B3）
+#### 编年史（B3）
 
 - 图鉴已落成建筑新增「档案」入口：落成日 = `max(placedAt)`、第 N 座按落成时间、耗时天数、投入最多习惯（`fromHabitId`）、全勤/奖励块、关键块时间线（首/25/50/75/末，可展开当天随笔与心境）、铭言内联编辑、拍立得与保存档案卡 PNG（1280×1760）。 *D-20261110-065*
 - 零新字段、旧档缺失日期显示「不可考」；保留图鉴原「点卡片=选择蓝图」交互，零回归。 *D-20261110-065*
 
-### 专注陪伴（B2）
+#### 专注陪伴（B2）
 
 - 专注会话持久化到设备本地 `blockhabit.focusSessions.v1`（绝对时间，重开恢复 ready）；摆件三档专注面板：倒计时 + 静态环形 + [确认落块] / [再等 5 分钟]（最多 2 次）/ [放弃]（二次确认）。 *D-20261110-064*
 - 到点仅进 ready，确认才 `checkIn(actualMinutes)`；`notifiedAt` 先落盘再通知，重启不重复；托盘 tooltip 仅相位变化更新；无监控/阻断/自动完成。 *D-20261110-064*
 - 今日页与摆件延长同步：`HabitRow` 用有效 `session.targetMs` 判断 running/ended。
 
-### 验证
+#### 验证
 
 - Lead 门禁：`npx tsc --noEmit` 0 错；`npm test` 89 文件 / 841 用例全绿；`npm run design:check` 66 条通过；`npm run tauri build -- --no-bundle` 成功（release exe 1m50s）。
 - 构建：主入口 399.78KB（gzip 123.78KB），MiniDeskToy 懒加载 12.80KB（gzip 3.40KB）；CSS 252.17KB（gzip 108.68KB）；Tauri release exe 构建通过。
 - 独立验证（verifier，`task-17`）：**PASS，P0/P1/P2=0**；A4 浏览器 ZIP 8/8 校验（CRC/manifest/checksums/sha256、state round-trip 214 builds、透明 640×640 RGBA、无密码）、B3 浏览器 9/9（落成日/ordinal 不依赖数组顺序/关键块 5 锚点/PNG 1280×1760/嵌套 Esc）、B2 逻辑与摆件状态（ready 不自动完成/确认落卡/放弃无打卡/延长同步）。剩余 6 项 P3 为记录 files 偏差（已校正）与桌面真机/长时计时/性能环境限制。报告 `.tmp-verify-wave2/report.md`。
-## [未发布] — 2026-11-10（第五轮：把差异化做出来 — 摆件三档 / 落成年鉴 / WebDAV 自检）
+### 2026-11-10（第五轮：把差异化做出来 — 摆件三档 / 落成年鉴 / WebDAV 自检）
 
 本轮实现 Wave 0 既有缺陷修复与 Wave 1 三条创新项（D-059 / D-060 / D-061），设计记录仍为 `proposed`，待人工审核。
 
-### 桌面存在感（A1）
+#### 桌面存在感（A1）
 
 - 迷你摆件三档：口袋 220×150（3D + 进度 + 1 个快捷打卡）、标准 280×400（默认，3D + 3 个快捷打卡）、展台 420×560（3D + 今日清单）；双击标题展开主窗，关闭 = 先恢复主窗再收托盘。 *D-20261110-059*
 - 置顶改为设置项（默认**关**），设置页可选尺寸与置顶；进入摆件前显式 `setMinSize` 再 `setSize`，退出恢复主窗尺寸/位置并把最小尺寸还原为 900×600；位置存设备本地 `blockhabit.windowLayout.v1`，按当前显示器工作区钳制；新增 capability `set-min-size` / `set-position`。 *D-20261110-059*
 - 摆件头部按钮命中区统一 32px；浏览器预览按预设尺寸居中模拟三档视觉，Tauri 下铺满真实窗口。 *D-20261110-059*
 
-### 长期故事（A2）
+#### 长期故事（A2）
 
 - 落成年鉴：统计页「年鉴」入口，按年生成竖版 720×1200@2x 画布（总览 7 项、12 个月热图、建筑年表、时间形状、当年一句），年份切换、保存/复制 PNG、导出可独立阅读的 Markdown；空年份诚实空态；完全本地生成、零新字段、排除墓碑。 *D-20261110-060*
 
-### 数据主权（A3）
+#### 数据主权（A3）
 
 - WebDAV 服务商预设：Nextcloud / 坚果云 / 群晖 / 通用，按用户名重建 DAV 端点；应用专用密码提示；「测试连接」为独立分步自检（地址 → 连接 → 认证 → 读写 → 清理），临时文件 PUT→GET→DELETE，失败后指出阶段与建议（401 点名应用密码、证书/目录/目录不存在等），写路径不触发同步合并；结果全量脱敏，可复制错误详情；浏览器预览明确提示需在桌面端运行。 *D-20261110-061*
 
-### Wave 0 既有缺陷修复
+#### Wave 0 既有缺陷修复
 
 - 抽出唯一存档字段白名单 `src/store/serializeState.ts`，持久化、导出、WebDAV 推送共用：修复 `repairBrickMonth` 未进持久化/同步导致的「重启重复发月度修复砖额度」。
 - `openDataDir()` 改用 `revealItemInDir`（`opener:default` 内），避免未授权 `openPath` 导致的静默失败；对应测试更新。
 - zh/en CORS 文案改为「桌面端已走原生 HTTP；浏览器预览受跨域限制」，不再声称直连通道开发中。
 
-### 验证
+#### 验证
 
 - Lead 门禁：`npx tsc --noEmit` 0 错；`npm test` 86 文件 / 764 用例全绿（源码自带 84/744，另含 `.tmp-verify-*` 独立验证 20 例）；`npm run design:check` 66 条通过；`npm run tauri build -- --no-bundle` 成功。
 - 独立验证（verifier / guide-impl）：A2 PASS（P0/P1=0，2 个 P2 已修）；Wave 1 有条件通过（P0/P1=0，2 个 P2 已修，A3 剩余 P3 记录为 follow-up）；Wave 0 3/3 PASS。
 - 构建：主入口 354.35KB（gzip 108.60KB），MiniDeskToy 懒加载 5.17KB（gzip 1.85KB）；CSS 252.17KB（gzip 108.68KB）；Tauri release exe 构建通过。
 - 浏览器实测截图：摆件三档/暗色 `.tmp-a1/`；年鉴 light/dark/oat/fog × zh、en、2025、空态 `.tmp-a2/`；WebDAV 预设/回填/浏览器提示 `.tmp-a3/`。
-## [未发布] — 2026-11-10（第四轮：让用户愿意每天打开的桌面习惯应用）
+### 2026-11-10（第四轮：让用户愿意每天打开的桌面习惯应用）
 
 本轮在「定位与美术风格不变」前提下，补上打开动机、可发现性与启动流畅度，并产出竞品与差异化策略。设计记录：D-20261110-052 … -058（均待人工审核）。
 
-### 打开动机（F 批续）
+#### 打开动机（F 批续）
 
 - 今日简报：问候语 + 今日完成/剩余 + 当前蓝图还差多少块落成；「开始第一个」直接滚动定位第一件未完成习惯并脉冲高亮。 *D-20261110-052*
 - 首启空态新增 5 个一键模板（喝水 / 阅读 / 走动 / 早睡 / 记账），点一下创建每日瞬时习惯；完整表单仍保留。 *D-20261110-053*
@@ -708,22 +725,23 @@ D-20261111-068（自由装饰模式）与 D-20261111-069（手动检查更新）
 - 简报 CTA 在分类筛选下只指向当前可见的第一件未完成习惯（筛选内没有未完成则隐藏按钮），不会出现点了没反应；`prefers-reduced-motion` 下滚动为瞬时。 *D-20261110-052*
 - endgame：全部蓝图落成后简报不再回绕提示「下一座」（已建成蓝图会被跳过）。 *D-20261110-052*
 
-### 可发现性
+#### 可发现性
 
 - 建造 / 展台 / 统计首次进入各给一条可关闭的用法提示（滚轮缩放与拖拽、点击建筑看相纸、热图灰阶含义），设置页「实验室 → 页面提示 → 重看页面提示」可重新出现；tab 按钮补 1–4 快捷键提示。 *D-20261110-054*
 
-### 启动与流畅
+#### 启动与流畅
 
 - 水合门：读档完成前不再渲染首启空态，消除「空态一闪 → 真实习惯」。页面懒加载经实测（首切 ~300ms 的 Suspense 延迟提交空白，见 `.tmp-perf/report.md`）后回退为静态 import，切页恢复即时；仅迷你摆件保留懒加载（3.4KB，不再拖累首屏）。 *D-20261110-056*
 - 渲染性能实测：建造 190 块入场级联 P95 3.4ms、>16.7ms 帧 0、long task 0；静止时零重绘；展台拖拽单次 pointermove 0.43ms；prod 冷加载 FCP 144ms；DPR 上限 2 生效。结论：**基线达标，不改渲染层**（报告与 24 张像素零差异证据：`.tmp-perf/report.md`）。 *D-20261110-057*
 
-### 产品策略
+#### 产品策略
 
 - 竞品与差异化文档：15 个应用横向对比、34 条来源、10 条差异化建议（现在就能做 / 需要设计轮 / 明确不做）。 *D-20261110-058*
 
-### 验证
+#### 验证
 
 - 独立验证结论：0 个 P0/P1/P2 缺陷，7 项 P3 全部收敛；功能主路径、四主题 × 双语、600×700、reduced-motion、键盘、水合门、生产 preview 全过；24 张渲染基线截图逐像素 0 差异（22,118,400 px）；最终产物首次切页 11.5 / 9.7 / 23.2ms（二次 5.4/3.9/14.1ms），主 chunk 309.14KB（gzip 94.86KB），212 文件 / 5.45MB。报告 `.tmp-verify-round/report.md`。 *D-20261110-056 / -057*
+
 ## [0.2.0] — 2026-11-10
 
 本轮是「定位与美术风格不变」前提下的系统优化，分六批推进；完整清单见

@@ -164,5 +164,6 @@
 | D-20261130-144 | 2026-11-30 | 落成结算去重：checkIn 与 checkInDay 共用 applyCompletionBlock | proposed | global | pending |
 | D-20261130-145 | 2026-11-30 | Keyring 探测失败时在设置会话内有限重试，避免整会话退回明文 | proposed | settings | pending |
 | D-20261130-146 | 2026-11-30 | 发布自检增加 minisign 公钥验签（--download） | proposed | — | pending |
+| D-20261209-001 | 2026-12-09 | 量化习惯连胜按当日达标计算 | proposed | today, stats, build | pending |
 
 > 后续设计请按 `README.md` §3 模板新增记录，并在此表追加一行。

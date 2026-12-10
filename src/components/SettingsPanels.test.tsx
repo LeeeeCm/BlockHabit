@@ -1,8 +1,7 @@
-import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { act } from 'react'
+import { renderReact as render } from '../testSupport/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { DEFAULT_WEBDAV_CONFIG } from '../sync/types'
-import { JIANGUOYUN_ENDPOINT } from '../sync/providers'
 import { useAppStore } from '../store/appStore'
 import type { SyncErrorCode } from '../sync/useSync'
 import { WebdavPanel, type SyncController } from './WebdavPanel'
@@ -26,24 +25,6 @@ vi.mock('../platform/diagnostics', () => ({ exportDiagnosticsPackage: vi.fn(asyn
  * - ArchiveDataPanel / DiagnosticsExportPanel / ArchiveBackupsPanel：拆分后入口与回调不变；
  * - SettingsDialog：组合引用与分组外壳保持（WebDAV 默认展开、数据安全默认折叠）。
  */
-
-function render(ui: React.ReactElement) {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  act(() => {
-    root.render(ui)
-  })
-  return {
-    container,
-    unmount: () => {
-      act(() => {
-        root.unmount()
-      })
-      container.remove()
-    }
-  }
-}
 
 function button(container: HTMLElement, label: string): HTMLButtonElement {
   const found = Array.from(container.querySelectorAll('button')).find(
@@ -117,12 +98,13 @@ describe('WebdavPanel（从 SettingsDialog 抽出）', () => {
   })
 
   it('旧的坚果云端点原样显示，不被预设改写（升级不丢配置）', () => {
-    const sync = makeSync({ config: { ...DEFAULT_WEBDAV_CONFIG, endpoint: JIANGUOYUN_ENDPOINT } })
+    const endpoint = 'https://dav.jianguoyun.com/dav/BlockHabit/'
+    const sync = makeSync({ config: { ...DEFAULT_WEBDAV_CONFIG, endpoint } })
     const { container, unmount } = render(<WebdavPanel sync={sync} onToast={vi.fn()} />)
     const endpoints = Array.from(
       container.querySelectorAll('input[type="text"]')
     ) as HTMLInputElement[]
-    expect(endpoints[0].value).toBe(JIANGUOYUN_ENDPOINT)
+    expect(endpoints[0].value).toBe(endpoint)
     expect(sync.updateConfig).not.toHaveBeenCalled()
     unmount()
   })

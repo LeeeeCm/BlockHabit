@@ -1,7 +1,8 @@
 import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { renderReact } from '../testSupport/react'
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest'
-import { BottomSheet, _resetSheetLockCountForTest } from './BottomSheet'
+import { BottomSheet } from './BottomSheet'
+import { _resetBodyScrollLockForTest } from '../platform/dom'
 import * as platform from '../platform'
 import * as detectModule from '../platform/detect'
 import { HabitDialog } from './HabitDialog'
@@ -9,39 +10,14 @@ import { SettingsDialog } from './SettingsDialog'
 import { SyncProvider } from '../sync/SyncProvider'
 import { ConfirmDialog } from './ConfirmDialog'
 function render(ui: React.ReactElement) {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  act(() => {
-    root.render(ui)
-  })
+  const mounted = renderReact(ui)
   return {
-    container,
-    unmount: () => {
-      act(() => {
-        root.unmount()
-      })
-      container.remove()
-    },
-    rerender: (newUi: React.ReactElement) => {
-      act(() => {
-        root.render(newUi)
-      })
-    },
-    getByTestId: (testId: string) => {
-      const el = container.querySelector(`[data-testid="${testId}"]`)
-      if (!el) throw new Error(`Element with data-testid="${testId}" not found`)
-      return el as HTMLElement
-    },
-    queryByTestId: (testId: string) =>
-      container.querySelector(`[data-testid="${testId}"]`) as HTMLElement | null,
+    ...mounted,
     getByText: (text: string) => {
-      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
-      let node: Node | null
+      const walker = document.createTreeWalker(mounted.container, NodeFilter.SHOW_TEXT)
+      let node: Node | null = null
       while ((node = walker.nextNode())) {
-        if (node.textContent?.includes(text)) {
-          return node.parentElement as HTMLElement
-        }
+        if (node.textContent?.includes(text)) return node.parentElement as HTMLElement
       }
       throw new Error(`Element with text "${text}" not found`)
     }
@@ -58,7 +34,7 @@ describe('BottomSheet component', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
-    _resetSheetLockCountForTest()
+    _resetBodyScrollLockForTest()
     document.body.style.overflow = ''
   })
 

@@ -49,7 +49,7 @@ export default function Build() {
   }, [guideTipVisible])
   useEffect(() => {
     setCeremonyShown(
-      builds.filter((b) => b.blueprintId === activeBlueprintId).length >=
+      useAppStore.getState().builds.filter((b) => b.blueprintId === activeBlueprintId).length >=
         getBlueprint(activeBlueprintId).blocks.length
     )
   }, [activeBlueprintId])

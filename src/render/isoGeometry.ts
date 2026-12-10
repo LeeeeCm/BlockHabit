@@ -57,6 +57,13 @@ export interface IsoView {
   panY: number
 }
 
+/** 缩放时保持 (x, y) 下的世界坐标不动。 */
+export function applyZoomAt(view: IsoView, x: number, y: number, nextScale: number): void {
+  view.panX = x - ((x - view.panX) / view.scale) * nextScale
+  view.panY = y - ((y - view.panY) / view.scale) * nextScale
+  view.scale = nextScale
+}
+
 /**
  * 窗口尺寸变化（最大化/还原/拖拽窗口边缘）后的视图跟随，用于用户已手动取景的场景：
  * 模型随窗口等比缩放（按宽高面积比的平方根，最大化再还原是精确逆变换），

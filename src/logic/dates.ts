@@ -31,6 +31,36 @@ export function weekStart(d: Date): Date {
   return r
 }
 
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * 存档里的时间戳 → epoch ms。纯日期（'YYYY-MM-DD'）按**本地零点**理解：
+ * `new Date('2026-08-22')` 的默认行为是 UTC 零点，在西半球会落到前一天，
+ * 让「习惯从哪天开始存在」差一天。非法字符串返回 NaN（与 new Date 一致）。
+ */
+export function parseTimestamp(iso: string): number {
+  return DATE_ONLY_RE.test(iso) ? parseKey(iso).getTime() : Date.parse(iso)
+}
+
+/** 时间戳所在的本地日期键 */
+export function localDateKeyOf(iso: string): string {
+  return dateKey(new Date(parseTimestamp(iso)))
+}
+
+/** 可选存档时间戳所在的本地日期键，缺失或无效时返回 null。 */
+export function localDateKeyOfIso(iso: string | undefined | null): string | null {
+  if (typeof iso !== 'string' || iso.length === 0) return null
+  const ms = parseTimestamp(iso)
+  return Number.isFinite(ms) ? dateKey(new Date(ms)) : null
+}
+
+/** 两个本地午夜之间按天取整，适用于补签和相对日期。 */
+export function daysBetweenKeys(fromKey: string, toKey: string): number {
+  const from = new Date(fromKey + 'T00:00:00').getTime()
+  const to = new Date(toKey + 'T00:00:00').getTime()
+  return Math.round((to - from) / 86_400_000)
+}
+
 export function startOfDay(d: Date): Date {
   const r = new Date(d)
   r.setHours(0, 0, 0, 0)

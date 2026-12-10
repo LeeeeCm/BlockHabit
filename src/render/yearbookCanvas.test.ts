@@ -1,3 +1,4 @@
+import { recordingCanvasContext as createFakeContext } from '../testSupport/canvas'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { blueprints } from '../logic/blueprints'
 import { buildYearbook, type YearbookState } from '../logic/yearbook'
@@ -28,36 +29,6 @@ import {
  * jsdom 没有真实 2D context，这里用可记录调用的假 context 断言
  * 「物理尺寸 = 逻辑 × DPR」「fonts.ready 被 await」「文案确实画了」。
  */
-
-interface RecordedCall {
-  name: string
-  args: unknown[]
-}
-
-function createFakeContext(): { ctx: CanvasRenderingContext2D; calls: RecordedCall[] } {
-  const calls: RecordedCall[] = []
-  const gradient = { addColorStop: () => undefined }
-  const target: Record<string, unknown> = {
-    measureText: (text: string) => ({ width: String(text).length * 7 }),
-    createLinearGradient: () => gradient,
-    createRadialGradient: () => gradient,
-    getTransform: () => ({ a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 })
-  }
-  const proxy = new Proxy(target, {
-    get(obj, prop) {
-      if (prop in obj) return obj[prop as string]
-      if (typeof prop !== 'string') return undefined
-      return (...args: unknown[]) => {
-        calls.push({ name: prop, args })
-      }
-    },
-    set(obj, prop, value) {
-      obj[prop as string] = value
-      return true
-    }
-  })
-  return { ctx: proxy as unknown as CanvasRenderingContext2D, calls }
-}
 
 function emptyModel() {
   const state: YearbookState = {

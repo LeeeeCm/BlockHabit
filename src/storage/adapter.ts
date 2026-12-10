@@ -4,6 +4,7 @@ import type {
   DayClaim,
   DeletedDayClaim,
   DeletedHabit,
+  DeletedSandbox,
   ReminderLogEntry,
   ShowcasePlacement,
   ShowcaseSandbox
@@ -18,6 +19,8 @@ import {
   normalizeSandboxDesign
 } from '../logic/showcase'
 import { normalizePetColor } from '../pet/types'
+import { isValidWeekday, repairFrequency } from '../logic/habitFrequency'
+import { normalizeAppearance } from '../platform/appearance'
 import { LEGACY_PET_BLUEPRINT_IDS, migrateLegacyPetBlueprints } from './petBlueprintMigration'
 
 export const STATE_KEY = 'blockhabit-state'
@@ -32,7 +35,7 @@ export const SCHEMA_VERSION = 2
  * v4 里如果还引用了真正的未知蓝图（既不是当前 23 座，也不是旧 pet-cat/pet-bot），
  * 仍按「更高内容版本」拦截，避免在 sanitize 阶段被静默清洗后落盘。
  */
-function isFutureContentVersionState(v: Record<string, unknown>): boolean {
+export function isFutureContentVersionState(v: Record<string, unknown>): boolean {
   const version = normalizeContentVersion(v.contentVersion)
   if (version > CONTENT_VERSION) return true
   if (version !== 4) return false
@@ -100,7 +103,7 @@ export function isKnownBlueprintId(id: unknown): id is string {
   return typeof id === 'string' && KNOWN_BLUEPRINT_IDS.has(id)
 }
 
-function isRecord(v: unknown): v is Record<string, unknown> {
+export function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null
 }
 
@@ -119,11 +122,7 @@ function isValidHabitElement(h: unknown): boolean {
   if (f.type === 'weekly')
     return typeof f.times === 'number' && Number.isFinite(f.times) && f.times > 0
   if (f.type === 'custom') {
-    return (
-      Array.isArray(f.days) &&
-      f.days.length > 0 &&
-      f.days.every((d) => typeof d === 'number' && Number.isInteger(d) && d >= 1 && d <= 7)
-    )
+    return Array.isArray(f.days) && f.days.length > 0 && f.days.every(isValidWeekday)
   }
   return false
 }
@@ -137,6 +136,9 @@ function isValidCheckInElement(c: unknown): boolean {
   if (c.value !== undefined && (typeof c.value !== 'number' || !Number.isFinite(c.value)))
     return false
   if (c.bonus !== undefined && typeof c.bonus !== 'boolean') return false
+  if (c.streakRepair !== undefined && typeof c.streakRepair !== 'boolean') return false
+  if (c.streakMilestoneAwarded !== undefined && typeof c.streakMilestoneAwarded !== 'boolean')
+    return false
   if (
     c.actualMinutes !== undefined &&
     (typeof c.actualMinutes !== 'number' || !Number.isFinite(c.actualMinutes))
@@ -180,7 +182,10 @@ function isValidBlockElement(b: unknown): boolean {
   return true
 }
 
-/** 宽容习惯谓词：与 isValidHabitElement 相同，但允许 custom days 为空（由钳制兜底） */
+/**
+ * 宽容习惯谓词：身份字段（id / name / createdAt）与排期类型必须合法，
+ * 但排期的「值」可以坏 —— custom days、weekly times 都由 repairFrequency 修复，不丢习惯。
+ */
 function isValidHabitElementLenient(h: unknown): boolean {
   if (!isRecord(h)) return false
   if (typeof h.id !== 'string' || !h.id) return false
@@ -188,11 +193,7 @@ function isValidHabitElementLenient(h: unknown): boolean {
   if (!isParseableDate(h.createdAt)) return false
   const f = h.frequency
   if (!isRecord(f)) return false
-  if (f.type === 'daily') return true
-  if (f.type === 'weekly')
-    return typeof f.times === 'number' && Number.isFinite(f.times) && f.times > 0
-  if (f.type === 'custom') return Array.isArray(f.days)
-  return false
+  return f.type === 'daily' || f.type === 'weekly' || f.type === 'custom'
 }
 
 function isValidDayClaimElement(c: unknown): boolean {
@@ -214,41 +215,75 @@ function isValidDeletedDayClaimElement(c: unknown): boolean {
   )
 }
 
-function isValidDeletedHabitElement(c: unknown): boolean {
+function isValidDeletedHabitElement(c: unknown): c is DeletedHabit {
   return isRecord(c) && typeof c.id === 'string' && c.id.length > 0 && isParseableDate(c.deletedAt)
 }
 
-/** 习惯删除墓碑清洗：按 id 去重，保留最新的删除时间 */
-function sanitizeDeletedHabits(raw: unknown): DeletedHabit[] {
+/** 沙盘删除墓碑：id 与存档里的沙盘 id 同一口径 */
+function isValidDeletedSandbox(c: unknown): c is DeletedSandbox {
+  return (
+    isRecord(c) &&
+    typeof c.id === 'string' &&
+    /^[A-Za-z0-9_-]{1,64}$/.test(c.id) &&
+    isParseableDate(c.deletedAt)
+  )
+}
+
+/** 「已知蓝图 → 可解析时间」的映射表（展台撤下墓碑、铭言写入时间共用） */
+function isValidBlueprintTimestampMap(v: unknown): boolean {
+  return (
+    isRecord(v) &&
+    Object.entries(v).every(
+      ([id, removedAt]) => isKnownBlueprintId(id) && isParseableDate(removedAt)
+    )
+  )
+}
+
+/** 删除墓碑清洗（习惯 / 沙盘共用）：按 id 去重，保留最新的删除时间 */
+function latestDeletedById<T extends { id: string; deletedAt: string }>(
+  raw: unknown,
+  isValid: (item: unknown) => item is T
+): T[] {
   if (!Array.isArray(raw)) return []
-  const byId = new Map<string, DeletedHabit>()
+  const byId = new Map<string, T>()
   for (const item of raw) {
-    if (!isValidDeletedHabitElement(item)) continue
-    const entry = item as DeletedHabit
-    const existing = byId.get(entry.id)
-    if (!existing || entry.deletedAt > existing.deletedAt) {
-      byId.set(entry.id, { id: entry.id, deletedAt: entry.deletedAt })
+    if (!isValid(item)) continue
+    const existing = byId.get(item.id)
+    if (!existing || item.deletedAt > existing.deletedAt) {
+      byId.set(item.id, { id: item.id, deletedAt: item.deletedAt } as T)
     }
   }
   return [...byId.values()]
+}
+
+const sanitizeDeletedHabits = (raw: unknown): DeletedHabit[] =>
+  latestDeletedById(raw, isValidDeletedHabitElement)
+
+/** 沙盘墓碑清洗：没有合法条目时返回 undefined（不凭空多出字段） */
+function sanitizeDeletedSandboxes(raw: unknown): DeletedSandbox[] | undefined {
+  const list = latestDeletedById(raw, isValidDeletedSandbox)
+  return list.length > 0 ? list : undefined
+}
+
+/** 展台撤下墓碑清洗：未知蓝图 / 非法时间的条目丢弃 */
+function sanitizeBlueprintTimestampMap(raw: unknown): Record<string, string> | undefined {
+  if (!isRecord(raw)) return undefined
+  const out: Record<string, string> = {}
+  for (const [id, at] of Object.entries(raw)) {
+    if (isKnownBlueprintId(id) && isParseableDate(at)) out[id] = at as string
+  }
+  return Object.keys(out).length > 0 ? out : undefined
 }
 
 export type ValidateResult = { ok: true; state: AppState } | { ok: false; error: string }
 
 /**
  * 严格校验（导入 / 远程同步用）：任一元素非法即整体拒绝。
- * 未来版本（schemaVersion > SCHEMA_VERSION）同样拒绝，由调用方提示升级。
+ * 只接受当前 schema，蓝图内容版本另行检查。
  */
 export function validateState(v: unknown): ValidateResult {
   if (!isRecord(v)) return { ok: false, error: 'not-an-object' }
-  if (
-    typeof v.schemaVersion !== 'number' ||
-    !Number.isInteger(v.schemaVersion) ||
-    v.schemaVersion < 1
-  ) {
-    return { ok: false, error: 'schema-version' }
-  }
-  if (v.schemaVersion > SCHEMA_VERSION) return { ok: false, error: 'schema-version' }
+  if (v.schemaVersion !== SCHEMA_VERSION) return { ok: false, error: 'schema-version' }
   if (isFutureContentVersionState(v)) return { ok: false, error: 'content-version' }
   if (!Array.isArray(v.habits) || !v.habits.every(isValidHabitElement))
     return { ok: false, error: 'habits' }
@@ -279,6 +314,21 @@ export function validateState(v: unknown): ValidateResult {
   ) {
     return { ok: false, error: 'deletedHabits' }
   }
+  if (v.showcaseTombstones !== undefined && !isValidBlueprintTimestampMap(v.showcaseTombstones)) {
+    return { ok: false, error: 'showcaseTombstones' }
+  }
+  if (
+    v.foundationNoteUpdatedAt !== undefined &&
+    !isValidBlueprintTimestampMap(v.foundationNoteUpdatedAt)
+  ) {
+    return { ok: false, error: 'foundationNoteUpdatedAt' }
+  }
+  if (
+    v.deletedSandboxes !== undefined &&
+    (!Array.isArray(v.deletedSandboxes) || !v.deletedSandboxes.every(isValidDeletedSandbox))
+  ) {
+    return { ok: false, error: 'deletedSandboxes' }
+  }
   if (!isKnownBlueprintId(v.activeBlueprintId)) return { ok: false, error: 'activeBlueprintId' }
   if (
     !Array.isArray(v.completedBlueprintIds) ||
@@ -297,14 +347,7 @@ export function validateState(v: unknown): ValidateResult {
  * 宽松清洗（本地加载用）：丢弃非法元素、保留合法部分；顶层结构损坏返回 null。
  */
 export function sanitizeState(v: unknown): AppState | null {
-  if (!isRecord(v)) return null
-  if (
-    typeof v.schemaVersion !== 'number' ||
-    !Number.isInteger(v.schemaVersion) ||
-    v.schemaVersion < 1
-  )
-    return null
-  if (v.schemaVersion > SCHEMA_VERSION) return null
+  if (!isRecord(v) || v.schemaVersion !== SCHEMA_VERSION) return null
   if (!isRecord(v.settings)) return null
   if (!Array.isArray(v.completedBlueprintIds)) return null
   // 外键回落：未知蓝图不让渲染层抛错（否则白屏），统一收敛到第一座蓝图
@@ -312,23 +355,12 @@ export function sanitizeState(v: unknown): AppState | null {
     ? v.activeBlueprintId
     : blueprintOrder[0]
   const completedBlueprintIds = v.completedBlueprintIds.filter(isKnownBlueprintId)
+  // 排期修复（空 / 越界的 custom days、非法 weekly times）在这里兜底，与 merge 侧同一套规则
   const habits = Array.isArray(v.habits)
-    ? v.habits.filter(isValidHabitElementLenient).map((h) => {
-        // custom 空 days 钳制为工作日（保留习惯，与 merge 侧语义一致）；
-        // 注意宽容谓词在前，否则空 days 在过滤阶段已被丢弃、钳制不可达
-        const freq = (h as Record<string, unknown>).frequency as Record<string, unknown> | undefined
-        if (
-          freq &&
-          freq.type === 'custom' &&
-          (!Array.isArray(freq.days) || (freq.days as unknown[]).length === 0)
-        ) {
-          return {
-            ...(h as Record<string, unknown>),
-            frequency: { type: 'custom', days: [1, 2, 3, 4, 5] }
-          }
-        }
-        return h
-      })
+    ? v.habits.filter(isValidHabitElementLenient).map((h) => ({
+        ...(h as Record<string, unknown>),
+        frequency: repairFrequency((h as Record<string, unknown>).frequency)
+      }))
     : []
   const checkIns = Array.isArray(v.checkIns) ? v.checkIns.filter(isValidCheckInElement) : []
   const builds = Array.isArray(v.builds)
@@ -346,104 +378,25 @@ export function sanitizeState(v: unknown): AppState | null {
   } as AppState)
 }
 
-/**
- * 版本迁移管线：旧档逐级升到当前版本后清洗。
- * 迁移表按「来源版本」注册；无注册迁移时仅补版本号（字段向后兼容的升级）。
- */
-
-/** v1 → v2：
- * 1. dayClaims: string[] → DayClaim[]（claimedAt 近似为当日正午；blockId/blueprintId 按 placedAt 匹配既有 __day__ 块回填）
- * 2. 补 deletedDayClaims: []
- * 3. checkIns 回填 blueprintId（按 placedBlockId 对应块的蓝图）
- * 4. 丢弃 CheckIn.rewardBlockIndex（v2 已删除该字段）
- */
-function migrateV1toV2(s: Record<string, unknown>): Record<string, unknown> {
-  const legacyClaims = Array.isArray(s.dayClaims) ? (s.dayClaims as unknown[]) : []
-  const builds = Array.isArray(s.builds) ? (s.builds as Record<string, unknown>[]) : []
-  const dayBlockByDate = new Map<string, { id: string; blueprintId: string }>()
-  const blueprintByBlockId = new Map<string, string>()
-  for (const b of builds) {
-    if (typeof b.id !== 'string' || typeof b.blueprintId !== 'string') continue
-    blueprintByBlockId.set(b.id, b.blueprintId)
-    if (b.fromHabitId !== '__day__') continue
-    if (typeof b.placedAt !== 'string') continue
-    const d = new Date(b.placedAt)
-    if (Number.isNaN(d.getTime())) continue
-    // 双候选匹配（与 v1 时代 uncheckIn 的启发式一致）：
-    // ISO 串的 UTC 日期前缀 + 本地时区日期键，二者都指向同一天的块
-    const localKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-    for (const key of new Set([b.placedAt.slice(0, 10), localKey])) {
-      if (!dayBlockByDate.has(key))
-        dayBlockByDate.set(key, { id: b.id, blueprintId: b.blueprintId })
-    }
-  }
-  const activeBp = typeof s.activeBlueprintId === 'string' ? s.activeBlueprintId : ''
-  const dayClaims: DayClaim[] = legacyClaims
-    .filter((c): c is string => typeof c === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(c))
-    .map((date) => {
-      const matched = dayBlockByDate.get(date)
-      return {
-        date,
-        claimedAt: `${date}T12:00:00.000Z`,
-        blockId: matched?.id ?? `migrated-${date}`,
-        blueprintId: matched?.blueprintId ?? activeBp
-      }
-    })
-  const checkIns = Array.isArray(s.checkIns)
-    ? (s.checkIns as Record<string, unknown>[]).map((c) => {
-        if (!c || typeof c !== 'object') return c
-        const { rewardBlockIndex: _dropped, ...rest } = c
-        const bp =
-          typeof rest.placedBlockId === 'string'
-            ? blueprintByBlockId.get(rest.placedBlockId)
-            : undefined
-        return bp ? { ...rest, blueprintId: bp } : rest
-      })
-    : s.checkIns
-  const deletedDayClaims: DeletedDayClaim[] = []
-  return { ...s, schemaVersion: 2, dayClaims, deletedDayClaims, checkIns }
-}
-
-const MIGRATIONS: Record<number, (s: Record<string, unknown>) => Record<string, unknown>> = {
-  1: migrateV1toV2
-}
-
-export function loadAndMigrate(
-  v: unknown
-): { state: AppState } | { state: null; needsUpgrade?: boolean } {
+/** 本地读取：只清洗受支持的 schema，normalizeState 仍迁移旧蓝图内容。 */
+export function loadAndMigrate(v: unknown): LoadResult {
   if (!isRecord(v)) return { state: null }
-  // B1 内容版本门：必须在 sanitize 之前拦截，否则未知 blueprint 会被静默清洗并落盘
-  if (isFutureContentVersionState(v)) return { state: null, needsUpgrade: true }
-  let version =
-    typeof v.schemaVersion === 'number' && Number.isInteger(v.schemaVersion) && v.schemaVersion >= 1
-      ? v.schemaVersion
-      : 1
-  if (version > SCHEMA_VERSION) return { state: null, needsUpgrade: true }
-  let current: Record<string, unknown> = v
-  while (version < SCHEMA_VERSION) {
-    const migrate = MIGRATIONS[version]
-    if (!migrate) break
-    current = migrate(current)
-    version++
+  const version = v.schemaVersion
+  // v1 仅用于早期开发。挂起自动保存，保留现有原件供手动恢复。
+  if (version === 1) {
+    return { state: null, loadFailed: true, detail: 'Unsupported archive schema version: 1' }
   }
-  const cleaned = sanitizeState({ ...current, schemaVersion: SCHEMA_VERSION })
-  return cleaned ? { state: cleaned } : { state: null }
+  if (
+    isFutureContentVersionState(v) ||
+    (typeof version === 'number' && Number.isInteger(version) && version > SCHEMA_VERSION)
+  ) {
+    return { state: null, needsUpgrade: true }
+  }
+  return { state: sanitizeState(v) }
 }
 
-/**
- * 导入 / 远程同步前置处理：
- * - v1 旧档（旧客户端推到云端的导出）：先迁移到 v2 再严格校验（先判版本，防止 v1 走 v2 快速通道漏迁移）；
- * - v2 档：严格校验通过后 normalize；
- * - 其余（损坏 / 未来版本）：返回 null。
- */
+/** 导入与远程同步先严格校验，再归一化受支持的存档。 */
 export function prepareImport(v: unknown): AppState | null {
-  // B1：更高内容版本无法渲染，导入/同步都必须拒绝，不能清洗后落盘
-  if (isRecord(v) && isFutureContentVersionState(v)) return null
-  if (isRecord(v) && v.schemaVersion === 1) {
-    const check = validateState(migrateV1toV2(v))
-    if (check.ok) return normalizeState(check.state)
-    return null
-  }
   const direct = validateState(v)
   if (direct.ok) return normalizeState(direct.state)
   return null
@@ -479,7 +432,13 @@ function sanitizeShowcasePlacements(raw: unknown): ShowcasePlacement[] {
         ? ((Math.trunc(rawRotation) % 4) + 4) % 4
         : 0
     seen.add(blueprintId)
-    out.push({ blueprintId, gridX: x, gridY: y, ...(rotation ? { rotation } : null) })
+    out.push({
+      blueprintId,
+      gridX: x,
+      gridY: y,
+      ...(rotation ? { rotation } : null),
+      ...(isParseableDate(item.placedAt) ? { placedAt: item.placedAt as string } : null)
+    })
   }
   return out
 }
@@ -570,12 +529,6 @@ function normalizeShowcaseState(
 
 /** 旧存档缺字段时补默认值 */
 export function normalizeState(s: AppState): AppState {
-  const initialLang =
-    s.settings?.language === 'en' || s.settings?.language === 'zh'
-      ? s.settings.language
-      : typeof navigator !== 'undefined' && navigator.language?.startsWith('zh')
-        ? 'zh'
-        : 'en'
   const showcase = normalizeShowcaseState(
     s.showcaseSandboxes,
     s.showcasePlacements,
@@ -591,11 +544,7 @@ export function normalizeState(s: AppState): AppState {
     // 保存时统写当前版本，否则新客户端建了 v2 建筑却保留 contentVersion=1，旧客户端会误判可读并清洗数据。
     contentVersion: CONTENT_VERSION,
     settings: {
-      theme:
-        s.settings?.theme === 'dark' || s.settings?.theme === 'oat' || s.settings?.theme === 'fog'
-          ? s.settings.theme
-          : 'light',
-      language: initialLang,
+      ...normalizeAppearance(s.settings?.theme, s.settings?.language),
       enableAmbientLighting: s.settings?.enableAmbientLighting !== false,
       enableGentleDecay: s.settings?.enableGentleDecay !== false,
       soundMaterial:
@@ -659,6 +608,9 @@ export function normalizeState(s: AppState): AppState {
     showcasePlacements: showcase.showcasePlacements,
     showcaseSandboxes: showcase.showcaseSandboxes,
     activeSandboxId: showcase.activeSandboxId,
+    showcaseTombstones: sanitizeBlueprintTimestampMap(s.showcaseTombstones),
+    deletedSandboxes: sanitizeDeletedSandboxes(s.deletedSandboxes),
+    foundationNoteUpdatedAt: sanitizeBlueprintTimestampMap(s.foundationNoteUpdatedAt),
     foundationNotes: isRecord(s.foundationNotes)
       ? Object.fromEntries(
           Object.entries(s.foundationNotes).filter(
@@ -684,11 +636,12 @@ export function normalizeState(s: AppState): AppState {
   return migrateLegacyPetBlueprints(normalized)
 }
 
-function backupCorruptRaw(raw: string): void {
+function backupCorruptRaw(raw: string): LoadResult {
   try {
     localStorage.setItem(CORRUPT_BACKUP_KEY, JSON.stringify({ raw, at: new Date().toISOString() }))
-  } catch {
-    // 备份失败不阻塞启动
+    return { state: null, corruptRecovered: true }
+  } catch (error) {
+    return { state: null, loadFailed: true, detail: String(error) }
   }
 }
 
@@ -707,17 +660,14 @@ export function createLocalStorageAdapter(): StorageAdapter {
       try {
         parsed = JSON.parse(raw)
       } catch {
-        backupCorruptRaw(raw)
-        return { state: null, corruptRecovered: true }
+        return backupCorruptRaw(raw)
       }
       try {
         const migrated = loadAndMigrate(parsed)
-        if (migrated.state) return { state: migrated.state }
-        // needsUpgrade：来自更新版本应用的合法存档，不能当损坏覆盖
-        if (!migrated.needsUpgrade) backupCorruptRaw(raw)
-        return { state: null, needsUpgrade: migrated.needsUpgrade }
+        if (migrated.state || migrated.needsUpgrade || migrated.loadFailed) return migrated
+        return backupCorruptRaw(raw)
       } catch (e) {
-        // 解析成功但迁移/清洗崩溃：原始内容已备份，标记读取失败并挂起持久化
+        // 迁移异常时尝试备份，并挂起持久化以保护原件。
         backupCorruptRaw(raw)
         return { state: null, loadFailed: true, detail: String(e) }
       }

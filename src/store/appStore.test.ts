@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { useAppStore } from './appStore'
+import { processEnv } from '../testSupport/env'
 import { REPAIR_MAX, monthKeyOf } from '../logic/repairBricks'
 import { getBlueprint } from '../logic/blueprints'
 import { dateKey } from '../logic/dates'
@@ -273,25 +274,31 @@ describe('appStore checkIn & uncheckIn block economy', () => {
   })
 
   it('useRepairBrick consumes a brick and saves retroactive checkin', () => {
-    const store = useAppStore.getState()
-    const habit = store.addHabit('健身', { type: 'daily' })
-    // 补签日期必须晚于习惯创建日（A12）：把创建日提前到补签日之前
-    useAppStore.setState({
-      repairBricks: 1,
-      // F8：月度额度已结算（月份键=当前月），隔离掉「月初补足」逻辑，只测消耗
-      repairBrickMonth: monthKeyOf(),
-      habits: useAppStore
-        .getState()
-        .habits.map((h) =>
-          h.id === habit.id ? { ...h, createdAt: '2026-08-01T00:00:00.000Z' } : h
-        )
-    })
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 8, 1, 12, 0, 0)) // 2026-09-01：夹具里的 2026-08-20 在 30 天窗口内
+    try {
+      const store = useAppStore.getState()
+      const habit = store.addHabit('健身', { type: 'daily' })
+      // 补签日期必须晚于习惯创建日（A12）：把创建日提前到补签日之前
+      useAppStore.setState({
+        repairBricks: 1,
+        // F8：月度额度已结算（月份键=当前月），隔离掉「月初补足」逻辑，只测消耗
+        repairBrickMonth: monthKeyOf(),
+        habits: useAppStore
+          .getState()
+          .habits.map((h) =>
+            h.id === habit.id ? { ...h, createdAt: '2026-08-01T00:00:00.000Z' } : h
+          )
+      })
 
-    const res = store.useRepairBrick(habit.id, '2026-08-20')
-    expect(res.ok).toBe(true)
-    expect(useAppStore.getState().repairBricks).toBe(0)
-    expect(useAppStore.getState().checkIns).toHaveLength(1)
-    expect(useAppStore.getState().checkIns[0].date).toBe('2026-08-20')
+      const res = store.useRepairBrick(habit.id, '2026-08-20')
+      expect(res.ok).toBe(true)
+      expect(useAppStore.getState().repairBricks).toBe(0)
+      expect(useAppStore.getState().checkIns).toHaveLength(1)
+      expect(useAppStore.getState().checkIns[0].date).toBe('2026-08-20')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('useRepairBrick rejects dates before the habit was created (A12)', () => {
@@ -311,6 +318,38 @@ describe('appStore checkIn & uncheckIn block economy', () => {
     expect(res.reason).toBe('before-creation')
     // 未消耗库存
     expect(useAppStore.getState().repairBricks).toBe(1)
+  })
+
+  it('useRepairBrick：创建日按本地日历判断，而不是 UTC 日期前缀', () => {
+    const original = processEnv?.TZ
+    vi.useFakeTimers()
+    try {
+      // UTC+8：本地 12-07 03:00 创建 = UTC 12-06T19:00Z
+      processEnv!.TZ = 'Asia/Shanghai'
+      vi.setSystemTime(new Date(2026, 11, 7, 12, 0, 0))
+      const store = useAppStore.getState()
+      const habit = store.addHabit('新建习惯', { type: 'daily' })
+      useAppStore.setState({
+        repairBricks: 1,
+        habits: useAppStore
+          .getState()
+          .habits.map((h) =>
+            h.id === habit.id ? { ...h, createdAt: '2026-12-06T19:00:00.000Z' } : h
+          )
+      })
+      // 旧实现取 UTC 前缀 '2026-12-06' → 误放行；这个习惯在本地 12-06 并不存在
+      const res = store.useRepairBrick(habit.id, '2026-12-06')
+      expect(res.ok).toBe(false)
+      expect(res.reason).toBe('before-creation')
+      // 创建当天（本地 12-07）可以补
+      expect(store.useRepairBrick(habit.id, '2026-12-07').ok).toBe(true)
+    } finally {
+      vi.useRealTimers()
+      if (processEnv) {
+        if (original === undefined) delete processEnv.TZ
+        else processEnv.TZ = original
+      }
+    }
   })
 
   it('useRepairBrick rejects when inventory is empty', () => {
@@ -408,23 +447,29 @@ describe('appStore checkIn & uncheckIn block economy', () => {
   })
 
   it('F8：跨月后第一次补签会先发放当月 2 块额度', () => {
-    const store = useAppStore.getState()
-    const habit = store.addHabit('早睡', { type: 'daily' })
-    useAppStore.setState({
-      repairBricks: 0,
-      repairBrickMonth: '2020-01', // 很久以前的月份 → 触发补足
-      habits: useAppStore
-        .getState()
-        .habits.map((h) =>
-          h.id === habit.id ? { ...h, createdAt: '2026-08-01T00:00:00.000Z' } : h
-        )
-    })
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 8, 1, 12, 0, 0)) // 2026-09-01：夹具里的 2026-08-20 在 30 天窗口内
+    try {
+      const store = useAppStore.getState()
+      const habit = store.addHabit('早睡', { type: 'daily' })
+      useAppStore.setState({
+        repairBricks: 0,
+        repairBrickMonth: '2020-01', // 很久以前的月份 → 触发补足
+        habits: useAppStore
+          .getState()
+          .habits.map((h) =>
+            h.id === habit.id ? { ...h, createdAt: '2026-08-01T00:00:00.000Z' } : h
+          )
+      })
 
-    const res = store.useRepairBrick(habit.id, '2026-08-20')
-    expect(res.ok).toBe(true)
-    // 补足到 2 后消耗 1 → 1；月份键更新为当前月
-    expect(useAppStore.getState().repairBricks).toBe(1)
-    expect(useAppStore.getState().repairBrickMonth).toBe(monthKeyOf())
+      const res = store.useRepairBrick(habit.id, '2026-08-20')
+      expect(res.ok).toBe(true)
+      // 补足到 2 后消耗 1 → 1；月份键更新为当前月
+      expect(useAppStore.getState().repairBricks).toBe(1)
+      expect(useAppStore.getState().repairBrickMonth).toBe(monthKeyOf())
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('F8：连击跨过 30 天时额外奖励 1 块（与月度额度叠加，上限 4）', () => {
@@ -482,5 +527,49 @@ describe('appStore checkIn & uncheckIn block economy', () => {
 
   it('F8：落成奖励不再被旧的 2 块上限卡住（上限为 4）', () => {
     expect(REPAIR_MAX).toBe(4)
+  })
+})
+
+describe('铭言写入时间戳（同步时清空也是一次写入）', () => {
+  it('setFoundationNote 每次写入（含清空）都记录时间', () => {
+    useAppStore.setState({ foundationNotes: {}, foundationNoteUpdatedAt: undefined })
+    useAppStore.getState().setFoundationNote('castle', '历时百日')
+    const first = useAppStore.getState().foundationNoteUpdatedAt?.castle as string
+    expect(typeof first).toBe('string')
+    useAppStore.getState().setFoundationNote('castle', '')
+    expect(useAppStore.getState().foundationNotes?.castle).toBe('')
+    expect((useAppStore.getState().foundationNoteUpdatedAt?.castle as string) >= first).toBe(true)
+  })
+})
+
+describe('useRepairBrick：补签窗口由 store 强制（不只靠界面限制）', () => {
+  it('拒绝 30 天窗口之外的日期且不扣库存；窗口内（含第 30 天）放行', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 11, 7, 12, 0, 0))
+      const store = useAppStore.getState()
+      const habit = store.addHabit('读书', { type: 'daily' })
+      useAppStore.setState({
+        repairBricks: 1,
+        repairBrickMonth: monthKeyOf(),
+        habits: useAppStore
+          .getState()
+          .habits.map((h) =>
+            h.id === habit.id ? { ...h, createdAt: '2026-01-01T00:00:00.000Z' } : h
+          )
+      })
+      const dayAgo = (n: number) => dateKey(new Date(2026, 11, 7 - n))
+      // 界面层只允许最近 30 天；store 自己也必须拦住（isWithinRepairWindow 此前没有任何生产调用方）
+      expect(store.useRepairBrick(habit.id, dayAgo(31))).toEqual({
+        ok: false,
+        reason: 'out-of-window'
+      })
+      expect(useAppStore.getState().repairBricks).toBe(1)
+      expect(useAppStore.getState().checkIns).toHaveLength(0)
+      expect(store.useRepairBrick(habit.id, dayAgo(30)).ok).toBe(true)
+      expect(useAppStore.getState().repairBricks).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

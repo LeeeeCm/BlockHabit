@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Stats from './Stats'
 import { useAppStore } from '../store/appStore'
+import { currentStreak } from '../logic/streak'
 import type { CheckIn, Habit } from '../types'
 
 /**
@@ -11,6 +12,10 @@ import type { CheckIn, Habit } from '../types'
  */
 vi.mock('../components/Heatmap', () => ({ Heatmap: () => null }))
 vi.mock('../components/GuideTip', () => ({ GuideTip: () => null }))
+vi.mock('../logic/streak', async (importOriginal) => {
+  const streak = await importOriginal<typeof import('../logic/streak')>()
+  return { ...streak, currentStreak: vi.fn(streak.currentStreak) }
+})
 vi.mock('../components/MemorabiliaDialog', () => ({
   MemorabiliaDialog: () => <div data-testid="memorabilia" />
 }))
@@ -85,6 +90,22 @@ describe('Stats 拆分后的两种视图', () => {
     clickByText(view, '手账')
     expect(view.textContent).toContain('读完一章')
     expect(view.querySelector('input[type="text"]')).not.toBeNull()
+  })
+
+  it('updates the chronicle without deriving streak rows until the metrics view is shown', () => {
+    const view = renderStats()
+    clickByText(view, '手账')
+    const streak = vi.mocked(currentStreak)
+    streak.mockClear()
+    act(() => {
+      useAppStore.setState({ checkIns: [{ ...checkIn, note: '更新手账' }] })
+    })
+    expect(view.textContent).toContain('更新手账')
+    expect.soft(streak).not.toHaveBeenCalled()
+
+    clickByText(view, '指标')
+    expect(view.textContent).toContain('更新手账')
+    expect(streak).toHaveBeenCalledTimes(1)
   })
 
   it('手账视图不显示已撤销的打卡', () => {

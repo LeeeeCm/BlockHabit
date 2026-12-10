@@ -16,22 +16,23 @@ import { useI18n } from '../i18n'
  */
 export function TimerWatcher() {
   const { t } = useI18n()
-  const habits = useAppStore((s) => s.habits)
   const [toast, showToast] = useTransient<string>(5200)
+  const hasSession = useTimerStore((s) => Object.keys(s.sessions).length > 0)
+  const canReadHabits = useAppStore((s) => s.hydrated && !s.needsUpgrade && !s.loadFailed)
   // 长生命周期 interval 里读最新引用：语言/习惯变化不需要重建定时器
   const toastRef = useRef(showToast)
   toastRef.current = showToast
   const tRef = useRef(t)
   tRef.current = t
-  const habitsRef = useRef(habits)
-  habitsRef.current = habits
 
   useEffect(() => {
+    if (!hasSession || !canReadHabits) return
     const scan = () => {
+      const { habits: currentHabits, hydrated, needsUpgrade, loadFailed } = useAppStore.getState()
+      if (!hydrated || needsUpgrade || loadFailed) return
       const now = Date.now()
-      const currentHabits = habitsRef.current
       const activeIds = new Set(currentHabits.filter((h) => !h.archivedAt).map((h) => h.id))
-      useTimerStore.getState().prune(activeIds, now)
+      useTimerStore.getState().prune(activeIds, now, { allowEmpty: true })
       // 通知计划是纯函数（logic/focusSession）：只有 ready 且未提醒的会话才进计划，
       // 这里只负责「先落盘 → 再弹」的副作用顺序。
       const plans = planFocusNotifications(useTimerStore.getState().sessions, now, activeIds)
@@ -48,7 +49,7 @@ export function TimerWatcher() {
     scan()
     const timer = window.setInterval(scan, 1000)
     return () => window.clearInterval(timer)
-  }, [])
+  }, [canReadHabits, hasSession])
 
   if (!toast) return null
   return (

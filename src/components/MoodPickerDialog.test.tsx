@@ -1,5 +1,5 @@
 import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { renderReact } from '../testSupport/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MOOD_NOTE_MAX, MOOD_PRESETS, MoodPickerDialog } from './MoodPickerDialog'
 import { useAppStore } from '../store/appStore'
@@ -14,19 +14,7 @@ import { APPROVED_BLUEPRINT_COLORS } from '../logic/blueprints/palette'
 vi.mock('../audio/sound', () => ({ playSnapSound: vi.fn() }))
 
 function render(ui: React.ReactElement) {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  act(() => {
-    root.render(ui)
-  })
-  return {
-    container: document.body,
-    unmount: () => {
-      act(() => root.unmount())
-      container.remove()
-    }
-  }
+  return { ...renderReact(ui), container: document.body }
 }
 
 function buttons(root: HTMLElement): HTMLButtonElement[] {

@@ -23,6 +23,7 @@ import {
   type TouchGestureState
 } from './touchGesture'
 import { triggerHaptic } from '../platform'
+import { canvasDevicePixelRatio } from '../platform/dom'
 import { useAppStore } from '../store/appStore'
 import {
   applyPinchZoom,
@@ -157,7 +158,7 @@ export function ShowcaseScene({
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = canvasDevicePixelRatio()
     const w = canvas.clientWidth
     const h = canvas.clientHeight
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -236,7 +237,7 @@ export function ShowcaseScene({
     }
 
     drawShowcaseCubes(ctx, drawList, cfg, palette, hoveredIdRef.current, drag, bonusRef.current)
-  }, [blueprintsMap, cfg, G, footprintMap, renderBase])
+  }, [blueprintsMap, cfg, renderBase])
 
   // 当外部 placements 数据变更时（例如自动排列、右侧堆场陈列或 store 同步），触发即时画布重绘
   useEffect(() => {
@@ -269,7 +270,7 @@ export function ShowcaseScene({
     const canvas = canvasRef.current
     if (!canvas) return
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const dpr = canvasDevicePixelRatio()
       const w = canvas.clientWidth
       const h = canvas.clientHeight
       if (w === 0 || h === 0) return
@@ -290,7 +291,7 @@ export function ShowcaseScene({
     const ro = new ResizeObserver(resize)
     ro.observe(canvas)
     // 跨显示器拖动：DPR 变化不触发 ResizeObserver，用分辨率媒体查询监听补偿（触发后换绑新分辨率）
-    const dprQuery = () => `(resolution: ${Math.min(window.devicePixelRatio || 1, 2)}dppx)`
+    const dprQuery = () => `(resolution: ${canvasDevicePixelRatio()}dppx)`
     const onDprChange = () => {
       resize()
       dprMq?.removeEventListener('change', onDprChange)

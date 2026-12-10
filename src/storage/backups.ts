@@ -112,18 +112,22 @@ export async function readBackup(name: string): Promise<AppState | null> {
 export async function createBackup(state: AppState): Promise<boolean> {
   if (!isDesktop()) return false
   try {
-    const { writeTextFile, readDir, remove } = await import('@tauri-apps/plugin-fs')
+    const { mkdir, writeTextFile, readDir, remove } = await import('@tauri-apps/plugin-fs')
     const { join } = await import('@tauri-apps/api/path')
     const dir = await dataDir()
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    await mkdir(dir, { recursive: true })
     await writeTextFile(await join(dir, `${MANUAL_PREFIX}${stamp}.json`), JSON.stringify(state))
-    const names = (await readDir(dir))
-      .map((e) => e.name)
-      .filter((n): n is string => typeof n === 'string' && n.startsWith(MANUAL_PREFIX))
-      .sort()
-    while (names.length > MANUAL_KEEP) {
-      const oldest = names.shift()
-      if (oldest) await remove(await join(dir, oldest))
+    try {
+      const names = (await readDir(dir))
+        .map((e) => e.name)
+        .filter((n): n is string => typeof n === 'string' && n.startsWith(MANUAL_PREFIX))
+        .sort()
+      for (const oldest of names.slice(0, Math.max(0, names.length - MANUAL_KEEP))) {
+        await remove(await join(dir, oldest))
+      }
+    } catch {
+      // 新快照已经写入，轮换旧快照失败时留待下次创建处理。
     }
     return true
   } catch {

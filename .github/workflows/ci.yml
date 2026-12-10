@@ -1,12 +1,7 @@
 name: CI
 
-# F5：把「人肉跑」的三个门禁变成机器门禁
-#   1) 类型检查（tsc --noEmit）
-#   2) 单元测试（vitest run）
-#   3) 设计台账（design:check：记录登记 / 状态机 / 未审批删除）
-#   4) 版本号一致性（package.json / tauri.conf.json / Cargo.toml，C4 零依赖项）
-#   5) 格式（Prettier，范围见 D-20261114-073：src/** + scripts/**）
-#   6) 生产构建（tsc + vite build）
+# Node 22：版本、应用与 Node 类型、Hooks lint、Vitest 全量测试及覆盖率、
+# 设计台账、格式和生产构建；Rust 独立作业检查格式并运行测试。
 # 任一失败即红灯；不产出安装包（发布走手动 workflow，见后续 F6）。
 
 on:
@@ -27,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          # design:check 会对照 git HEAD 检测「未审批删除」，需要完整历史
+          # design:check 检查 PR merge-base / push before 等范围，需要完整历史
           fetch-depth: 0
 
       - uses: actions/setup-node@v5
@@ -44,8 +39,14 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
-      - name: Unit tests
-        run: npm test
+      - name: Typecheck Node configuration and scripts
+        run: npx tsc -p tsconfig.node.json --noEmit
+
+      - name: Hooks lint
+        run: npm run lint
+
+      - name: Unit tests and coverage
+        run: npm run test:coverage
 
       - name: Design ledger guard
         run: npm run design:check
@@ -55,3 +56,21 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+  rust:
+    name: rust · fmt · test
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      # runner 自带 Rust stable；首次编译 Tauri 依赖需要几分钟
+      - name: Rust toolchain
+        run: cargo --version
+
+      - name: Format
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+
+      # 不需要先构建前端：2026-12-07 本机实测，构建脚本重跑且没有 dist/ 时 cargo test 照样编译并通过
+      - name: Test
+        run: cargo test --manifest-path src-tauri/Cargo.toml

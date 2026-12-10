@@ -1,3 +1,4 @@
+import { emptyArchive as baseState } from '../testSupport/fixtures'
 import { describe, expect, it } from 'vitest'
 import {
   STATE_KEY,
@@ -16,21 +17,6 @@ import {
   isFutureContentVersion,
   normalizeContentVersion
 } from '../logic/blueprints/manifest'
-import type { AppState } from '../types'
-
-function baseState(overrides: Partial<AppState> = {}): AppState {
-  return {
-    schemaVersion: 2,
-    habits: [],
-    checkIns: [],
-    builds: [],
-    activeBlueprintId: 'plant',
-    completedBlueprintIds: [],
-    settings: { theme: 'light', language: 'zh' },
-    dayClaims: [],
-    ...overrides
-  }
-}
 
 describe('内容版本 v6 与 manifest 一致性（D-20261128-131）', () => {
   it('当前内容版本 = 6，保留 v1/v2/v3/v6 四个建筑内容包', () => {

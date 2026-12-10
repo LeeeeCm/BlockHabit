@@ -1,4 +1,6 @@
-你接手 BlockHabit（F:\PROJECT001\BlockHabit）的一个未完成视觉任务：把桌宠改成「凹字形积木猫 + 机器人」的正视图。
+历史提示词（2026-12-07 标注）。桌宠蓝图已在 0.2.5 下线。当前任务入口为根目录 GOAL.md；此提示词保留供回溯。
+
+原提示词：你接手 BlockHabit（F:\PROJECT001\BlockHabit）的一个未完成视觉任务：把桌宠改成「凹字形积木猫 + 机器人」的正视图。
 
 第一步：完整读 F:\PROJECT001\BlockHabit\docs\handoff\pet-front-handoff.md，那是现状说明、用户需求、已知遗留问题、截图方法、硬规则。读完再动手。
 

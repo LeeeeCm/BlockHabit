@@ -1,34 +1,8 @@
-import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { act } from 'react'
+import { renderReact as render } from '../testSupport/react'
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest'
 import { BottomTabBar } from './BottomTabBar'
 import * as platform from '../platform'
-
-function render(ui: React.ReactElement) {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  act(() => {
-    root.render(ui)
-  })
-  return {
-    container,
-    unmount: () => {
-      act(() => {
-        root.unmount()
-      })
-      container.remove()
-    },
-    getByTestId: (testId: string) => {
-      const el = container.querySelector(`[data-testid="${testId}"]`)
-      if (!el) throw new Error(`Element with data-testid="${testId}" not found`)
-      return el as HTMLElement
-    },
-    queryByTestId: (testId: string) => {
-      return container.querySelector(`[data-testid="${testId}"]`) as HTMLElement | null
-    }
-  }
-}
 
 describe('BottomTabBar component', () => {
   let hapticSpy: MockInstance

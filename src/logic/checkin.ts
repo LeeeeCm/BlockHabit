@@ -1,12 +1,16 @@
 import type { CheckIn, DayClaim, Habit } from '../types'
-import { addDays, parseKey, todayKey, weekStart, dateKey } from './dates'
+import { addDays, parseKey, parseTimestamp, todayKey, dateKey } from './dates'
+import { checkInIndexOf, dayNumberOf, liveCheckInsOn, weekIndexOf, weekdayOf } from './checkInIndex'
 
 export type CanCheckInResult =
   { ok: true } | { ok: false; reason: 'no-habit' | 'archived' | 'already' | 'weekly-full' }
 
-/** 该习惯在指定日期的有效（未撤销）打卡；墓碑打卡对所有统计与判定不可见 */
+/**
+ * 该习惯在指定日期的有效（未撤销）打卡；墓碑打卡对所有统计与判定不可见。
+ * 结果是索引内部数组：只读，不要原地修改。
+ */
 export function dayCheckInsFor(checkIns: CheckIn[], habitId: string, day: string): CheckIn[] {
-  return checkIns.filter((c) => c.habitId === habitId && c.date === day && !c.deletedAt)
+  return liveCheckInsOn(checkInIndexOf(checkIns), habitId, day)
 }
 /** 该习惯在指定日期的累计步进数值（针对 counter 习惯） */
 export function dayCounterValue(checkIns: CheckIn[], habitId: string, day: string): number {
@@ -15,25 +19,15 @@ export function dayCounterValue(checkIns: CheckIn[], habitId: string, day: strin
 
 /** 该习惯在 day 所在自然周（周一起）内的有效打卡数 */
 export function weekCountFor(checkIns: CheckIn[], habitId: string, day: string): number {
-  const start = weekStart(parseKey(day))
-  const end = new Date(start)
-  end.setDate(end.getDate() + 7)
-  return checkIns.filter((c) => {
-    if (c.deletedAt) return false
-    if (c.habitId !== habitId) return false
-    const d = parseKey(c.date)
-    return d >= start && d < end
-  }).length
+  const no = dayNumberOf(day)
+  if (Number.isNaN(no)) return 0
+  return checkInIndexOf(checkIns).days.get(habitId)?.weekCounts.get(weekIndexOf(no)) ?? 0
 }
 
 /** 判断某习惯在指定日期是否为设定的执行日 */
 export function isHabitDueOnDay(habit: Habit, day: string): boolean {
-  if (habit.frequency.type === 'daily') return true
-  if (habit.frequency.type === 'weekly') return true
   if (habit.frequency.type === 'custom') {
-    const d = parseKey(day)
-    const isoDay = d.getDay() === 0 ? 7 : d.getDay()
-    return habit.frequency.days.includes(isoDay)
+    return habit.frequency.days.includes(weekdayOf(dayNumberOf(day)))
   }
   return true
 }
@@ -46,9 +40,6 @@ export function habitMetOnDay(habit: Habit, checkIns: CheckIn[], day: string): b
   if (habit.kind === 'counter') {
     return dayCounterValue(checkIns, habit.id, day) >= (habit.targetValue ?? 1)
   }
-  if (habit.frequency.type === 'daily' || habit.frequency.type === 'custom') {
-    return dayCheckInsFor(checkIns, habit.id, day).length > 0
-  }
   if (habit.frequency.type === 'weekly') {
     // 今日打卡即视为今日成功；本周配额满后，本周剩余日期继续显示完成
     return (
@@ -56,7 +47,7 @@ export function habitMetOnDay(habit: Habit, checkIns: CheckIn[], day: string): b
       weekCountFor(checkIns, habit.id, day) >= habit.frequency.times
     )
   }
-  return false
+  return dayCheckInsFor(checkIns, habit.id, day).length > 0
 }
 
 /**
@@ -103,9 +94,7 @@ export function canCheckIn(
 
 /** 当日所有未归档习惯都达标（空习惯列表不算） */
 export function isDayComplete(habits: Habit[], checkIns: CheckIn[], day: string): boolean {
-  const active = habits.filter((h) => !h.archivedAt)
-  if (active.length === 0) return false
-  return active.every((h) => habitMetOnDay(h, checkIns, day))
+  return canClaimDay(habits, checkIns, [], day).ok
 }
 
 export type CanClaimDayResult =
@@ -129,8 +118,9 @@ export function canClaimDay(
   if (dayClaims.some((c) => c.date === day)) return { ok: false, reason: 'already' }
   const active = habits.filter((h) => !h.archivedAt)
   if (active.length === 0) return { ok: false, reason: 'no-habits' }
-  if (!active.every((h) => habitMetOnDay(h, checkIns, day)))
+  if (!active.every((h) => habitMetOnDay(h, checkIns, day))) {
     return { ok: false, reason: 'incomplete' }
+  }
   return { ok: true }
 }
 
@@ -138,8 +128,8 @@ export function canClaimDay(
 export function habitActiveOnDay(h: Habit, day: string): boolean {
   const d = parseKey(day)
   const next = addDays(d, 1)
-  if (new Date(h.createdAt) >= next) return false
-  if (h.archivedAt && new Date(h.archivedAt) < d) return false
+  if (parseTimestamp(h.createdAt) >= next.getTime()) return false
+  if (h.archivedAt && parseTimestamp(h.archivedAt) < d.getTime()) return false
   return true
 }
 

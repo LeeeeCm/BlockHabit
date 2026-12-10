@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('@tauri-apps/plugin-fs', () => ({
   readDir: vi.fn(),
+  mkdir: vi.fn(),
   readTextFile: vi.fn(),
   writeTextFile: vi.fn(),
   remove: vi.fn(),
@@ -123,7 +124,7 @@ describe('backups · 读取与恢复', () => {
     expect(await readBackup('blockhabit-backup-x.json')).toBeNull()
   })
 
-  it('readBackup 接受 v1 旧档并迁移', async () => {
+  it('readBackup 拒绝退役的 v1 档', async () => {
     readTextFile.mockResolvedValue(
       JSON.stringify({
         schemaVersion: 1,
@@ -144,12 +145,38 @@ describe('backups · 读取与恢复', () => {
       })
     )
     const state = await readBackup('blockhabit-backup-2026-11-10T02-00-00-000Z.json')
-    expect(state).not.toBeNull()
-    expect(state?.schemaVersion).toBe(2)
+    expect(state).toBeNull()
   })
 })
 
 describe('backups · 创建与目录', () => {
+  it('creates a manual snapshot before the app data directory exists', async () => {
+    let directoryExists = false
+    vi.mocked(fsPlugin.mkdir).mockImplementationOnce(async () => {
+      directoryExists = true
+    })
+    writeTextFile.mockImplementationOnce(async () => {
+      if (!directoryExists) throw new Error('missing directory')
+    })
+    readDir.mockResolvedValue([])
+
+    expect(await createBackup(JSON.parse(archive()))).toBe(true)
+    expect(writeTextFile).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a completed manual snapshot successful when pruning older backups fails', async () => {
+    writeTextFile.mockResolvedValueOnce(undefined)
+    readDir.mockResolvedValueOnce(
+      Array.from({ length: 6 }, (_, i) =>
+        entry(`blockhabit-manual-2026-11-10T00-00-0${i}-000Z.json`)
+      )
+    )
+    remove.mockRejectedValueOnce(new Error('old snapshot locked'))
+
+    expect(await createBackup(JSON.parse(archive()))).toBe(true)
+    expect(remove).toHaveBeenCalledTimes(1)
+  })
+
   it('createBackup 写入 manual 前缀文件并保留最多 5 份', async () => {
     readDir.mockResolvedValue(
       Array.from({ length: 6 }, (_, i) =>

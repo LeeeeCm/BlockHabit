@@ -5,7 +5,29 @@ export const THEME_CACHE_KEY = 'blockhabit-theme'
 export const LANG_CACHE_KEY = 'blockhabit-lang'
 
 const THEMES: readonly Theme[] = ['light', 'dark', 'oat', 'fog']
-const LANGS: readonly Language[] = ['zh', 'en']
+
+function isTheme(theme: unknown): theme is Theme {
+  return typeof theme === 'string' && (THEMES as readonly string[]).includes(theme)
+}
+
+function isLanguage(lang: unknown): lang is Language {
+  return lang === 'zh' || lang === 'en'
+}
+
+/** 存档读取与外观预读共享旧档默认值。 */
+export function normalizeAppearance(
+  theme: unknown,
+  language: unknown
+): { theme: Theme; language: Language } {
+  return {
+    theme: isTheme(theme) ? theme : 'light',
+    language: isLanguage(language)
+      ? language
+      : typeof navigator !== 'undefined' && navigator.language?.startsWith('zh')
+        ? 'zh'
+        : 'en'
+  }
+}
 
 function safeGet(key: string): string | null {
   try {
@@ -33,11 +55,11 @@ export function applyCachedAppearance(
 ): void {
   if (!doc) return
   const theme = safeGet(THEME_CACHE_KEY)
-  if (theme && (THEMES as readonly string[]).includes(theme)) {
+  if (isTheme(theme)) {
     doc.documentElement.dataset.theme = theme
   }
   const lang = safeGet(LANG_CACHE_KEY)
-  if (lang && (LANGS as readonly string[]).includes(lang)) {
+  if (isLanguage(lang)) {
     doc.documentElement.lang = lang
   }
 }

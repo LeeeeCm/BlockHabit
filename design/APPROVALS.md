@@ -30,4 +30,4 @@
 
 | id | 类型 | 目标 | 状态 | 申请人 | 审核人 |
 |---|---|---|---|---|---|
-| AP-20261127-001 | delete-asset | `src/logic/blueprints/generatorsV4.ts`（pet-cat / pet-bot 建筑数据） | pending | Claude Code | pending |
+| AP-20261127-001 | delete-asset | `src/logic/blueprints/generatorsV4.ts`（pet-cat / pet-bot 建筑数据） | done | Claude Code | LeeCM / 2026-12-10 / 未提交（维护者在对话中批准，授权 Codex 登记） |

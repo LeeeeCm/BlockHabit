@@ -5,7 +5,7 @@
  * 作用：把 design/README.md 里的三条纪律变成可执行的门禁
  *   1. 每条设计必须有记录文件（records/D-YYYYMMDD-NNN-slug.md）且登记进 index.json 与 RECORDS.md
  *   2. 记录状态必须合法；approved/implemented/revoked 必须由人类填写审核人（reviewer !== pending）
- *   3. 相对 git HEAD 的删除必须先在 APPROVALS.md 取得人工批准（approved/done）
+ *   3. 提交范围、暂存区和工作区内的设计资产删除须经人工批准（approved/done）
  *
  * 用法：
  *   node scripts/design-ledger.mjs            # 校验（有错退出码 1）
@@ -78,6 +78,7 @@ export function parseFrontMatter(raw) {
   if (end === -1) return { data: null, body: text, error: 'front-matter 未闭合（缺少结束的 ---）' }
   const head = text.slice(3, end)
   const body = text.slice(end + 4)
+  /** @type {Record<string, string | string[]>} */
   const data = {}
   for (const line of head.split(/\r?\n/)) {
     if (!line.trim() || line.trim().startsWith('#')) continue
@@ -111,6 +112,130 @@ function git(args) {
     })
   } catch {
     return null
+  }
+}
+
+const THEME_CSS = 'src/theme.css'
+const PROTECTED_PATHS = [
+  'design/',
+  THEME_CSS,
+  'src-tauri/icons/',
+  ':(glob)src/logic/blueprints/generators*.ts'
+]
+
+function comparisonBase(errors) {
+  const eventName = process.env.GITHUB_EVENT_NAME
+  if (eventName === 'pull_request' || eventName === 'push') {
+    try {
+      const payload = fs.readFileSync(process.env.GITHUB_EVENT_PATH ?? '', 'utf8')
+      const event = JSON.parse(payload)
+      const sha = eventName === 'pull_request' ? event.pull_request?.base?.sha : event.before
+      if (typeof sha !== 'string' || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(sha)) {
+        throw new Error('CI base SHA missing')
+      }
+      if (eventName === 'pull_request' || !/^0+$/.test(sha)) {
+        const base =
+          eventName === 'pull_request'
+            ? git(['merge-base', 'HEAD', sha])
+            : git(['rev-parse', '--verify', `${sha}^{commit}`])
+        if (!base) errors.push('无法解析 CI 的设计删除比较基点，请检出完整 Git 历史')
+        return base?.trim() ?? null
+      }
+    } catch {
+      errors.push('无法读取 CI 的设计删除比较基点')
+      return null
+    }
+  }
+  return git(['rev-parse', '--verify', '--quiet', 'HEAD^'])?.trim() ?? null
+}
+
+function approvedDeletionTargets(approvals) {
+  const targets = new Set()
+  for (const line of approvals.split(/\r?\n/)) {
+    const [, id, type, target, status, , reviewer] = line
+      .trim()
+      .split('|')
+      .map((cell) => cell.trim())
+    if (!/^AP-\d{8}-\d{3}$/.test(id ?? '')) continue
+    if (type !== 'delete-record' && type !== 'delete-asset') continue
+    if (
+      (status !== 'approved' && status !== 'done') ||
+      !reviewer ||
+      /pending/i.test(reviewer) ||
+      !/\d{4}-\d{2}-\d{2}/.test(reviewer)
+    )
+      continue
+    const paths = [...target.matchAll(/`([^`]+)`/g)].map((match) => match[1])
+    for (const value of paths.length ? paths : [target]) targets.add(value)
+  }
+  return targets
+}
+
+function themeTokenCounts(css) {
+  const tokens = new Map()
+  const declarations = css.replace(/\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g, '')
+  for (const [, name] of declarations.matchAll(/(?:^|[;{])\s*(--[\w-]+)\s*:/g)) {
+    tokens.set(name, (tokens.get(name) ?? 0) + 1)
+  }
+  return tokens
+}
+
+function collectRemovedThemeTokens(before, after, removed) {
+  if (before === null || after === null) return
+  const remaining = themeTokenCounts(after)
+  for (const [name, count] of themeTokenCounts(before)) {
+    if ((remaining.get(name) ?? 0) < count) removed.add(`${THEME_CSS}#${name}`)
+  }
+}
+
+function checkDesignDeletions(approvals, errors, warnings) {
+  const headFiles = git([
+    'ls-tree',
+    '-r',
+    '--name-only',
+    '-z',
+    'HEAD',
+    '--',
+    'design/',
+    THEME_CSS,
+    'src-tauri/icons/',
+    'src/logic/blueprints/'
+  ])
+  if (headFiles === null) {
+    const message = '无法读取 git HEAD，无法验证设计删除'
+    if (process.env.GITHUB_ACTIONS === 'true') errors.push(message)
+    else warnings.push(message)
+    return
+  }
+  const base = comparisonBase(errors)
+  const removed = new Set()
+  for (const file of headFiles.split('\0').filter(Boolean)) {
+    if (
+      file.startsWith('src/logic/blueprints/') &&
+      !/^src\/logic\/blueprints\/generators[^/]*\.ts$/.test(file)
+    )
+      continue
+    if (!fs.existsSync(path.join(ROOT, file))) removed.add(file)
+  }
+  const deletionArgs = ['--no-renames', '--diff-filter=D', '--name-only', '-z']
+  const comparisons = [['--cached', 'HEAD'], ...(base ? [[base, 'HEAD']] : [])]
+  for (const range of comparisons) {
+    const changes = git(['diff', ...deletionArgs, ...range, '--', ...PROTECTED_PATHS])
+    if (changes === null) errors.push('无法读取 Git 差异，无法验证设计删除')
+    else for (const file of changes.split('\0').filter(Boolean)) removed.add(file)
+  }
+
+  const headTheme = git(['show', `HEAD:${THEME_CSS}`])
+  if (base) collectRemovedThemeTokens(git(['show', `${base}:${THEME_CSS}`]), headTheme, removed)
+  collectRemovedThemeTokens(headTheme, git(['show', `:${THEME_CSS}`]), removed)
+  collectRemovedThemeTokens(headTheme, readIfExists(path.join(ROOT, THEME_CSS)), removed)
+
+  const approved = approvedDeletionTargets(approvals)
+  for (const file of removed) {
+    const record = file.startsWith('design/records/') ? path.basename(file) : ''
+    const id = record.match(RECORD_FILE_RE)?.[1]
+    if (approved.has(file) || (record && approved.has(record)) || (id && approved.has(id))) continue
+    errors.push(`检测到未审批删除：${file} —— 请先在 design/APPROVALS.md 取得人工批准`)
   }
 }
 
@@ -258,37 +383,9 @@ export function checkDesignLedger() {
     }
   }
 
-  // 4. 未审批删除检测（对照 git HEAD）
+  // 4. 检查提交范围、暂存区和工作区的设计资产删除
   const approvals = readIfExists(path.join(designDir, 'APPROVALS.md')) ?? ''
-  const headFiles = git(['ls-tree', '-r', '--name-only', 'HEAD', 'design/'])
-  if (headFiles == null) {
-    warnings.push('无法读取 git HEAD，跳过删除检测')
-  } else {
-    const tracked = headFiles.split(/\r?\n/).filter(Boolean)
-    for (const rel of tracked) {
-      if (
-        !rel.endsWith('.md') &&
-        !rel.endsWith('.json') &&
-        !rel.endsWith('.svg') &&
-        !rel.endsWith('.png') &&
-        !rel.endsWith('.jpg')
-      )
-        continue
-      const abs = path.join(ROOT, rel)
-      if (fs.existsSync(abs)) continue
-      // 已删除：必须有已批准/已完成的审批条目指向它
-      const approved = approvals
-        .split(/\r?\n/)
-        .filter(
-          (line) =>
-            line.includes(rel) ||
-            (rel.startsWith('design/records/') && line.includes(path.basename(rel)))
-        )
-        .some((line) => /\b(approved|done)\b/.test(line))
-      if (!approved)
-        errors.push(`检测到未审批删除：${rel} —— 请先在 design/APPROVALS.md 取得人工批准`)
-    }
-  }
+  checkDesignDeletions(approvals, errors, warnings)
 
   return { ok: errors.length === 0, errors, warnings, records }
 }

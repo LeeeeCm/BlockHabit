@@ -1,9 +1,11 @@
+import { emptyArchive } from '../testSupport/fixtures'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import {
   createLocalStorageAdapter,
   validateState,
   sanitizeState,
   loadAndMigrate,
+  normalizeState,
   prepareImport,
   STATE_KEY,
   CORRUPT_BACKUP_KEY,
@@ -12,16 +14,7 @@ import {
 import type { AppState } from '../types'
 
 function emptyState(): AppState {
-  return {
-    schemaVersion: SCHEMA_VERSION,
-    habits: [],
-    checkIns: [],
-    builds: [],
-    activeBlueprintId: 'castle',
-    completedBlueprintIds: [],
-    settings: { theme: 'light', language: 'zh' },
-    dayClaims: []
-  }
+  return emptyArchive({ activeBlueprintId: 'castle' })
 }
 
 function validState(): AppState {
@@ -51,6 +44,24 @@ describe('localStorage adapter', () => {
     const a = createLocalStorageAdapter()
     expect((await a.load()).state).toBeNull()
   })
+
+  it.each(['{ damaged JSON', 'null'])(
+    'holds writes if the damaged archive cannot be backed up (%s)',
+    async (raw) => {
+      localStorage.setItem(STATE_KEY, raw)
+      const failBackup = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+        throw new Error('storage quota')
+      })
+      try {
+        const loaded = await createLocalStorageAdapter().load()
+        expect(loaded).toMatchObject({ state: null, loadFailed: true })
+        expect(loaded.corruptRecovered).toBeUndefined()
+        expect(localStorage.getItem(STATE_KEY)).toBe(raw)
+      } finally {
+        failBackup.mockRestore()
+      }
+    }
+  )
 
   it('roundtrips state', async () => {
     const a = createLocalStorageAdapter()
@@ -251,6 +262,42 @@ describe('sanitizeState (lenient, for local load)', () => {
     expect(sanitizeState({ ...emptyState(), settings: 'x' })).toBeNull()
   })
 
+  it('normalizes custom days to valid weekdays (strict path rejects them, lenient must repair)', () => {
+    // 严格校验（导入/同步）会整体拒绝越界星期；宽松读档只兜底了「空 days」，
+    // [0, 8, 9] 这种却能进内存 —— 而 currentStreak 遇到「没有合法星期」会无限回溯。
+    const withDays = (days: unknown): AppState => ({
+      ...validState(),
+      habits: [{ ...validState().habits[0], frequency: { type: 'custom', days } as never }]
+    })
+    // 全部非法 → 与空 days 同口径，回落到工作日
+    expect(sanitizeState(withDays([0, 8, 9]))!.habits[0].frequency).toEqual({
+      type: 'custom',
+      days: [1, 2, 3, 4, 5]
+    })
+    // 混入非法值 → 只保留合法星期，习惯本身保留
+    const mixed = sanitizeState(withDays([3, 0, 1, 7.5, '2']))!.habits[0].frequency
+    expect(mixed.type).toBe('custom')
+    expect(mixed.type === 'custom' && mixed.days).toEqual([3, 1])
+    // 非数组（损坏档）→ 同样回落，不抛错
+    expect(sanitizeState(withDays('everyday'))!.habits[0].frequency).toEqual({
+      type: 'custom',
+      days: [1, 2, 3, 4, 5]
+    })
+    // weekly times 坏了同理：修复为每周 1 次，而不是把整个习惯丢掉（历史还在）
+    const badWeekly = sanitizeState({
+      ...validState(),
+      habits: [{ ...validState().habits[0], frequency: { type: 'weekly', times: 0 } as never }]
+    })!
+    expect(badWeekly.habits[0].frequency).toEqual({ type: 'weekly', times: 1 })
+    // 排期类型本身不认识（缺 frequency / 未知类型）→ 仍然丢弃，这属于记录损坏而非字段损坏
+    expect(
+      sanitizeState({
+        ...validState(),
+        habits: [{ ...validState().habits[0], frequency: 'daily' } as never]
+      })!.habits
+    ).toHaveLength(0)
+  })
+
   it('coerces invalid settings fields via normalizeState (theme fallback)', () => {
     const s = validState()
     ;(s.settings as unknown as Record<string, unknown>).theme = 'neon'
@@ -260,100 +307,23 @@ describe('sanitizeState (lenient, for local load)', () => {
   })
 })
 
-describe('v1 → v2 migration', () => {
-  function v1State() {
-    return {
-      schemaVersion: 1,
-      habits: [
-        {
-          id: 'h1',
-          name: '读书',
-          frequency: { type: 'daily' },
-          createdAt: '2026-08-01T00:00:00.000Z'
-        }
-      ],
-      checkIns: [
-        // v1 遗留：带 rewardBlockIndex、无 blueprintId
-        {
-          id: 'c1',
-          habitId: 'h1',
-          date: '2026-08-10',
-          at: '2026-08-10T09:00:00.000Z',
-          placedBlockId: 'b1',
-          rewardBlockIndex: 0
-        }
-      ],
-      builds: [
-        {
-          id: 'b1',
-          blueprintId: 'castle',
-          index: 0,
-          placedAt: '2026-08-10T09:00:00.000Z',
-          fromHabitId: 'h1',
-          bonus: false
-        },
-        {
-          id: 'day1',
-          blueprintId: 'castle',
-          index: 1,
-          placedAt: '2026-08-10T20:00:00.000Z',
-          fromHabitId: '__day__',
-          bonus: true
-        }
-      ],
-      activeBlueprintId: 'castle',
-      completedBlueprintIds: [],
-      settings: { theme: 'light', language: 'zh' },
-      dayClaims: ['2026-08-10']
+describe('退役的 v1 存档', () => {
+  it('浏览器启动遇到退役的 v1 档时挂起持久化并保护原件', async () => {
+    const raw = JSON.stringify({ ...validState(), schemaVersion: 1 })
+    localStorage.setItem(STATE_KEY, raw)
+    try {
+      const result = await createLocalStorageAdapter().load()
+      expect(result).toMatchObject({ state: null, loadFailed: true })
+      expect(localStorage.getItem(STATE_KEY)).toBe(raw)
+    } finally {
+      localStorage.removeItem(STATE_KEY)
     }
-  }
-
-  it('upgrades dayClaims to DayClaim[] with backfilled blockId/blueprintId', () => {
-    const r = loadAndMigrate(v1State())
-    expect(r.state).not.toBeNull()
-    if (!r.state) return
-    expect(r.state.schemaVersion).toBe(SCHEMA_VERSION)
-    expect(r.state.dayClaims).toEqual([
-      {
-        date: '2026-08-10',
-        claimedAt: '2026-08-10T12:00:00.000Z',
-        blockId: 'day1',
-        blueprintId: 'castle'
-      }
-    ])
-    expect(r.state.deletedDayClaims).toEqual([])
   })
 
-  it('backfills checkIn.blueprintId from placed blocks and drops rewardBlockIndex', () => {
-    const r = loadAndMigrate(v1State())
-    expect(r.state).not.toBeNull()
-    if (!r.state) return
-    const c1 = r.state.checkIns[0]
-    expect(c1.blueprintId).toBe('castle')
-    expect('rewardBlockIndex' in c1).toBe(false)
-  })
-
-  it('imports legacy v1 exports through prepareImport', () => {
-    const prepared = prepareImport(v1State())
-    expect(prepared).not.toBeNull()
-    expect(prepared!.schemaVersion).toBe(SCHEMA_VERSION)
-    expect(prepared!.dayClaims[0].blockId).toBe('day1')
-  })
-
-  it('migrates v1 archives with empty dayClaims (prepareImport must not skip via v2 fast path)', () => {
-    const s = { ...v1State(), dayClaims: [] }
-    const prepared = prepareImport(s)
-    expect(prepared).not.toBeNull()
-    expect(prepared!.schemaVersion).toBe(SCHEMA_VERSION)
-    // 迁移必须生效：checkIn.blueprintId 已回填（否则合并重建会丢块）
-    expect(prepared!.checkIns[0].blueprintId).toBe('castle')
-    expect(prepared!.deletedDayClaims).toEqual([])
-  })
-
-  it('rejects malformed v1 archives after migration attempt', () => {
-    const bad = v1State() as Record<string, unknown>
-    bad.habits = [{ id: '', name: 'no-name', frequency: { type: 'daily' }, createdAt: 'x' }]
-    expect(prepareImport(bad)).toBeNull()
+  it('严格校验与清洗都拒绝 v1 档', () => {
+    const old = { ...validState(), schemaVersion: 1 }
+    expect(validateState(old)).toEqual({ ok: false, error: 'schema-version' })
+    expect(sanitizeState(old)).toBeNull()
   })
 })
 
@@ -372,5 +342,287 @@ describe('loadAndMigrate (current version)', () => {
     const r = loadAndMigrate(s)
     expect(r.state).toBeNull()
     expect('needsUpgrade' in r && r.needsUpgrade).toBe(true)
+  })
+})
+
+describe('展台墓碑与落位时间戳的校验与清洗', () => {
+  it('validateState：两类墓碑是可选字段，出现时必须合法', () => {
+    const withTomb = (showcaseTombstones: unknown) => ({ ...validState(), showcaseTombstones })
+    expect(validateState(withTomb({ plant: '2026-12-02T10:00:00.000Z' })).ok).toBe(true)
+    expect(
+      validateState({
+        ...validState(),
+        deletedSandboxes: [{ id: 'sandbox-2', deletedAt: '2026-12-02T10:00:00.000Z' }]
+      }).ok
+    ).toBe(true)
+    expect(validateState(withTomb({ ghost: '2026-12-02T10:00:00.000Z' })).ok).toBe(false)
+    expect(validateState(withTomb({ plant: 'not-a-date' })).ok).toBe(false)
+    expect(validateState(withTomb('x')).ok).toBe(false)
+    expect(
+      validateState({ ...validState(), deletedSandboxes: [{ id: '', deletedAt: 'x' }] }).ok
+    ).toBe(false)
+  })
+
+  it('宽松读档：合法的保留、非法的丢弃，并随存档往返', async () => {
+    const a = createLocalStorageAdapter()
+    const s = validState()
+    s.showcaseSandboxes = [
+      {
+        id: 'sandbox-1',
+        placements: [
+          { blueprintId: 'plant', gridX: 1, gridY: 1, placedAt: '2026-12-01T10:00:00.000Z' },
+          { blueprintId: 'castle', gridX: 2, gridY: 2, placedAt: 'garbage' }
+        ]
+      }
+    ]
+    s.activeSandboxId = 'sandbox-1'
+    s.showcaseTombstones = {
+      coffee: '2026-12-02T10:00:00.000Z',
+      ghost: '2026-12-02T10:00:00.000Z',
+      castle: 'nope'
+    }
+    s.deletedSandboxes = [
+      { id: 'sandbox-9', deletedAt: '2026-12-02T10:00:00.000Z' },
+      { id: 'bad', deletedAt: 'nope' }
+    ]
+    await a.save(s)
+    const loaded = (await a.load()).state!
+    expect(loaded.showcaseTombstones).toEqual({ coffee: '2026-12-02T10:00:00.000Z' })
+    expect(loaded.deletedSandboxes).toEqual([
+      { id: 'sandbox-9', deletedAt: '2026-12-02T10:00:00.000Z' }
+    ])
+    expect(loaded.showcaseSandboxes?.[0].placements).toEqual([
+      { blueprintId: 'plant', gridX: 1, gridY: 1, placedAt: '2026-12-01T10:00:00.000Z' },
+      { blueprintId: 'castle', gridX: 2, gridY: 2 }
+    ])
+  })
+})
+
+describe('铭言写入时间戳的校验与清洗', () => {
+  it('validateState：可选字段，出现时键必须是已知蓝图、值必须是可解析时间', () => {
+    const withAt = (foundationNoteUpdatedAt: unknown) => ({
+      ...validState(),
+      foundationNoteUpdatedAt
+    })
+    expect(validateState(withAt({ plant: '2026-12-02T10:00:00.000Z' })).ok).toBe(true)
+    expect(validateState(withAt({ ghost: '2026-12-02T10:00:00.000Z' })).ok).toBe(false)
+    expect(validateState(withAt({ plant: 'nope' })).ok).toBe(false)
+  })
+
+  it('宽松读档丢弃非法条目；全部非法时不保留该字段', async () => {
+    const a = createLocalStorageAdapter()
+    const s = validState()
+    s.foundationNoteUpdatedAt = {
+      plant: '2026-12-02T10:00:00.000Z',
+      ghost: '2026-12-02T10:00:00.000Z',
+      castle: 'nope'
+    }
+    await a.save(s)
+    expect((await a.load()).state!.foundationNoteUpdatedAt).toEqual({
+      plant: '2026-12-02T10:00:00.000Z'
+    })
+    const allBad = validState()
+    allBad.foundationNoteUpdatedAt = { ghost: '2026-12-02T10:00:00.000Z' }
+    await a.save(allBad)
+    expect((await a.load()).state!.foundationNoteUpdatedAt).toBeUndefined()
+  })
+})
+
+/**
+ * A3 回归：存档里的蓝图外键必须校验。
+ * 未知 activeBlueprintId / builds[].blueprintId 会让渲染层 getBlueprint 抛错 → 整树卸载白屏，
+ * 且坏档会被立即落盘形成 crash loop。
+ */
+function base(over: Record<string, unknown> = {}) {
+  return {
+    schemaVersion: 2,
+    habits: [],
+    checkIns: [],
+    builds: [],
+    activeBlueprintId: 'plant',
+    completedBlueprintIds: [],
+    settings: { theme: 'light', language: 'zh' },
+    ...over
+  }
+}
+
+function block(over: Record<string, unknown> = {}) {
+  return {
+    id: 'b1',
+    blueprintId: 'plant',
+    index: 0,
+    placedAt: new Date().toISOString(),
+    fromHabitId: 'h1',
+    bonus: false,
+    ...over
+  }
+}
+
+describe('存档蓝图外键校验', () => {
+  it('validateState 接受合法外键', () => {
+    const res = validateState(base({ builds: [block()] }))
+    expect(res.ok).toBe(true)
+  })
+
+  it('validateState 拒绝未知 activeBlueprintId', () => {
+    const res = validateState(base({ activeBlueprintId: 'ghost-castle' }))
+    expect(res.ok).toBe(false)
+  })
+
+  it('validateState 拒绝 builds 里的未知 blueprintId', () => {
+    const res = validateState(base({ builds: [block({ blueprintId: 'ghost-castle' })] }))
+    expect(res.ok).toBe(false)
+  })
+
+  it('validateState 拒绝 completedBlueprintIds 里的未知 id', () => {
+    const res = validateState(base({ completedBlueprintIds: ['plant', 'ghost-castle'] }))
+    expect(res.ok).toBe(false)
+  })
+
+  it('sanitizeState 把未知 activeBlueprintId 回落到第一座蓝图（不白屏）', () => {
+    const state = sanitizeState(base({ activeBlueprintId: 'ghost-castle' }))
+    expect(state).not.toBeNull()
+    expect(state!.activeBlueprintId).toBe('plant')
+  })
+
+  it('sanitizeState 丢弃未知蓝图的积木，保留合法积木', () => {
+    const state = sanitizeState(
+      base({
+        builds: [block(), block({ id: 'b2', blueprintId: 'ghost-castle', index: 1 })],
+        completedBlueprintIds: ['ghost-castle']
+      })
+    )
+    expect(state).not.toBeNull()
+    expect(state!.builds).toHaveLength(1)
+    expect(state!.builds[0].blueprintId).toBe('plant')
+    expect(state!.completedBlueprintIds).toEqual([])
+  })
+})
+
+function minimal(settings: Record<string, unknown>): AppState {
+  return { settings } as unknown as AppState
+}
+
+describe('normalizeState evening nudge defaults', () => {
+  it('defaults to disabled at 21:00 for old saves without the fields', () => {
+    const next = normalizeState(minimal({ theme: 'light', language: 'zh' }))
+    expect(next.settings.eveningNudgeEnabled).toBe(false)
+    expect(next.settings.eveningNudgeTime).toBe('21:00')
+  })
+
+  it('keeps a valid enabled choice', () => {
+    const next = normalizeState(minimal({ eveningNudgeEnabled: true, eveningNudgeTime: '20:30' }))
+    expect(next.settings.eveningNudgeEnabled).toBe(true)
+    expect(next.settings.eveningNudgeTime).toBe('20:30')
+  })
+
+  it('rejects invalid time strings', () => {
+    const next = normalizeState(minimal({ eveningNudgeTime: '9:5' }))
+    expect(next.settings.eveningNudgeTime).toBe('21:00')
+  })
+})
+
+function v1Archive() {
+  return {
+    schemaVersion: 1,
+    habits: [
+      {
+        id: 'h1',
+        name: '读书',
+        frequency: { type: 'daily' },
+        createdAt: '2026-01-01T00:00:00.000Z'
+      }
+    ],
+    checkIns: [
+      {
+        id: 'c1',
+        habitId: 'h1',
+        date: '2026-01-02',
+        at: '2026-01-02T08:00:00.000Z',
+        placedBlockId: 'b1',
+        rewardBlockIndex: 0
+      }
+    ],
+    builds: [
+      {
+        id: 'b1',
+        blueprintId: 'plant',
+        index: 0,
+        placedAt: '2026-01-02T08:00:00.000Z',
+        fromHabitId: 'h1',
+        bonus: false
+      },
+      // v1 的全勤块：fromHabitId 为 '__day__'
+      {
+        id: 'bDay',
+        blueprintId: 'plant',
+        index: 1,
+        placedAt: '2026-01-02T12:00:00.000Z',
+        fromHabitId: '__day__',
+        bonus: true
+      }
+    ],
+    activeBlueprintId: 'plant',
+    completedBlueprintIds: [],
+    settings: { theme: 'light', language: 'zh' },
+    // v1 形态：字符串数组
+    dayClaims: ['2026-01-02']
+  }
+}
+
+describe('存档导入', () => {
+  it.each([
+    ['带全勤日期', ['2026-01-02']],
+    ['无全勤记录', []]
+  ])('拒绝退役的 v1 档（%s）', (_label, dayClaims) => {
+    expect(prepareImport({ ...v1Archive(), dayClaims })).toBeNull()
+  })
+
+  function baseV2(): Record<string, unknown> {
+    return {
+      schemaVersion: 2,
+      habits: [
+        {
+          id: 'h1',
+          name: '读书',
+          frequency: { type: 'daily' },
+          createdAt: '2026-01-01T00:00:00.000Z'
+        }
+      ],
+      checkIns: [],
+      builds: [],
+      activeBlueprintId: 'plant',
+      completedBlueprintIds: [],
+      settings: { theme: 'light', language: 'zh' },
+      dayClaims: []
+    }
+  }
+
+  it('D-20261128-135：拒绝 checkIn 可选字段类型错误', () => {
+    const state = baseV2()
+    state.checkIns = [
+      {
+        id: 'c1',
+        habitId: 'h1',
+        date: '2026-01-02',
+        at: '2026-01-02T08:00:00.000Z',
+        note: 123 as unknown as string
+      }
+    ]
+    expect(prepareImport(state)).toBeNull()
+  })
+
+  it('D-20261128-135：拒绝 foundationNotes 非字符串值', () => {
+    const state = { ...baseV2(), foundationNotes: { plant: 123 } }
+    expect(prepareImport(state)).toBeNull()
+  })
+
+  it('D-20261128-135：合法 foundationNotes 保留', () => {
+    const state = { ...baseV2(), foundationNotes: { plant: 'hello' } }
+    expect(prepareImport(state)?.foundationNotes).toEqual({ plant: 'hello' })
+  })
+
+  it('prepareImport 拒绝损坏档', () => {
+    expect(prepareImport({ schemaVersion: 2, habits: 'nope' })).toBeNull()
   })
 })

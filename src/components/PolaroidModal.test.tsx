@@ -1,5 +1,5 @@
 import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import { renderReact } from '../testSupport/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PolaroidModal } from './PolaroidModal'
 import { getBlueprint } from '../logic/blueprints'
@@ -10,8 +10,7 @@ const zh = getTranslation('zh')
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-let root: Root | null = null
-let container: HTMLDivElement | null = null
+let mounted: ReturnType<typeof renderReact> | undefined
 
 beforeEach(() => {
   useAppStore.setState({
@@ -24,20 +23,13 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => root?.unmount())
-  container?.remove()
-  root = null
-  container = null
+  mounted?.unmount()
+  mounted = undefined
 })
 
 function renderModal() {
-  container = document.createElement('div')
-  document.body.appendChild(container)
-  root = createRoot(container)
-  act(() => {
-    root!.render(<PolaroidModal blueprint={getBlueprint('plant')} onClose={vi.fn()} />)
-  })
-  return container
+  mounted = renderReact(<PolaroidModal blueprint={getBlueprint('plant')} onClose={vi.fn()} />)
+  return mounted.container
 }
 
 describe('PolaroidModal 双面翻转（D-20261129-137）', () => {

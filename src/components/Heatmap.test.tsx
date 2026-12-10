@@ -2,8 +2,19 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { Heatmap } from './Heatmap'
+import { dayCompletionRatio, habitMetOnDay } from '../logic/checkin'
+import { getTranslation } from '../i18n'
 import { useAppStore } from '../store/appStore'
-import type { Habit } from '../types'
+import type { CheckIn, Habit } from '../types'
+
+vi.mock('../logic/checkin', async (importOriginal) => {
+  const checkin = await importOriginal<typeof import('../logic/checkin')>()
+  return {
+    ...checkin,
+    dayCompletionRatio: vi.fn(checkin.dayCompletionRatio),
+    habitMetOnDay: vi.fn(checkin.habitMetOnDay)
+  }
+})
 
 /**
  * C5 回归：热图键盘可达。
@@ -134,4 +145,53 @@ describe('Heatmap 键盘可达（C5）', () => {
     expect(group).not.toBeNull()
     expect(group?.getAttribute('aria-label')).toContain('13 周')
   })
+
+  it.each(['habit', 'all'] as const)(
+    'skips future %s calculations until a cell is explored and keeps the original labels',
+    (mode) => {
+      const habits = [habit]
+      const checkIns: CheckIn[] = [
+        { id: 'future', habitId: habit.id, date: '2026-11-12', at: '2026-11-12T10:00:00' }
+      ]
+      const onDayClick = vi.fn()
+      const query = vi.mocked(mode === 'habit' ? habitMetOnDay : dayCompletionRatio)
+      query.mockClear()
+      act(() => {
+        root?.render(
+          <Heatmap
+            habits={habits}
+            checkIns={checkIns}
+            habitId={mode === 'habit' ? habit.id : undefined}
+            weeks={1}
+            onDayClick={onDayClick}
+          />
+        )
+      })
+
+      const cells = [...container.querySelectorAll('button')]
+      const future = cells[3]
+      const t = getTranslation('zh')
+      expect(cells).toHaveLength(7)
+      expect(future.getAttribute('aria-disabled')).toBe('true')
+      expect(future.style.background).toBe('transparent')
+      expect
+        .soft(query.mock.calls.map((call) => call[2]))
+        .toEqual(['2026-11-09', '2026-11-10', '2026-11-11'])
+      query.mockClear()
+      act(() => future.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
+      expect(future.title).toBe(`2026-11-12 · ${mode === 'habit' ? t.stats.heatmapDone : '100%'}`)
+      expect(future.getAttribute('aria-label')).toBe(future.title)
+      expect.soft(query.mock.calls.map((call) => call[2])).toEqual(['2026-11-12'])
+      act(() => future.click())
+      expect(onDayClick).not.toHaveBeenCalled()
+
+      const next = cells[4]
+      act(() => next.focus())
+      expect(next.title).toBe(`2026-11-13 · ${mode === 'habit' ? t.stats.heatmapRepair : '0%'}`)
+      expect(next.getAttribute('aria-label')).toBe(next.title)
+      expect(document.activeElement).toBe(next)
+      act(() => cells[2].click())
+      expect(onDayClick).toHaveBeenCalledExactlyOnceWith('2026-11-11')
+    }
+  )
 })

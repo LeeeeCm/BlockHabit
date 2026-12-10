@@ -1,5 +1,7 @@
+import { recordingCanvasContext } from '../testSupport/canvas'
+import { atLocal, blueprintBlocks } from '../testSupport/fixtures'
 import { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { renderReact } from '../testSupport/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PlacedBlock } from '../types'
 import { BuildingArchiveModal } from './BuildingArchiveModal'
@@ -16,41 +18,8 @@ import * as detectModule from '../platform/detect'
  * - 嵌套拍立得在移动端被抬到抽屉之上（stacking wrapper），Esc 逐层关闭。
  */
 
-function createFakeContext(): CanvasRenderingContext2D {
-  const gradient = { addColorStop: () => undefined }
-  const target: Record<string, unknown> = {
-    measureText: (text: string) => ({ width: String(text).length * 7 }),
-    createLinearGradient: () => gradient,
-    createRadialGradient: () => gradient,
-    getTransform: () => ({ a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 })
-  }
-  return new Proxy(target, {
-    get(obj, prop) {
-      if (prop in obj) return obj[prop as string]
-      if (typeof prop !== 'string') return undefined
-      return () => undefined
-    },
-    set(obj, prop, value) {
-      obj[prop as string] = value
-      return true
-    }
-  }) as unknown as CanvasRenderingContext2D
-}
-
-function atLocal(date: string, hour = 12): string {
-  const [y, m, d] = date.split('-').map(Number)
-  return new Date(y, m - 1, d, hour, 0).toISOString()
-}
-
 function plantBuilds(): PlacedBlock[] {
-  return blueprints.plant.blocks.map((_, index) => ({
-    id: 'plant-' + index,
-    blueprintId: 'plant',
-    index,
-    placedAt: atLocal('2026-03-0' + (index + 1)),
-    fromHabitId: 'h1',
-    bonus: false
-  }))
+  return blueprintBlocks(blueprints.plant, (index) => atLocal('2026-03-0' + (index + 1)))
 }
 
 function seedCompletedPlant(): void {
@@ -73,21 +42,13 @@ function seedCompletedPlant(): void {
 }
 
 function renderModal(onClose: () => void) {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  act(() => {
-    root.render(<BuildingArchiveModal blueprintId="plant" onClose={onClose} />)
-  })
+  const mounted = renderReact(<BuildingArchiveModal blueprintId="plant" onClose={onClose} />)
+  const { container } = mounted
   return {
-    container,
-    query: (selector: string) => container.querySelector(selector) as HTMLElement | null,
+    ...mounted,
+    query: (selector: string) => container.querySelector<HTMLElement>(selector),
     queryAll: (selector: string) => Array.from(container.querySelectorAll<HTMLElement>(selector)),
-    text: () => container.textContent ?? '',
-    unmount: () => {
-      act(() => root.unmount())
-      container.remove()
-    }
+    text: () => container.textContent ?? ''
   }
 }
 
@@ -104,7 +65,9 @@ beforeEach(() => {
   seedCompletedPlant()
   getContextSpy = vi
     .spyOn(HTMLCanvasElement.prototype, 'getContext')
-    .mockImplementation((() => createFakeContext()) as unknown as HTMLCanvasElement['getContext'])
+    .mockImplementation(
+      (() => recordingCanvasContext(2).ctx) as unknown as HTMLCanvasElement['getContext']
+    )
   detectSpy = vi.spyOn(detectModule, 'detectPlatform').mockReturnValue('desktop')
 })
 

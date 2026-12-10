@@ -1,27 +1,38 @@
 import type { AppState } from '../types'
 import { SCHEMA_VERSION, loadAndMigrate, type LoadResult, type StorageAdapter } from './adapter'
 
-const FILE_NAME = 'blockhabit.json'
+export const STATE_FILE_NAME = 'blockhabit.json'
 const BACKUP_PREFIX = 'blockhabit-backup-'
 const BACKUP_KEEP = 5
 
 /** 临时文件序号：并发写时保证每笔写各用各的 tmp，避免互相截断 */
 let tmpSeq = 0
 
-async function statePath(): Promise<string> {
+async function resolveStatePaths(): Promise<{ dir: string; path: string }> {
   const { appDataDir, join } = await import('@tauri-apps/api/path')
   const dir = await appDataDir()
-  return join(dir, FILE_NAME)
+  return { dir, path: await join(dir, STATE_FILE_NAME) }
 }
 
 /** Tauri 桌面端：状态存 appDataDir/blockhabit.json，损坏时备份后重置 */
 export function createTauriStorageAdapter(): StorageAdapter {
+  let recoveryFile: { sequence: number; path: string } | undefined
+  let paths: ReturnType<typeof resolveStatePaths> | undefined
+  let directoryReady: Promise<void> | undefined
+
+  function statePaths() {
+    return (paths ??= resolveStatePaths().catch((error) => {
+      paths = undefined
+      throw error
+    }))
+  }
+
   return {
     async load(): Promise<LoadResult> {
       const { exists, readTextFile } = await import('@tauri-apps/plugin-fs')
       let path: string
       try {
-        path = await statePath()
+        path = (await statePaths()).path
       } catch (e) {
         return { state: null, loadFailed: true, detail: String(e) }
       }
@@ -46,17 +57,14 @@ export function createTauriStorageAdapter(): StorageAdapter {
       try {
         parsed = JSON.parse(raw)
       } catch {
-        await backupCorrupt(path, raw)
-        return { state: null, corruptRecovered: true }
+        return backupCorrupt(path, raw)
       }
       try {
         const migrated = loadAndMigrate(parsed)
-        if (migrated.state) return { state: migrated.state }
-        // needsUpgrade：来自更新版本应用的合法存档，不能当损坏覆盖
-        if (!migrated.needsUpgrade) await backupCorrupt(path, raw)
-        return { state: null, needsUpgrade: migrated.needsUpgrade }
+        if (migrated.state || migrated.needsUpgrade || migrated.loadFailed) return migrated
+        return backupCorrupt(path, raw)
       } catch (e) {
-        // 迁移/清洗崩溃：原文已备份，标记读取失败以挂起持久化
+        // 迁移异常时尝试备份，并挂起持久化以保护原件。
         await backupCorrupt(path, raw)
         return { state: null, loadFailed: true, detail: String(e) }
       }
@@ -65,23 +73,42 @@ export function createTauriStorageAdapter(): StorageAdapter {
     async save(state: AppState): Promise<void> {
       // Platform-specific Tauri plugin: dynamically imported to avoid crashing in browser / web environments
       const { mkdir, writeTextFile, rename } = await import('@tauri-apps/plugin-fs')
-      const { appDataDir } = await import('@tauri-apps/api/path')
-      const dir = await appDataDir()
-      await mkdir(dir, { recursive: true })
-      const path = await statePath()
+      const { dir, path } = await statePaths()
+      const prepared = (directoryReady ??= mkdir(dir, { recursive: true }).catch((error) => {
+        directoryReady = undefined
+        throw error
+      }))
+      await prepared
       // 唯一临时文件名：并发写时两笔写不会共用同一个 tmp 互相截断
-      const tmpPath = `${path}.${++tmpSeq}.tmp`
+      const sequence = ++tmpSeq
+      const tmpPath = `${path}.${sequence}.tmp`
       const json = JSON.stringify(state)
       // 先写入临时文件，再原子重命名替换，防止进程中断或系统断电导致主存档被截断或损毁
-      await writeTextFile(tmpPath, json)
+      try {
+        await writeTextFile(tmpPath, json)
+      } catch (error) {
+        // 运行中目录可能被移除，下一次保存重新准备目录。
+        if (directoryReady === prepared) directoryReady = undefined
+        throw error
+      }
       try {
         await rename(tmpPath, path)
       } catch (err) {
-        // 不再回退「直接覆盖主档」：该回退是非原子写，可能留下半截 JSON。
-        // 保留 tmp（其中是最新完整状态，便于人工恢复）并抛出，由持久化层置 saveError 提示用户。
+        // 保留序号最新的完整临时文件供恢复。先写完新快照，再清理本次会话中被替代的旧快照。
+        const previous = recoveryFile
+        if (previous && previous.sequence > sequence) {
+          await removeObsoleteTemp(tmpPath)
+        } else {
+          recoveryFile = { sequence, path: tmpPath }
+          if (previous) await removeObsoleteTemp(previous.path)
+        }
         throw err
       }
-      // 失败直接抛出（磁盘满/杀软锁定等），由持久化层捕获后上报 UI
+      if (recoveryFile && recoveryFile.sequence < sequence) {
+        const obsolete = recoveryFile.path
+        recoveryFile = undefined
+        await removeObsoleteTemp(obsolete)
+      }
     },
 
     async backup(state: AppState): Promise<void> {
@@ -107,12 +134,22 @@ export function createTauriStorageAdapter(): StorageAdapter {
   }
 }
 
-async function backupCorrupt(path: string, raw: string): Promise<void> {
+async function removeObsoleteTemp(path: string): Promise<void> {
+  try {
+    const { remove } = await import('@tauri-apps/plugin-fs')
+    await remove(path)
+  } catch {
+    // 暂存清理是尽力操作，保留主档替换的原始结果。
+  }
+}
+
+async function backupCorrupt(path: string, raw: string): Promise<LoadResult> {
   try {
     const { writeTextFile } = await import('@tauri-apps/plugin-fs')
     await writeTextFile(`${path}.corrupt-backup`, raw)
-  } catch {
-    // 备份失败不阻塞启动
+    return { state: null, corruptRecovered: true }
+  } catch (error) {
+    return { state: null, loadFailed: true, detail: String(error) }
   }
 }
 

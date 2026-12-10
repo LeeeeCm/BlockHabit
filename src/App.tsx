@@ -1,5 +1,5 @@
 import { clearCubeSpriteCache } from './render/isoCube'
-import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { useTransient } from './platform/useTransient'
 import { inTauri } from './app/inTauri'
 import { TimerWatcher } from './app/TimerWatcher'
@@ -60,14 +60,22 @@ export default function App() {
   const activeBlueprintId = useAppStore((s) => s.activeBlueprintId)
 
   const day = useTodayKey()
-  const activeHabits = habits.filter((h) => !h.archivedAt)
-  const hasUnfinishedToday =
-    activeHabits.length > 0 && activeHabits.some((h) => !habitMetOnDay(h, checkIns, day))
+  const activeHabits = useMemo(() => habits.filter((h) => !h.archivedAt), [habits])
+  const petDone = useMemo(
+    () => activeHabits.filter((h) => habitMetOnDay(h, checkIns, day)).length,
+    [activeHabits, checkIns, day]
+  )
+  const hasUnfinishedToday = petDone < activeHabits.length
 
   const bp = getBlueprint(activeBlueprintId)
-  const placedCount = builds.filter((b) => b.blueprintId === activeBlueprintId).length
+  const placedCount = useMemo(
+    () => builds.filter((b) => b.blueprintId === activeBlueprintId).length,
+    [builds, activeBlueprintId]
+  )
   const buildProgressPercent =
     bp.blocks.length > 0 ? Math.round((placedCount / bp.blocks.length) * 100) : 0
+  const goBuild = useCallback(() => setTab('build'), [])
+  const consumeFocusHabit = useCallback(() => setFocusHabitId(null), [])
 
   /** 打开设置 */
   function openSettings() {
@@ -90,7 +98,6 @@ export default function App() {
   const petSize = useAppStore((s) => s.settings.petSize ?? 'medium')
   const petRoam = useAppStore((s) => s.settings.petRoam !== false)
   const petColor = useAppStore((s) => s.settings.petColor)
-  const petDone = activeHabits.filter((h) => habitMetOnDay(h, checkIns, day)).length
   useEffect(() => {
     if (!inTauri) return
     // 窗口由 Tauri 配置创建；个别启动时序下首个 invoke 可能早于 pet 窗口就绪，补一次重试。
@@ -172,13 +179,7 @@ export default function App() {
       disposed = true
       void unregisterQuickCheckIn()
     }
-  }, [
-    inTauri,
-    quickCheckInEnabled,
-    updateSettings,
-    showReminderToast,
-    t.settings.quickCheckInFailed
-  ])
+  }, [quickCheckInEnabled, updateSettings, showReminderToast, t.settings.quickCheckInFailed])
   // 静音开关持久化：settings.soundMuted 单向驱动音频引擎
   const soundMutedSetting = useAppStore((s) => s.settings.soundMuted)
   useEffect(() => {
@@ -355,10 +356,10 @@ export default function App() {
       >
         {tab === 'today' && (
           <Today
-            onCelebrate={() => setTab('build')}
-            onGoBuild={() => setTab('build')}
+            onCelebrate={goBuild}
+            onGoBuild={goBuild}
             focusHabitId={focusHabitId}
-            onFocusConsumed={() => setFocusHabitId(null)}
+            onFocusConsumed={consumeFocusHabit}
           />
         )}
         {tab === 'build' && <Build />}

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useCallback, useState, useMemo } from 'react'
 import type { Blueprint, CheckIn } from '../types'
-import { rotateCoord } from './iso'
 import { planCascade, type CascadePlan } from './sceneMotion'
 import { useAppStore } from '../store/appStore'
 import { useI18n } from '../i18n'
@@ -12,9 +11,9 @@ import {
   type TouchGestureState
 } from './touchGesture'
 import { triggerHaptic } from '../platform'
-import { prefersReducedMotion } from '../platform/dom'
+import { canvasDevicePixelRatio, prefersReducedMotion } from '../platform/dom'
+import { applyZoomAt } from './isoGeometry'
 import {
-  applyZoomAt,
   buildHoveredBlock,
   fitSceneView,
   followSceneResize,
@@ -25,6 +24,7 @@ import {
   scenePointFromClient
 } from './buildscene/cameraGesture'
 import { drawScene } from './buildscene/sceneDraw'
+import { preparePlacedScene, projectScene } from './buildscene/sceneGeometry'
 import { SceneStage } from './buildscene/SceneStage'
 import type {
   BlockMeta,
@@ -70,47 +70,16 @@ export function BuildScene({
   const checkIns = useAppStore((s) => s.checkIns)
   const habits = useAppStore((s) => s.habits)
 
-  // 1. 蓝图几何包围盒与中心点（纯蓝图静态，不随帧刷新）
-  const { cx, cy } = useMemo(() => {
-    let minBx = Infinity,
-      maxBx = -Infinity,
-      minBy = Infinity,
-      maxBy = -Infinity
-    for (const b of blueprint.blocks) {
-      minBx = Math.min(minBx, b.x)
-      maxBx = Math.max(maxBx, b.x)
-      minBy = Math.min(minBy, b.y)
-      maxBy = Math.max(maxBy, b.y)
-    }
-    return {
-      cx: Math.round((minBx + maxBx) / 2),
-      cy: Math.round((minBy + maxBy) / 2)
-    }
-  }, [blueprint])
+  const { cx, cy, sortedCubes, baseBounds } = useMemo(
+    () => projectScene(blueprint, rotation),
+    [blueprint, rotation]
+  )
+  const placedScene = useMemo(
+    () => preparePlacedScene(blueprint.blocks, placedCount, rotation, cx, cy),
+    [blueprint.blocks, placedCount, rotation, cx, cy]
+  )
 
-  // 2. 深度排序积木序列（仅当蓝图或视角旋转变更时重算）
-  const sortedCubes = useMemo(() => {
-    return blueprint.blocks
-      .map((b, i) => {
-        const { rx, ry } = rotateCoord(b.x, b.y, cx, cy, rotation)
-        return { b, i, rx, ry }
-      })
-      .sort((m, n) => {
-        const a = m.rx + m.ry
-        const c = n.rx + n.ry
-        if (a !== c) return a - c
-        return m.b.z - n.b.z
-      })
-  }, [blueprint, cx, cy, rotation])
-
-  // 3. 空间坐标映射表（仅当已放置块数变更时重算）
-  const indexAt = useMemo(() => {
-    const map = new Map<string, number>()
-    blueprint.blocks.slice(0, placedCount).forEach((b, i) => map.set(`${b.x},${b.y},${b.z}`, i))
-    return map
-  }, [blueprint, placedCount])
-
-  // 4. 块序号 → 打卡事实元数据索引（O(1) 代替每帧循环内双重线性 find）
+  // 块序号 → 打卡事实元数据索引（O(1) 代替每帧循环内双重线性 find）
   const blockMetaByIndex = useMemo(() => {
     const map = new Map<number, BlockMeta>()
     const ciByPlacedBlockId = new Map<string, CheckIn>()
@@ -133,8 +102,9 @@ export function BuildScene({
     return map
   }, [blueprint.id, builds, checkIns, habits])
 
-  const derivedRef = useRef<DerivedScene>({ cx, cy, sortedCubes, indexAt, blockMetaByIndex })
-  derivedRef.current = { cx, cy, sortedCubes, indexAt, blockMetaByIndex }
+  const derivedScene = { sortedCubes, baseBounds, ...placedScene, blockMetaByIndex }
+  const derivedRef = useRef<DerivedScene>(derivedScene)
+  derivedRef.current = derivedScene
   const [hoveredBlock, setHoveredBlock] = useState<HoveredBlock | null>(null)
 
   const hoveredIndexRef = useRef<number | null>(null)
@@ -177,26 +147,23 @@ export function BuildScene({
   // 动画/重绘 effect 经 ref 调用 draw：调用方（BlockDropModal）的 onAnimated 回调身份
   // 变化不再重建 draw、不再重置动画计时（修复掉落动画播两遍）
   const drawRef = useRef<() => void>(() => {})
-  const draw = useCallback(() => {
-    const runtime: SceneRuntime = {
-      canvasRef,
-      stateRef,
-      derivedRef,
-      viewRef,
-      gyroOffsetRef,
-      animRef,
-      cascadeRef,
-      rafRef,
-      cubesRef,
-      hoveredIndexRef,
-      onAnimatedRef,
-      // 同步续帧经 ref 取当前 draw，保证下一帧读到最新 refs
-      redraw: () => drawRef.current(),
-      // 与拆分前的 draw 闭包口径一致：只捕获挂载首帧的 interactiveInspect
-      interactiveInspect
-    }
-    drawScene(runtime)
-  }, [])
+  const runtime = useRef<SceneRuntime>({
+    canvasRef,
+    stateRef,
+    derivedRef,
+    viewRef,
+    gyroOffsetRef,
+    animRef,
+    cascadeRef,
+    rafRef,
+    cubesRef,
+    hoveredIndexRef,
+    onAnimatedRef,
+    redraw: () => drawRef.current(),
+    // 继续捕获挂载时的 interactiveInspect，交互处理器按原口径取值。
+    interactiveInspect
+  })
+  const draw = useCallback(() => drawScene(runtime.current), [])
   drawRef.current = draw
 
   const touchStateRef = useRef<TouchGestureState | null>(null)
@@ -275,7 +242,7 @@ export function BuildScene({
         retargetMultiTouch(state, e.touches[0], e.touches[1])
       }
     },
-    [draw]
+    [draw, interactiveInspect]
   )
 
   const handleTouchCancel = useCallback(() => {
@@ -288,7 +255,7 @@ export function BuildScene({
     const canvas = canvasRef.current
     if (!canvas) return
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const dpr = canvasDevicePixelRatio()
       const w = canvas.clientWidth
       const h = canvas.clientHeight
       if (w === 0 || h === 0) return
@@ -307,7 +274,7 @@ export function BuildScene({
     const ro = new ResizeObserver(resize)
     ro.observe(canvas)
     // 跨显示器拖动：DPR 变化不触发 ResizeObserver，用分辨率媒体查询监听补偿（触发后换绑新分辨率）
-    const dprQuery = () => `(resolution: ${Math.min(window.devicePixelRatio || 1, 2)}dppx)`
+    const dprQuery = () => `(resolution: ${canvasDevicePixelRatio()}dppx)`
     const onDprChange = () => {
       resize()
       dprMq?.removeEventListener('change', onDprChange)

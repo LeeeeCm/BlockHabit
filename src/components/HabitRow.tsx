@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, memo } from 'react'
+import { useCallback, useEffect, useRef, useState, memo } from 'react'
 import { usePlatform, triggerHaptic } from '../platform'
 import { isImeComposing } from '../platform/ime'
 import type { CheckInResult, Habit, MicroMood } from '../types'
@@ -92,13 +92,13 @@ export const HabitRow = memo(function HabitRow({
     setStarVal(todayCheckIn?.starred ?? false)
   }, [todayCheckIn?.note, todayCheckIn?.mood, todayCheckIn?.moodNote, todayCheckIn?.starred])
 
-  function cancelNoteEdit() {
+  const cancelNoteEdit = useCallback(() => {
     setNoteVal(todayCheckIn?.note ?? '')
     setMoodVal(todayCheckIn?.mood)
     setMoodNoteVal(todayCheckIn?.moodNote)
     setStarVal(todayCheckIn?.starred ?? false)
     setEditingNote(false)
-  }
+  }, [todayCheckIn])
 
   // D-20261128-132：随笔编辑只在「点击模块外」时取消。
   // 键盘输入、鼠标移出卡片、焦点变化都不再取消；心境弹窗打开期间不把弹窗点击算作模块外。
@@ -112,7 +112,7 @@ export const HabitRow = memo(function HabitRow({
     }
     document.addEventListener('pointerdown', onPointerDown, true)
     return () => document.removeEventListener('pointerdown', onPointerDown, true)
-  }, [editingNote, moodPickerOpen, todayCheckIn])
+  }, [editingNote, moodPickerOpen, cancelNoteEdit])
 
   function commitNote() {
     if (todayCheckIn) {

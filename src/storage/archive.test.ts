@@ -1,10 +1,13 @@
+import { buildBuildingsReadme, type ArchiveBuilding } from './archiveManifest'
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { blueprints } from '../logic/blueprints'
 import { CONTENT_VERSION } from '../logic/blueprints/manifest'
 import { getTranslation } from '../i18n'
+import { buildBuildingArchive } from '../logic/buildingArchive'
+import { availableYears, buildYearbook } from '../logic/yearbook'
+import { processEnv } from '../testSupport/env'
 import { prepareImport } from './adapter'
 import {
-  ARCHIVE_CONTENT_VERSION,
   ARCHIVE_FOLDER_PREFIX,
   ARCHIVE_FORMAT_VERSION,
   archiveFolderName,
@@ -17,7 +20,6 @@ import {
   crc32,
   deepEqualJson,
   dosDateTime,
-  parseArchiveManifest,
   sha256Hex,
   sha256HexPure,
   utf8Decode,
@@ -159,6 +161,28 @@ describe('completedBuildings', () => {
     expect(buildings[0].blueprintId).toBe('plant')
     expect(buildings[0].completedAt).toBe('2026-03-12')
     expect(buildings[0].blocks).toBe(blueprints.plant.blocks.length)
+  })
+
+  it('keeps date-only legacy placement dates on January 1 across archive outputs', () => {
+    const original = processEnv?.TZ
+    try {
+      processEnv!.TZ = 'America/New_York'
+      const { state } = archiveState({ builds: plantBlocks({ placedAt: '2026-01-01' }) })
+
+      expect
+        .soft(completedBuildings(state).map((building) => building.completedAt))
+        .toEqual(['2026-01-01'])
+      expect.soft(buildBuildingArchive(state, 'plant')).toMatchObject({
+        firstPlacedAt: '2026-01-01',
+        completedAt: '2026-01-01',
+        days: 0
+      })
+      expect.soft(availableYears(state)).toEqual([2026])
+      expect.soft(buildYearbook(state, 2026).stats).toMatchObject({ completedBuildings: 1 })
+    } finally {
+      if (original === undefined) delete processEnv!.TZ
+      else processEnv!.TZ = original
+    }
   })
 
   it('块数不足 / 墓碑积木不计入', () => {
@@ -427,74 +451,45 @@ describe('manifest 版本语义（archiveFormatVersion / appContentVersion）', 
     expect(pkg.manifest.appContentVersion).toBe(CONTENT_VERSION)
   })
 
-  it('旧 manifest（只有旧字段 contentVersion）仍可解析：回退为 archiveFormatVersion', () => {
-    const legacy = {
-      appVersion: '0.2.0',
-      schemaVersion: 2,
-      contentVersion: 1,
-      exportedAt: '2026-11-10T12:00:00.000Z',
-      platform: 'desktop',
-      files: [{ path: 'README.md', bytes: 12, sha256: 'a'.repeat(64) }]
-    }
-    const parsed = parseArchiveManifest(legacy)
-    expect(parsed).toEqual({
-      appVersion: '0.2.0',
-      schemaVersion: 2,
-      archiveFormatVersion: 1,
-      appContentVersion: CONTENT_VERSION,
-      exportedAt: '2026-11-10T12:00:00.000Z',
-      platform: 'desktop',
-      files: [{ path: 'README.md', bytes: 12, sha256: 'a'.repeat(64) }]
-    })
-  })
-
-  it('新 manifest 可 round-trip 解析，文件清单与 checksums 一致', async () => {
+  it('新 manifest 记录写出的文件与内容版本', async () => {
     const { pkg, raw } = await buildManifestPackage()
-    const parsed = parseArchiveManifest(raw)
-    expect(parsed).not.toBeNull()
-    expect(parsed!.files).toEqual(pkg.manifest.files)
-    expect(parsed!.archiveFormatVersion).toBe(ARCHIVE_FORMAT_VERSION)
-    expect(parsed!.appContentVersion).toBe(CONTENT_VERSION)
-    expect(parsed!.exportedAt).toBe(pkg.manifest.exportedAt)
+    expect(raw.files).toEqual(pkg.manifest.files)
+    expect(raw.archiveFormatVersion).toBe(ARCHIVE_FORMAT_VERSION)
+    expect(raw.appContentVersion).toBe(CONTENT_VERSION)
+    expect(raw.exportedAt).toBe(pkg.manifest.exportedAt)
+  })
+})
+
+/**
+ * D-20261115-079：CodeQL js/incomplete-sanitization 首次扫描发现 README 表格转义没有处理反斜杠。
+ * 这里锁住转义顺序：先反斜杠、再竖线、最后换行 —— 单元格不会被拆开。
+ */
+
+function buildings(note: string): ArchiveBuilding[] {
+  return [{ blueprintId: 'plant', completedAt: '2026-01-01', blocks: 9, foundationNote: note }]
+}
+
+describe('buildBuildingsReadme：Markdown 表格转义', () => {
+  it('普通铭言原样写入表格（既有行为不变）', () => {
+    const out = buildBuildingsReadme(buildings('从一颗种子开始。'))
+    expect(out).toContain('| 1 | plant |')
+    expect(out).toContain('从一颗种子开始。')
   })
 
-  it('非法 / 缺字段 / 未知 platform 的 manifest 返回 null', () => {
-    expect(parseArchiveManifest(null)).toBeNull()
-    expect(parseArchiveManifest({})).toBeNull()
-    expect(
-      parseArchiveManifest({
-        appVersion: '0.2.0',
-        schemaVersion: 2,
-        exportedAt: 'x',
-        platform: 'web',
-        files: []
-      })
-    ).toBeNull()
-    expect(
-      parseArchiveManifest({
-        appVersion: '0.2.0',
-        schemaVersion: 2,
-        exportedAt: 'x',
-        platform: 'desktop',
-        files: [{ path: 'README.md', bytes: 1, sha256: 'not-a-sha' }]
-      })
-    ).toBeNull()
+  it('竖线被转义，不会拆开单元格', () => {
+    const out = buildBuildingsReadme(buildings('a|b'))
+    expect(out).toContain('a\\|b')
   })
 
-  it('未来格式版本原样解析（由调用方决定兼容策略），不静默改写成当前版本', () => {
-    const parsed = parseArchiveManifest({
-      appVersion: '0.3.0',
-      schemaVersion: 2,
-      archiveFormatVersion: ARCHIVE_FORMAT_VERSION + 1,
-      appContentVersion: CONTENT_VERSION,
-      exportedAt: '2026-11-11T00:00:00.000Z',
-      platform: 'browser',
-      files: []
-    })
-    expect(parsed?.archiveFormatVersion).toBe(ARCHIVE_FORMAT_VERSION + 1)
+  it('反斜杠先被转义，避免把竖线的转义吃掉（回归 CodeQL 告警）', () => {
+    const out = buildBuildingsReadme(buildings(String.raw`a\|b`))
+    // 输入 a\|b → 反斜杠变 \\、竖线变 \|，最终 a\\\|b
+    expect(out).toContain(String.raw`a\\\|b`)
   })
 
-  it('ARCHIVE_CONTENT_VERSION 仅为旧名别名（= ARCHIVE_FORMAT_VERSION）', () => {
-    expect(ARCHIVE_CONTENT_VERSION).toBe(ARCHIVE_FORMAT_VERSION)
+  it('换行折叠为空格（表格行不被截断）', () => {
+    const out = buildBuildingsReadme(buildings('第一行\n第二行'))
+    expect(out).toContain('第一行 第二行')
+    expect(out.split('\n').some((line) => line.startsWith('| 1 |'))).toBe(true)
   })
 })

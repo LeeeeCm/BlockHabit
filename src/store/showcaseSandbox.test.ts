@@ -1,30 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useAppStore } from './appStore'
 import { resolveShowcaseState } from '../logic/showcaseState'
+import { getBlueprint } from '../logic/blueprints'
 import type { ShowcaseSandbox } from '../types'
+import { resetShowcaseStore as resetStore } from '../testSupport/showcaseStore'
 
 /**
  * D-20261127-127 多沙盘 store 行为：
  * 旧档迁移、新增/切换/删除、底座颜色、旋转/收拢/陈列/自动排列与持久化。
  */
-
-function resetStore(overrides: Partial<ReturnType<typeof useAppStore.getState>> = {}) {
-  useAppStore.setState({
-    schemaVersion: 2,
-    habits: [],
-    checkIns: [],
-    builds: [],
-    activeBlueprintId: 'plant',
-    completedBlueprintIds: [],
-    settings: { theme: 'light', language: 'zh' },
-    dayClaims: [],
-    deletedDayClaims: [],
-    showcasePlacements: [],
-    showcaseSandboxes: undefined,
-    activeSandboxId: undefined,
-    ...overrides
-  })
-}
 
 function sandboxes(): ShowcaseSandbox[] {
   return useAppStore.getState().showcaseSandboxes ?? []
@@ -214,5 +198,96 @@ describe('多沙盘 store（D-20261127-127）', () => {
     expect(exported.activeSandboxId).toBe('sandbox-1')
     expect(exported.showcaseSandboxes?.length).toBe(1)
     expect(exported.showcasePlacements?.[0].rotation).toBe(3)
+  })
+})
+
+/** 展台删除墓碑的 store 侧：撤下 / 删沙盘写墓碑，落位与移动写时间戳（合并侧见 sync/merge.test.ts） */
+describe('展台墓碑与落位时间戳', () => {
+  const state = () => useAppStore.getState()
+
+  it('收拢建筑写下撤下墓碑；重新上架后落位带时间戳且清掉墓碑', () => {
+    seedSandboxes(
+      [{ ...baseSandbox('sandbox-1'), placements: [{ blueprintId: 'plant', gridX: 1, gridY: 1 }] }],
+      'sandbox-1'
+    )
+    expect(state().tuckShowcaseBuilding('plant')).toBe(true)
+    const tomb = state().showcaseTombstones?.plant
+    expect(typeof tomb).toBe('string')
+    expect(Number.isNaN(new Date(tomb as string).getTime())).toBe(false)
+
+    expect(state().placeShowcaseBuilding('plant')).toBe(true)
+    const placed = sandboxes()[0].placements[0]
+    expect(placed.placedAt).toBeDefined()
+    expect((placed.placedAt as string) >= (tomb as string)).toBe(true)
+    expect(state().showcaseTombstones?.plant).toBeUndefined()
+  })
+
+  it('移动到其它沙盘、拖拽、旋转都会刷新落位时间戳', () => {
+    seedSandboxes(
+      [
+        {
+          ...baseSandbox('sandbox-1'),
+          placements: [
+            { blueprintId: 'plant', gridX: 1, gridY: 1, placedAt: '2026-12-01T10:00:00.000Z' }
+          ]
+        },
+        baseSandbox('sandbox-2', 'stone')
+      ],
+      'sandbox-2'
+    )
+    expect(state().placeShowcaseBuilding('plant')).toBe(true) // 移动到当前沙盘
+    const movedAt = sandboxes()[1].placements[0].placedAt as string
+    expect(movedAt > '2026-12-01T10:00:00.000Z').toBe(true)
+    expect(state().updateShowcasePlacement('plant', 3, 3)).toBe(true)
+    const draggedAt = sandboxes()[1].placements[0].placedAt as string
+    expect(draggedAt >= movedAt).toBe(true)
+    expect(state().rotateShowcasePlacement('plant')).toBe(true)
+    expect((sandboxes()[1].placements[0].placedAt as string) >= draggedAt).toBe(true)
+  })
+
+  it('自动排列不刷新时间戳：批量整理不应盖过别的设备上的撤下', () => {
+    seedSandboxes(
+      [
+        {
+          ...baseSandbox('sandbox-1'),
+          placements: [
+            { blueprintId: 'plant', gridX: 1, gridY: 1, placedAt: '2026-12-01T10:00:00.000Z' }
+          ]
+        }
+      ],
+      'sandbox-1'
+    )
+    expect(state().autoArrangeShowcase()).toBe(true)
+    expect(sandboxes()[0].placements[0].placedAt).toBe('2026-12-01T10:00:00.000Z')
+  })
+
+  it('删除沙盘写下沙盘墓碑；重复删除不重复记录', () => {
+    seedSandboxes([baseSandbox('sandbox-1'), baseSandbox('sandbox-2', 'stone')], 'sandbox-1')
+    expect(state().removeShowcaseSandbox('sandbox-2')).toBe(true)
+    expect(state().deletedSandboxes).toEqual([{ id: 'sandbox-2', deletedAt: expect.any(String) }])
+    expect(state().removeShowcaseSandbox('sandbox-2')).toBe(false)
+    expect(state().deletedSandboxes).toHaveLength(1)
+  })
+
+  it('落成后自动上展台的落位带时间戳', () => {
+    const N = getBlueprint('plant').blocks.length
+    resetStore({
+      showcaseSandboxes: [baseSandbox('sandbox-1')],
+      activeSandboxId: 'sandbox-1',
+      showcasePlacements: [],
+      completedBlueprintIds: ['coffee'],
+      builds: Array.from({ length: N - 1 }, (_, i) => ({
+        id: `b${i}`,
+        blueprintId: 'plant',
+        index: i,
+        placedAt: '',
+        fromHabitId: 'h1',
+        bonus: false
+      }))
+    })
+    const habit = state().addHabit('读书', { type: 'daily' })
+    expect(state().checkIn(habit.id).complete).toBe(true)
+    expect(sandboxes()[0].placements[0]).toMatchObject({ blueprintId: 'plant' })
+    expect(typeof sandboxes()[0].placements[0].placedAt).toBe('string')
   })
 })

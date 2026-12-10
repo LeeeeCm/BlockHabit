@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react'
 import { HabitRow } from '../../components/HabitRow'
 import { useI18n } from '../../i18n'
 import { currentStreakWithResilience } from '../../logic/streak'
@@ -17,7 +18,7 @@ interface Props {
 }
 
 /** 按「任意 → 早晨 → 午后 → 夜晚」分组的习惯卡片列表。 */
-export function TodayHabitSections({
+export const TodayHabitSections = memo(function TodayHabitSections({
   grouped,
   checkIns,
   now,
@@ -28,11 +29,24 @@ export function TodayHabitSections({
   onEdit
 }: Props) {
   const { t } = useI18n()
-  return PERIOD_ORDER.map((p) => {
-    const list = grouped.get(p)!
+  const sections = useMemo(
+    () =>
+      PERIOD_ORDER.map((period) => ({
+        period,
+        list: (grouped.get(period) ?? []).map((habit) => ({
+          habit,
+          streak: currentStreakWithResilience(habit, checkIns, now, enableGentleDecay),
+          // 自定义休息日无打卡时，今日卡片继续显示免战。
+          done: habitDoneOnDay(habit, checkIns, day)
+        }))
+      })),
+    [grouped, checkIns, now, day, enableGentleDecay]
+  )
+
+  return sections.map(({ period, list }) => {
     if (list.length === 0) return null
     return (
-      <section key={p} style={{ marginBottom: 20 }}>
+      <section key={period} style={{ marginBottom: 20 }}>
         <div
           style={{
             fontSize: 'var(--fs-small)',
@@ -41,31 +55,26 @@ export function TodayHabitSections({
             margin: '4px 2px 10px'
           }}
         >
-          {t.today.periods[p]}
+          {t.today.periods[period]}
         </div>
         <div className="habit-grid">
-          {list.map((h) => {
-            const streakInfo = currentStreakWithResilience(h, checkIns, now, enableGentleDecay)
-            // 完成态 = 规则达标（周频：今日打卡或本周配额满；counter 未满目标不亮绿勾）；休息日无打卡时保持免战
-            const doneToday = habitDoneOnDay(h, checkIns, day)
-            return (
-              <HabitRow
-                key={h.id}
-                habit={h}
-                day={day}
-                done={doneToday}
-                streak={streakInfo.streak}
-                inRestPeriod={streakInfo.inRestPeriod}
-                resilienceProtected={streakInfo.protectedContinuation === true}
-                onCheck={onCheck}
-                onNoteSaved={onNoteSaved}
-                onEdit={onEdit}
-                domId={`habit-${h.id}`}
-              />
-            )
-          })}
+          {list.map(({ habit, streak, done }) => (
+            <HabitRow
+              key={habit.id}
+              habit={habit}
+              day={day}
+              done={done}
+              streak={streak.streak}
+              inRestPeriod={streak.inRestPeriod}
+              resilienceProtected={streak.protectedContinuation === true}
+              onCheck={onCheck}
+              onNoteSaved={onNoteSaved}
+              onEdit={onEdit}
+              domId={`habit-${habit.id}`}
+            />
+          ))}
         </div>
       </section>
     )
   })
-}
+})

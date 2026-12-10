@@ -3,6 +3,7 @@
  * 单块绘制（顶/左/右三面 + 圆角 + 凸点 + 装饰）、离屏精灵缓存（LRU + 字节预算）、命中检测。
  */
 import type { BlockType } from '../types'
+import { canvasDevicePixelRatio } from '../platform/dom'
 import {
   deriveShading,
   deriveShadingForColor,
@@ -298,6 +299,25 @@ function drawCubeBody(
   decorate(ctx, sx, sy, c, p, type)
 }
 
+function cubeSilhouette(sx: number, sy: number, c: IsoConfig): Pt[] {
+  const w = c.tileW / 2
+  const h = c.tileH / 2
+  const bh = c.blockH
+  return [
+    [sx, sy - h],
+    [sx + w, sy],
+    [sx + w, sy + bh],
+    [sx, sy + h + bh],
+    [sx - w, sy + bh],
+    [sx - w, sy]
+  ]
+}
+
+function traceCubeOutline(ctx: CanvasRenderingContext2D, sx: number, sy: number, c: IsoConfig) {
+  const radius = Math.min(3, c.tileW * 0.0625)
+  roundedPoly(ctx, cubeSilhouette(sx, sy, c), [0, radius, radius, 0, radius, radius])
+}
+
 export function drawCube(
   ctx: CanvasRenderingContext2D,
   sx: number,
@@ -306,9 +326,6 @@ export function drawCube(
   p: IsoPalette,
   opts: DrawCubeOptions = {}
 ) {
-  const w = c.tileW / 2
-  const h = c.tileH / 2
-  const bh = c.blockH
   const {
     type = 'basic',
     ghost = false,
@@ -317,26 +334,11 @@ export function drawCube(
     hasNote = false
   } = opts
 
-  // 顶点：T 后 / R 右 / B 前下 / L 左 / F 顶面前角（三面交点）
-  const T: Pt = [sx, sy - h]
-  const R: Pt = [sx + w, sy]
-  const BR: Pt = [sx + w, sy + bh]
-  const B: Pt = [sx, sy + h + bh]
-  const BL: Pt = [sx - w, sy + bh]
-  const L: Pt = [sx - w, sy]
-  const F: Pt = [sx, sy + h]
-
-  const sil: Pt[] = [T, R, BR, B, BL, L]
-
-  // 外剪影四角圆润倒角 ≈3px（T/B 保持尖角），三面共享精确边，不倒角出透缝
-  const cornerR = Math.min(3, c.tileW * 0.0625)
-  const silR = [0, cornerR, cornerR, 0, cornerR, cornerR]
-
   ctx.save()
   ctx.globalAlpha = ghost ? 0.15 : 1
 
   if (ghost) {
-    roundedPoly(ctx, sil, silR)
+    traceCubeOutline(ctx, sx, sy, c)
     ctx.fillStyle = p.ghost
     ctx.fill()
     ctx.strokeStyle = p.ghost
@@ -349,12 +351,7 @@ export function drawCube(
   // 精灵密度跟随 ctx 真实变换尺度（dpr × view.scale，量化 0.25 步长防缓存抖动）：
   // view.scale > 1 时按更高密度重烘焙，避免放大模糊
   const t = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null
-  const transformScale =
-    t && typeof t.a === 'number' && t.a > 0
-      ? t.a
-      : typeof window !== 'undefined'
-        ? Math.min(window.devicePixelRatio || 1, 2)
-        : 1
+  const transformScale = t && typeof t.a === 'number' && t.a > 0 ? t.a : canvasDevicePixelRatio()
   const dpr = opts.spriteScale ?? Math.max(1, Math.min(4, Math.round(transformScale * 4) / 4))
   const sprite = getCubeSprite(opts.color, type, noStuds, c, p, dpr)
   if (sprite) {
@@ -371,10 +368,12 @@ export function drawCube(
   if (hasNote) {
     ctx.save()
     ctx.beginPath()
-    const lx = L[0] + (F[0] - L[0]) * 0.35
-    const ly = L[1] + (F[1] - L[1]) * 0.35 + bh * 0.25
+    const leftX = sx - c.tileW / 2
+    const frontY = sy + c.tileH / 2
+    const lx = leftX + (sx - leftX) * 0.35
+    const ly = sy + (frontY - sy) * 0.35 + c.blockH * 0.25
     ctx.moveTo(lx, ly)
-    ctx.lineTo(lx, ly + bh * 0.45)
+    ctx.lineTo(lx, ly + c.blockH * 0.45)
     ctx.strokeStyle = withAlpha(p.ink, 0.28)
     ctx.lineWidth = 1.4
     ctx.stroke()
@@ -383,7 +382,7 @@ export function drawCube(
 
   if (highlight) {
     ctx.save()
-    roundedPoly(ctx, sil, silR)
+    traceCubeOutline(ctx, sx, sy, c)
     ctx.strokeStyle = p.accent
     ctx.lineWidth = 2.4
     ctx.stroke()
@@ -414,18 +413,7 @@ export function isPointInsideCube(
   sy: number,
   c: IsoConfig = DEFAULT_ISO_CONFIG
 ): boolean {
-  const w = c.tileW / 2
-  const h = c.tileH / 2
-  const bh = c.blockH
-  const poly: Array<[number, number]> = [
-    [sx, sy - h],
-    [sx + w, sy],
-    [sx + w, sy + bh],
-    [sx, sy + h + bh],
-    [sx - w, sy + bh],
-    [sx - w, sy]
-  ]
-  return pointInPoly(px, py, poly)
+  return pointInPoly(px, py, cubeSilhouette(sx, sy, c))
 }
 
 function decorate(

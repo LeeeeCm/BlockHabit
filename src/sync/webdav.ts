@@ -202,13 +202,14 @@ function parentCollectionUrl(fileUrl: string): string {
 
 /**
  * Pushes merged AppState JSON to WebDAV server via HTTP PUT.
- * - 携带 If-Match（服务器支持 ETag 时）做条件写，防止双设备 lost update；
+ * - 已有文件用 If-Match（服务器支持 ETag 时）；确认文件不存在后用 If-None-Match: * 条件创建。
  * - 412 → conflict（调用方重拉重并）；409 → 父目录缺失，先 MKCOL 再重试一次。
  */
 export async function pushRemoteState(
   config: WebDavConfig,
   json: string,
-  etag?: string | null
+  etag?: string | null,
+  options: { createOnly?: boolean } = {}
 ): Promise<void> {
   const url = getSyncUrl(config.endpoint)
   if (!url) {
@@ -219,7 +220,9 @@ export async function pushRemoteState(
     ...getAuthHeaders(config),
     'Content-Type': 'application/json; charset=utf-8'
   }
-  if (etag) {
+  if (options.createOnly) {
+    headers['If-None-Match'] = '*'
+  } else if (etag) {
     headers['If-Match'] = etag
   }
 

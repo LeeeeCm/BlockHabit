@@ -38,10 +38,10 @@
 ## 3. 开发环境
 
 - **Windows 10 / 11**：桌面端是唯一正式目标；托盘、单实例、关窗存档握手、原生通知等只在 Windows 路径上验证。
-- **Node.js 22+**：CI 使用 Node 22；仓库提交了 `package-lock.json`，请用 `npm ci` 安装。
+- **Node.js `^22.13.0 || >=24.0.0`、npm >=10**：CI 使用 Node 22；仓库提交了 `package-lock.json`，请用 `npm ci` 安装。
 - **Rust stable + MSVC 生成工具**：构建 Tauri 2 桌面壳需要；仓库未固定 `rust-toolchain` 版本（`src-tauri/Cargo.toml` 为 edition 2021）。
 - **WebView2 Runtime**：Windows 11 自带；Windows 10 若缺失请安装。
-- 在 Git Bash 下跑 cargo 需把 MSVC `link.exe` 目录放到 `PATH` 最前（避免命中 coreutils 的 `link`），路径示例见 [README](README.md#开发)。
+- 在 Git Bash 下跑 cargo 时，将 MSVC `link.exe` 目录放到 `PATH` 最前。[桌面开发](README.zh-CN.md#桌面开发)
 
 ## 4. 安装与运行
 
@@ -56,7 +56,7 @@ npm run tauri build  # 出安装包（src-tauri/target/release/bundle/）
 
 ## 5. 提交前门禁
 
-以下命令与 CI（`.github/workflows/ci.yml`）一致，提交 PR 前请在本地全部跑过：
+提交 PR 前请在本地运行以下门禁：
 
 | 命令                     | 检查内容                                                                              |
 | ------------------------ | ------------------------------------------------------------------------------------- |
@@ -66,7 +66,7 @@ npm run tauri build  # 出安装包（src-tauri/target/release/bundle/）
 | `npm run format:check`   | Prettier 格式检查（范围见 `package.json`：`src/**` + `scripts/**` + 配置文件）        |
 | `npm run check:versions` | 三处版本号一致：`package.json` / `src-tauri/tauri.conf.json` / `src-tauri/Cargo.toml` |
 
-CI 还会额外跑 `npm run build`（生产构建）。**不要用改测试的方式让 CI 变绿**；修 bug 先写失败用例再修（纯逻辑 `src/logic/**` 必须有 vitest 单测）。
+CI（`.github/workflows/ci.yml`）还运行 `npx tsc -p tsconfig.node.json --noEmit`（Node 配置和脚本）、`npm run lint`（Hooks 规则）、`npm run test:coverage`（完整 Vitest 测试及覆盖率门禁）和 `npm run build`。Rust 独立作业运行 `cargo fmt --manifest-path src-tauri/Cargo.toml --check` 与 `cargo test --manifest-path src-tauri/Cargo.toml`。修 bug 先写失败用例，纯逻辑 `src/logic/**` 由 Vitest 覆盖。
 
 ## 6. 发布相关
 
@@ -88,7 +88,7 @@ npm run release:check -- --version 0.2.2 --download
 
 ## 8. PR 流程
 
-1. 从 `main` 切出分支，完成改动并跑完第 5 节门禁。
+1. 从 `main` 切出分支，完成改动并跑完第 5 节门禁。开工前先在根目录 [`GOAL.md`](GOAL.md) 认领任务（规则见 `AGENTS.md` §7），完成后在 `DONE.md` 登记。
 2. 按 [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) 填写 PR：变更说明、关联设计记录 id（无则说明为何不需要）、门禁清单、硬约束自查、测试证据、发布影响。
 3. 用户可见改动必须附上 `design/records/` 记录（`approved` 或至少已提交审核），并按需更新文档。
 4. 等待 CI 全绿与人工 review；合并由维护者执行。
@@ -98,7 +98,7 @@ npm run release:check -- --version 0.2.2 --download
 
 - 设计类（公理 / 令牌 / 美术 / 界面 / 文案 / 决策记录）→ `design/`；
 - 方案与计划 → `docs/superpowers/specs/` 与 `docs/superpowers/plans/`；
-- 发布与运维 → `docs/release/`；
+- 发布与运维 → `docs/release/`，从 [文档索引](docs/README.md) 进入。
 - 历史规格是时间快照，只读，不要改写。
 
 ## 10. 红线

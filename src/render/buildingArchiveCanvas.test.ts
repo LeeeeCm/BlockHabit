@@ -1,3 +1,5 @@
+import { atLocal, blueprintBlocks, habitFixture } from '../testSupport/fixtures'
+import { recordingCanvasContext } from '../testSupport/canvas'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CheckIn, Habit, PlacedBlock } from '../types'
 import { blueprints } from '../logic/blueprints'
@@ -27,58 +29,14 @@ import {
  * 「物理尺寸 = 逻辑 × DPR」「fonts.ready 被 await」「文案/模型确实画了」。
  */
 
-interface RecordedCall {
-  name: string
-  args: unknown[]
-}
-
-function createFakeContext(): { ctx: CanvasRenderingContext2D; calls: RecordedCall[] } {
-  const calls: RecordedCall[] = []
-  const gradient = { addColorStop: () => undefined }
-  const target: Record<string, unknown> = {
-    measureText: (text: string) => ({ width: String(text).length * 7 }),
-    createLinearGradient: () => gradient,
-    createRadialGradient: () => gradient,
-    getTransform: () => ({ a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 })
-  }
-  const proxy = new Proxy(target, {
-    get(obj, prop) {
-      if (prop in obj) return obj[prop as string]
-      if (typeof prop !== 'string') return undefined
-      return (...args: unknown[]) => {
-        calls.push({ name: prop, args })
-      }
-    },
-    set(obj, prop, value) {
-      obj[prop as string] = value
-      return true
-    }
-  })
-  return { ctx: proxy as unknown as CanvasRenderingContext2D, calls }
-}
-
 const CREATED = '2024-01-01T00:00:00.000Z'
 
 function habit(id: string, name: string): Habit {
-  return { id, name, frequency: { type: 'daily' }, createdAt: CREATED }
+  return habitFixture(id, CREATED, { name })
 }
 
-function atLocal(date: string, hour = 12): string {
-  const [y, m, d] = date.split('-').map(Number)
-  return new Date(y, m - 1, d, hour, 0).toISOString()
-}
-
-/** 6 块 plant 全部落下（2026-03-01 … 2026-03-06），可选覆盖单块 */
 function plantBlocks(over: Record<number, Partial<PlacedBlock>> = {}): PlacedBlock[] {
-  return blueprints.plant.blocks.map((_, index) => ({
-    id: 'plant-' + index,
-    blueprintId: 'plant',
-    index,
-    placedAt: atLocal('2026-03-0' + (index + 1)),
-    fromHabitId: 'h1',
-    bonus: false,
-    ...over[index]
-  }))
+  return blueprintBlocks(blueprints.plant, (index) => atLocal('2026-03-0' + (index + 1)), over)
 }
 
 function makeState(over: Partial<BuildingArchiveState> = {}): BuildingArchiveState {
@@ -106,7 +64,7 @@ function milestone(over: Partial<ArchiveMilestone> = {}): ArchiveMilestone {
   }
 }
 
-let fake: ReturnType<typeof createFakeContext>
+let fake: ReturnType<typeof recordingCanvasContext>
 let getContextSpy: ReturnType<typeof vi.spyOn>
 let fontsInstalled = false
 
@@ -117,7 +75,7 @@ function installFonts(ready: Promise<unknown>): void {
 
 beforeEach(() => {
   clearCubeSpriteCache()
-  fake = createFakeContext()
+  fake = recordingCanvasContext(2)
   getContextSpy = vi
     .spyOn(HTMLCanvasElement.prototype, 'getContext')
     .mockImplementation((() => fake.ctx) as unknown as HTMLCanvasElement['getContext'])

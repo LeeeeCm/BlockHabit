@@ -36,7 +36,7 @@ interface TimerStore {
   /** 标记「到点通知已发」（持久化去重；重复调用无副作用） */
   markNotified(habitId: string, at?: number): void
   /** 清理已删除/已归档习惯的会话，以及超过 TTL 的过期会话 */
-  prune(validHabitIds: ReadonlySet<string>, now?: number): void
+  prune(validHabitIds: ReadonlySet<string>, now?: number, options?: { allowEmpty?: boolean }): void
 }
 
 function hasLocalStorage(): boolean {
@@ -168,12 +168,12 @@ export const useTimerStore = create<TimerStore>()((set, get) => ({
     set({ sessions })
   },
 
-  prune(validHabitIds, now = Date.now()) {
+  prune(validHabitIds, now = Date.now(), options) {
     const current = get().sessions
     const ids = Object.keys(current)
     if (ids.length === 0) return
-    // 空集合视为「习惯尚未 hydrate」而不是「所有习惯都没了」：宁可不清理，避免误删刚恢复的会话
-    if (validHabitIds.size === 0) return
+    // 只有调用方确认水合完成后，空集合才表示全部习惯都已移除。
+    if (validHabitIds.size === 0 && !options?.allowEmpty) return
     const sessions: Record<string, TimerSession> = {}
     let changed = false
     for (const [habitId, session] of Object.entries(current)) {

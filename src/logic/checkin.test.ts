@@ -1,5 +1,21 @@
+import { checkInAtNoonUtc as ci } from '../testSupport/fixtures'
 import { describe, it, expect } from 'vitest'
-import { canCheckIn, weekCountFor, habitMetOnDay, habitDoneOnDay, isDayComplete } from './checkin'
+import {
+  canCheckIn,
+  canCheckInHabit,
+  canClaimDay,
+  dayCheckInsFor,
+  dayCompletionRatio,
+  weekCountFor,
+  habitMetOnDay,
+  habitDoneOnDay,
+  habitActiveOnDay,
+  isDayComplete,
+  isHabitDueOnDay
+} from './checkin'
+import { addDays, dateKey, parseKey, weekStart } from './dates'
+import { mulberry32, randInt } from '../testSupport/random'
+import { processEnv } from '../testSupport/env'
 import type { Habit, CheckIn } from '../types'
 
 const daily: Habit = {
@@ -19,10 +35,6 @@ const weekdays: Habit = {
   name: '上班',
   frequency: { type: 'custom', days: [1, 2, 3, 4, 5] },
   createdAt: '2026-08-01T00:00:00.000Z'
-}
-
-function ci(habitId: string, date: string): CheckIn {
-  return { id: `${habitId}-${date}`, habitId, date, at: `${date}T12:00:00.000Z` }
 }
 
 describe('canCheckIn', () => {
@@ -219,5 +231,300 @@ describe('isDayComplete', () => {
 
   it('no habits → false (空状态不算全完成)', () => {
     expect(isDayComplete([], [], '2026-08-22')).toBe(false)
+  })
+})
+
+// ── 差分测试：达标判定 ≡ 朴素 filter 实现。
+// 这些函数已改为走打卡索引（O(1) 查表）；下面把重写前的逐条 filter 写法原样保留作基准。
+function refDay(cs: CheckIn[], habitId: string, day: string): CheckIn[] {
+  return cs.filter((c) => c.habitId === habitId && c.date === day && !c.deletedAt)
+}
+function refWeekCount(cs: CheckIn[], habitId: string, day: string): number {
+  const start = weekStart(parseKey(day))
+  const end = addDays(start, 7)
+  return cs.filter((c) => {
+    if (c.deletedAt) return false
+    if (c.habitId !== habitId) return false
+    const d = parseKey(c.date)
+    return d >= start && d < end
+  }).length
+}
+function refMet(habit: Habit, cs: CheckIn[], day: string): boolean {
+  if (habit.frequency.type === 'custom' && !isHabitDueOnDay(habit, day)) return true
+  if (habit.kind === 'counter') {
+    return (
+      refDay(cs, habit.id, day).reduce((sum, c) => sum + (c.value ?? 0), 0) >=
+      (habit.targetValue ?? 1)
+    )
+  }
+  if (habit.frequency.type === 'daily' || habit.frequency.type === 'custom') {
+    return refDay(cs, habit.id, day).length > 0
+  }
+  if (habit.frequency.type === 'weekly') {
+    return (
+      refDay(cs, habit.id, day).length > 0 ||
+      refWeekCount(cs, habit.id, day) >= habit.frequency.times
+    )
+  }
+  return false
+}
+function refDone(habit: Habit, cs: CheckIn[], day: string): boolean {
+  if (habit.frequency.type === 'custom' && !isHabitDueOnDay(habit, day)) {
+    return refDay(cs, habit.id, day).length > 0
+  }
+  return refMet(habit, cs, day)
+}
+function refActive(h: Habit, day: string): boolean {
+  const d = parseKey(day)
+  const next = addDays(d, 1)
+  if (new Date(h.createdAt) >= next) return false
+  if (h.archivedAt && new Date(h.archivedAt) < d) return false
+  return true
+}
+function refRatio(habits: Habit[], cs: CheckIn[], day: string): number {
+  const active = habits.filter((h) => refActive(h, day))
+  if (active.length === 0) return -1
+  return active.filter((h) => refMet(h, cs, day)).length / active.length
+}
+
+describe('差分测试：达标判定 ≡ 朴素 filter 实现', () => {
+  function randomHabit(rand: () => number, id: string): Habit {
+    const roll = rand()
+    const kindRoll = rand()
+    const kind: Habit['kind'] = kindRoll < 0.2 ? 'counter' : kindRoll < 0.5 ? 'focus' : 'instant'
+    const base: Omit<Habit, 'frequency'> = {
+      id,
+      name: id,
+      createdAt: `${['2026-01-01', '2026-11-20', '2026-12-02'][randInt(rand, 0, 2)]}T08:00:00.000Z`,
+      kind,
+      targetValue: kind === 'counter' ? randInt(rand, 1, 3) : undefined
+    }
+    if (roll < 0.34) return { ...base, frequency: { type: 'daily' } }
+    if (roll < 0.67) return { ...base, frequency: { type: 'weekly', times: randInt(rand, 1, 4) } }
+    const days = [1, 2, 3, 4, 5, 6, 7].filter(() => rand() < 0.5)
+    if (days.length === 0) days.push(randInt(rand, 1, 7))
+    return { ...base, frequency: { type: 'custom', days } }
+  }
+
+  it('dayCheckInsFor / weekCountFor / habitMetOnDay / habitDoneOnDay / 比例：随机数据逐一相等', () => {
+    const rand = mulberry32(20261207)
+    const habits = [randomHabit(rand, 'a'), randomHabit(rand, 'b'), randomHabit(rand, 'c')]
+    habits[2].archivedAt = '2026-12-01T10:00:00.000Z' // 一个已归档
+    const checkIns: CheckIn[] = []
+    let n = 0
+    for (let offset = 40; offset >= 0; offset--) {
+      const d = dateKey(addDays(new Date(2026, 11, 6), -offset))
+      for (const h of habits) {
+        for (let k = 0, copies = randInt(rand, 0, 3); k < copies; k++) {
+          checkIns.push({
+            id: `c${n++}`,
+            habitId: h.id,
+            date: d,
+            at: `${d}T12:00:00.000Z`,
+            value: h.kind === 'counter' ? randInt(rand, 1, 2) : undefined,
+            deletedAt: rand() < 0.15 ? `${d}T13:00:00.000Z` : undefined
+          })
+        }
+      }
+    }
+    for (let i = checkIns.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1))
+      ;[checkIns[i], checkIns[j]] = [checkIns[j], checkIns[i]]
+    }
+    const today = '2026-12-06'
+    for (let offset = 0; offset <= 45; offset++) {
+      const day = dateKey(addDays(new Date(2026, 11, 6), -offset))
+      for (const h of habits) {
+        const ctx = `${day} ${h.id} ${JSON.stringify(h.frequency)} kind=${h.kind}`
+        expect(dayCheckInsFor(checkIns, h.id, day), ctx).toEqual(refDay(checkIns, h.id, day))
+        expect(weekCountFor(checkIns, h.id, day), ctx).toBe(refWeekCount(checkIns, h.id, day))
+        expect(habitMetOnDay(h, checkIns, day), ctx).toBe(refMet(h, checkIns, day))
+        expect(habitDoneOnDay(h, checkIns, day), ctx).toBe(refDone(h, checkIns, day))
+      }
+      expect(dayCompletionRatio(habits, checkIns, day), day).toBe(refRatio(habits, checkIns, day))
+      expect(isDayComplete(habits, checkIns, day), day).toBe(
+        habits.filter((h) => !h.archivedAt).length > 0 &&
+          habits.filter((h) => !h.archivedAt).every((h) => refMet(h, checkIns, day))
+      )
+    }
+    // 领块：今日已领过优先于一切；否则等价于「全部在册习惯达标」
+    expect(canClaimDay(habits, checkIns, [], today).ok).toBe(isDayComplete(habits, checkIns, today))
+    expect(
+      canClaimDay(
+        habits,
+        checkIns,
+        [{ date: today, claimedAt: '', blockId: '', blueprintId: '' }],
+        today
+      )
+    ).toEqual({
+      ok: false,
+      reason: 'already'
+    })
+  })
+
+  it('canCheckInHabit ≡ 朴素判定', () => {
+    const rand = mulberry32(99)
+    const weekly = randomHabit(rand, 'w')
+    if (weekly.frequency.type !== 'weekly') weekly.frequency = { type: 'weekly', times: 2 }
+    const day = '2026-12-06'
+    const count = refWeekCount([], weekly.id, day)
+    expect(canCheckInHabit(weekly, [], day)).toEqual(
+      count >= weekly.frequency.times ? { ok: false, reason: 'weekly-full' } : { ok: true }
+    )
+    const once: CheckIn = { id: 'x', habitId: weekly.id, date: day, at: '' }
+    expect(canCheckInHabit(weekly, [once], day)).toEqual({ ok: false, reason: 'already' })
+    expect(canCheckInHabit({ ...weekly, archivedAt: '' + '2026-12-01' }, [], day)).toEqual({
+      ok: false,
+      reason: 'archived'
+    })
+  })
+})
+
+describe('habitActiveOnDay：时间戳的本地日口径', () => {
+  it('纯日期的 createdAt / archivedAt 按本地零点理解（西半球不落到前一天）', () => {
+    const original = processEnv?.TZ
+    try {
+      processEnv!.TZ = 'America/New_York' // UTC-5：UTC 零点落在前一天 19:00
+      const h: Habit = {
+        id: 'd',
+        name: 'd',
+        frequency: { type: 'daily' },
+        createdAt: '2026-08-22',
+        archivedAt: '2026-08-25'
+      }
+      expect(habitActiveOnDay(h, '2026-08-22')).toBe(true) // 创建当天在册
+      // 旧实现把 '2026-08-22' 当 UTC 零点（= 本地 08-21 19:00）→ 误判为 08-21 已在册
+      expect(habitActiveOnDay(h, '2026-08-21')).toBe(false)
+      expect(habitActiveOnDay(h, '2026-08-25')).toBe(true) // 归档当天仍计入
+      expect(habitActiveOnDay(h, '2026-08-26')).toBe(false)
+    } finally {
+      if (processEnv) {
+        if (original === undefined) delete processEnv.TZ
+        else processEnv.TZ = original
+      }
+    }
+  })
+})
+
+const weekly2: Habit = {
+  id: 'h2',
+  name: '健身',
+  frequency: { type: 'weekly', times: 2 },
+  createdAt: '2026-08-01T00:00:00.000Z'
+}
+
+describe('canClaimDay（每日全任务完成才掉一块积木）', () => {
+  it('no active habits → no-habits', () => {
+    expect(canClaimDay([], [], [], '2026-08-22')).toEqual({ ok: false, reason: 'no-habits' })
+  })
+
+  it('not all habits done → incomplete', () => {
+    const cs = [ci('h1', '2026-08-22')]
+    expect(canClaimDay([daily, weekly2], cs, [], '2026-08-22')).toEqual({
+      ok: false,
+      reason: 'incomplete'
+    })
+  })
+
+  it('weekly habit met via week quota counts as done', () => {
+    const cs = [ci('h1', '2026-08-22'), ci('h2', '2026-08-18'), ci('h2', '2026-08-19')]
+    expect(canClaimDay([daily, weekly2], cs, [], '2026-08-22').ok).toBe(true)
+  })
+
+  it('weekly habit checked in today counts as done before quota', () => {
+    const cs = [ci('h1', '2026-08-22'), ci('h2', '2026-08-22')]
+    expect(canClaimDay([daily, weekly2], cs, [], '2026-08-22').ok).toBe(true)
+  })
+
+  it('all done → ok', () => {
+    const daily2 = { ...daily, id: 'h3' }
+    const cs = [ci('h1', '2026-08-22'), ci('h3', '2026-08-22')]
+    expect(canClaimDay([daily, daily2], cs, [], '2026-08-22')).toEqual({ ok: true })
+  })
+
+  it('already claimed today → already', () => {
+    const cs = [ci('h1', '2026-08-22')]
+    expect(
+      canClaimDay(
+        [daily],
+        cs,
+        [
+          {
+            date: '2026-08-22',
+            claimedAt: '2026-08-22T20:00:00.000Z',
+            blockId: '',
+            blueprintId: 'plant'
+          }
+        ],
+        '2026-08-22'
+      )
+    ).toEqual({ ok: false, reason: 'already' })
+  })
+
+  it('archived habits ignored', () => {
+    const archived = { ...weekly2, archivedAt: '2026-08-20T00:00:00.000Z' }
+    const cs = [ci('h1', '2026-08-22')]
+    expect(canClaimDay([daily, archived], cs, [], '2026-08-22').ok).toBe(true)
+  })
+})
+
+describe('dayCompletionRatio（归档/新建不回溯影响历史）', () => {
+  it('habit archived later does not change historical ratio', () => {
+    // A 创建于 8-1，8-21 归档；B 创建于 8-1 仍在册。8-15 当天 A 打卡 B 未打
+    const a: Habit = {
+      id: 'ha',
+      name: 'A',
+      frequency: { type: 'daily' },
+      createdAt: '2026-08-01T00:00:00',
+      archivedAt: '2026-08-21T10:00:00'
+    }
+    const b: Habit = {
+      id: 'hb',
+      name: 'B',
+      frequency: { type: 'daily' },
+      createdAt: '2026-08-01T00:00:00'
+    }
+    const cs = [ci('ha', '2026-08-15')]
+    // 归档后回看 8-15：A 在当天在册（归档发生在之后）→ 仍计入 1/2
+    expect(dayCompletionRatio([a, b], cs, '2026-08-15')).toBeCloseTo(0.5)
+  })
+
+  it('day after archive excludes the habit', () => {
+    const a: Habit = {
+      id: 'ha',
+      name: 'A',
+      frequency: { type: 'daily' },
+      createdAt: '2026-08-01T00:00:00',
+      archivedAt: '2026-08-21T10:00:00'
+    }
+    const b: Habit = {
+      id: 'hb',
+      name: 'B',
+      frequency: { type: 'daily' },
+      createdAt: '2026-08-01T00:00:00'
+    }
+    // 8-22：A 已归档不计 → 只有 B，B 打了卡 → 100%
+    expect(dayCompletionRatio([a, b], [ci('hb', '2026-08-22')], '2026-08-22')).toBe(1)
+  })
+
+  it('day before habit creation has no data (-1)', () => {
+    const b: Habit = {
+      id: 'hb',
+      name: 'B',
+      frequency: { type: 'daily' },
+      createdAt: '2026-08-10T00:00:00'
+    }
+    expect(dayCompletionRatio([b], [], '2026-08-05')).toBe(-1)
+  })
+
+  it('all archived on that day → no data', () => {
+    const a: Habit = {
+      id: 'ha',
+      name: 'A',
+      frequency: { type: 'daily' },
+      createdAt: '2026-08-01T00:00:00',
+      archivedAt: '2026-08-20T00:00:00'
+    }
+    expect(dayCompletionRatio([a], [], '2026-08-22')).toBe(-1)
   })
 })

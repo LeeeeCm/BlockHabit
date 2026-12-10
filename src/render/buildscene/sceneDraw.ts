@@ -1,16 +1,18 @@
 import {
   DEFAULT_ISO_CONFIG,
   drawCube,
-  drawGroundBase,
-  drawGroundShadow,
+  drawGroundBaseWithBounds,
+  drawGroundShadowWithBounds,
   paletteFromDocument,
-  worldToScreen
+  worldToScreen,
+  type DrawCubeOptions
 } from '../iso'
 import { BLOCK_T, DROP_MS, animState, cascadeState } from '../sceneMotion'
+import { canvasDevicePixelRatio } from '../../platform/dom'
 import type { SceneRuntime } from './sceneTypes'
 
 /**
- * 绘制单帧建造场景（拆分自 BuildScene.tsx 的 draw 闭包，逐语句搬运）：
+ * 绘制单帧建造场景：
  * 地基 → 接触阴影 → 积木（级联 / 新块慢落 / 静态），
  * 末尾按动画状态决定续帧或触发 onAnimated。
  *
@@ -23,52 +25,57 @@ export function drawScene(rt: SceneRuntime) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   const {
-    blueprint: bp,
     placedCount: pc,
     animateIndex: ai,
-    rotation: rot,
     enableAmbient: ambient,
-    enableGyroscope: gyroEnabled
+    enableGyroscope: gyroEnabled,
+    xrayMode
   } = rt.stateRef.current
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const dpr = canvasDevicePixelRatio()
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight)
 
   const palette = paletteFromDocument(undefined, ambient)
   const view = rt.viewRef.current
-  const gyro = gyroEnabled ? rt.gyroOffsetRef.current : { x: 0, y: 0 }
-  ctx.translate(view.panX + gyro.x, view.panY + gyro.y)
+  const gyro = gyroEnabled ? rt.gyroOffsetRef.current : undefined
+  ctx.translate(view.panX + (gyro?.x ?? 0), view.panY + (gyro?.y ?? 0))
   ctx.scale(view.scale, view.scale)
 
-  const { cx, cy, sortedCubes: cubes, indexAt, blockMetaByIndex } = rt.derivedRef.current
+  const {
+    sortedCubes: cubes,
+    baseBounds,
+    shadowBounds,
+    aboveIndexByBlock,
+    blockMetaByIndex
+  } = rt.derivedRef.current
   rt.cubesRef.current = cubes
 
   const cfg = DEFAULT_ISO_CONFIG
-  drawGroundBase(ctx, bp.blocks, cfg, palette, rot, cx, cy)
-  // 接触阴影跟随已放置积木的脚印（开荒期不应出现比建筑大几圈的阴影）
-  const placedBlocks = cubes.filter((c) => c.i < pc).map((c) => ({ x: c.b.x, y: c.b.y }))
-  drawGroundShadow(ctx, placedBlocks, cfg, palette, rot, cx, cy)
+  drawGroundBaseWithBounds(ctx, baseBounds, cfg, palette)
+  if (shadowBounds) drawGroundShadowWithBounds(ctx, shadowBounds, cfg, palette)
 
   const now = performance.now()
   const anim = rt.animRef.current
   const cascade = rt.cascadeRef.current
-  let animating = false
-  let a = { z: 0, sx: 1, sy: 1 }
-  if (anim) {
-    const p = Math.min(1, (now - anim.start) / DROP_MS)
-    a = animState(p)
-    animating = p < 1
-  }
+  const dropProgress = anim ? Math.min(1, (now - anim.start) / DROP_MS) : 1
+  const dropPose = anim ? animState(dropProgress) : null
+  const animating = dropProgress < 1
+  const cascadeElapsed = cascade ? now - cascade.start : 0
 
+  // drawCube 同步读取选项。每块都覆写各字段，帧内共用一个对象。
+  const faceOpts: DrawCubeOptions = {}
   let cascadeRunning = false
-  for (const { b, i, rx, ry } of cubes) {
+  for (const { b, i, rx, ry, px, py } of cubes) {
     if (i >= pc) continue
-    const isNew = anim && ai != null && i === ai && ai === pc - 1
-    const aboveIdx = indexAt.get(`${b.x},${b.y},${b.z + 1}`)
+    const drop = i === ai && ai === pc - 1 ? dropPose : null
+    const elapsed = cascade && !drop ? cascadeElapsed - cascade.starts[i] : undefined
+    if (elapsed !== undefined && elapsed < 0) continue
+
+    const aboveIdx = aboveIndexByBlock[i]
     let aboveLanded = true
     if (aboveIdx !== undefined) {
       if (cascade) {
-        aboveLanded = now - cascade.start - cascade.starts[aboveIdx] >= BLOCK_T
+        aboveLanded = cascadeElapsed - cascade.starts[aboveIdx] >= BLOCK_T
       } else if (anim && animating && aboveIdx === ai) {
         aboveLanded = false
       }
@@ -80,66 +87,54 @@ export function drawScene(rt: SceneRuntime) {
     const starred = Boolean(ci?.starred)
     const isHovered = Boolean(rt.interactiveInspect && rt.hoveredIndexRef.current === i)
 
-    const isGhostXRay = Boolean(rt.stateRef.current.xrayMode && !hasNote)
-    const isGlowXRay = Boolean(rt.stateRef.current.xrayMode && hasNote)
-
-    const faceOpts = {
-      type: b.type,
-      color: isGlowXRay ? palette.accent : b.color,
-      noStuds: aboveIdx !== undefined && aboveLanded,
-      hasNote,
-      starred,
-      // B1：连击里程碑奖励块 —— 由 iso.ts:672 的分支绘制点缀色顶面描边（此前从未被传入过）
-      // B5：奖励块两个等级——全勤（来自 __day__ 的 DayClaim）双环，连击里程碑单环
-      bonus: Boolean(meta?.pb?.bonus),
-      bonusTier: meta?.pb?.bonus
-        ? meta.pb.fromHabitId === '__day__'
-          ? ('attendance' as const)
-          : ('streak' as const)
-        : undefined,
-      ghost: isGhostXRay,
-      highlight: isHovered || isGlowXRay || Boolean(isNew && !animating)
-    }
+    const isGlowXRay = xrayMode && hasNote
+    faceOpts.type = b.type
+    faceOpts.color = isGlowXRay ? palette.accent : b.color
+    faceOpts.noStuds = aboveIdx !== undefined && aboveLanded
+    faceOpts.hasNote = hasNote
+    faceOpts.starred = starred
+    faceOpts.bonus = Boolean(meta?.pb?.bonus)
+    faceOpts.bonusTier = meta?.pb?.bonus
+      ? meta.pb.fromHabitId === '__day__'
+        ? 'attendance'
+        : 'streak'
+      : undefined
+    faceOpts.ghost = xrayMode && !hasNote
+    faceOpts.highlight = isHovered || isGlowXRay || Boolean(drop && !animating)
 
     // 级联铺设：逐层落下 + 果冻回弹
-    if (cascade && !isNew) {
-      const el = now - cascade.start - cascade.starts[i]
-      if (el < 0) continue
-      const st = cascadeState(el)
-      if (!st.done) {
-        cascadeRunning = true
-        const { sx: cxS, sy: syBase } = worldToScreen(rx, ry, b.z, cfg)
-        if (st.sx !== 1 || st.sy !== 1) {
-          ctx.save()
-          ctx.translate(cxS, syBase + cfg.tileH / 2 + cfg.blockH - st.z * cfg.blockH)
-          ctx.scale(st.sx, st.sy)
-          drawCube(ctx, 0, -(cfg.tileH / 2 + cfg.blockH), cfg, palette, faceOpts)
-          ctx.restore()
-        } else {
-          const { sx: px, sy: py } = worldToScreen(rx, ry, b.z + st.z, cfg)
-          drawCube(ctx, px, py, cfg, palette, faceOpts)
-        }
-        continue
+    const falling = elapsed === undefined || elapsed >= BLOCK_T ? null : cascadeState(elapsed)
+    if (falling && !falling.done) {
+      cascadeRunning = true
+      if (falling.sx !== 1 || falling.sy !== 1) {
+        ctx.save()
+        ctx.translate(px, py + cfg.tileH / 2 + cfg.blockH - falling.z * cfg.blockH)
+        ctx.scale(falling.sx, falling.sy)
+        drawCube(ctx, 0, -(cfg.tileH / 2 + cfg.blockH), cfg, palette, faceOpts)
+        ctx.restore()
+      } else {
+        const { sx, sy } = worldToScreen(rx, ry, b.z + falling.z, cfg)
+        drawCube(ctx, sx, sy, cfg, palette, faceOpts)
       }
+      continue
     }
 
     // 静态/新块路径：块自身高度 b.z + 动画偏移（zOff：下落抬升量）
-    const zOff = isNew ? a.z : 0
-    const { sx: px, sy: restSy } = worldToScreen(rx, ry, b.z, cfg)
-    if (isNew && (a.sx !== 1 || a.sy !== 1)) {
+    const zOff = drop?.z ?? 0
+    if (drop && (drop.sx !== 1 || drop.sy !== 1)) {
       // 以静止底边为锚点缩放，抬升量只计一次
       ctx.save()
-      ctx.translate(px, restSy + cfg.tileH / 2 + cfg.blockH - zOff * cfg.blockH)
-      ctx.scale(a.sx, a.sy)
+      ctx.translate(px, py + cfg.tileH / 2 + cfg.blockH - zOff * cfg.blockH)
+      ctx.scale(drop.sx, drop.sy)
       drawCube(ctx, 0, -(cfg.tileH / 2 + cfg.blockH), cfg, palette, faceOpts)
       ctx.restore()
     } else {
-      drawCube(ctx, px, restSy - zOff * cfg.blockH, cfg, palette, faceOpts)
+      drawCube(ctx, px, py - zOff * cfg.blockH, cfg, palette, faceOpts)
     }
   }
 
   if (cascade) {
-    cascadeRunning = cascadeRunning || now - cascade.start < cascade.total
+    cascadeRunning = cascadeRunning || cascadeElapsed < cascade.total
   }
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
