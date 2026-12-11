@@ -25,7 +25,7 @@ jobs:
           # design:check 检查 PR merge-base / push before 等范围，需要完整历史
           fetch-depth: 0
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
