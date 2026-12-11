@@ -20,7 +20,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # design:check 检查 PR merge-base / push before 等范围，需要完整历史
           fetch-depth: 0
@@ -62,7 +62,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # runner 自带 Rust stable；首次编译 Tauri 依赖需要几分钟
       - name: Rust toolchain
