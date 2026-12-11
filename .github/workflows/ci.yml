@@ -46,6 +46,9 @@ jobs:
         run: npm run lint
 
       - name: Unit tests and coverage
+        env:
+          # 限制 Windows runner 上插桩进程的并发，避免争抢 CPU 导致差分用例超时。
+          VITEST_MAX_WORKERS: '2'
         run: npm run test:coverage
 
       - name: Design ledger guard
