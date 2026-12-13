@@ -1,4 +1,5 @@
 import React, { act } from 'react'
+import { readFileSync } from 'node:fs'
 import { renderReact } from '../testSupport/react'
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest'
 import { HabitRow } from './HabitRow'
@@ -92,15 +93,38 @@ describe('HabitRow Mobile interaction & touch feedback', () => {
     )
 
     const buttons = Array.from(container.querySelectorAll('button')) as HTMLButtonElement[]
-    expect(buttons.length).toBeGreaterThanOrEqual(4) // status, pin, edit, delete
+    // D-20261213-002：pin/edit/delete 收进「更多」菜单，卡片本身只剩状态钮 + 更多钮
+    expect(buttons.length).toBeGreaterThanOrEqual(2) // status, more
 
-    for (const btn of buttons) {
+    // 「更多」按钮与菜单项尺寸由 mobile.css 的 44px 规则保证（jsdom 不应用 CSS），
+    // 此处做源码断言 —— 截取各自选择器的第一个规则块校验
+    const mobileCss = readFileSync('src/mobile.css', 'utf8')
+    const firstBlockOf = (selector: string) =>
+      (mobileCss.split(selector)[1] ?? '').split('}')[0] ?? ''
+    const cardMoreBlock = firstBlockOf('.mobile-app-root .habit-card .card-more')
+    const cardMoreHasMobileRule =
+      cardMoreBlock.includes('width: 44px') && cardMoreBlock.includes('height: 44px')
+    const menuItemBlock = firstBlockOf('.mobile-app-root .habit-card-menu-item')
+    const menuItemHasMobileRule = menuItemBlock.includes('height: 44px')
+    expect(cardMoreHasMobileRule).toBe(true)
+    expect(menuItemHasMobileRule).toBe(true)
+
+    // 打开「更多」菜单，让菜单项按钮一并接受触达检查
+    const moreBtn = buttons.find((b) => b.classList.contains('card-more'))
+    expect(moreBtn).toBeTruthy()
+    act(() => moreBtn!.click())
+    const allButtons = Array.from(container.querySelectorAll('button')) as HTMLButtonElement[]
+
+    for (const btn of allButtons) {
       const minW = parseInt(btn.style.minWidth || btn.style.width || '0', 10)
       const minH = parseInt(btn.style.minHeight || btn.style.height || '0', 10)
       const hasProperDimension = minW >= 44 && minH >= 44
       const hasTouchPadding = btn.style.padding && btn.style.padding.includes('10px')
+      const hasCssGuaranteedSize =
+        (btn.classList.contains('card-more') && cardMoreHasMobileRule) ||
+        (btn.classList.contains('habit-card-menu-item') && menuItemHasMobileRule)
 
-      expect(hasProperDimension || hasTouchPadding).toBe(true)
+      expect(hasProperDimension || hasTouchPadding || hasCssGuaranteedSize).toBe(true)
     }
 
     unmount()

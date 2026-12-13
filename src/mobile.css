@@ -47,6 +47,15 @@ body {
 .mobile-app-root .stats-page-container {
   padding: 16px 14px calc(var(--tabbar-height) + max(20px, var(--sab))) !important;
 }
+/* 统计指标行：首格（名称）独占一行，其余指标均分剩余宽度，消除跨行错位（D-20261213-008） */
+.mobile-app-root .stats-metric-row > :first-child {
+  flex-basis: 100%;
+}
+.mobile-app-root .stats-metric-row > :not(:first-child) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 
 /* 移动端习惯卡片单列全宽自适应 */
 .mobile-app-root .habit-grid {
@@ -94,8 +103,22 @@ body {
 .mobile-app-root button:active,
 .mobile-app-root .card-action:active,
 .mobile-app-root .pill-action:active {
-  transform: scale(0.94);
+  transform: scale(0.97);
   transition: transform var(--dur-2xs) var(--ease-out);
+}
+
+/* toast 避让移动端底栏与安全区（D-20261213-006） */
+.mobile-app-root .toast {
+  bottom: calc(var(--tabbar-height) + max(16px, var(--sab)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-app-root button:active,
+  .mobile-app-root .card-action:active,
+  .mobile-app-root .pill-action:active,
+  .habit-card.mobile button:active {
+    transform: none;
+  }
 }
 
 /* ---- 窄屏页头：控件整体落到下一行，左对齐（D-20261124-087） ---- */
@@ -118,4 +141,18 @@ body {
   width: 100%;
   margin-left: 0;
   justify-content: flex-start;
+}
+
+/* 移动端触达面积：「更多」按钮与菜单项 44px（D-20261213-002） */
+/* 移动端「更多」按钮 44px：落块画布右缩进 = 内边距 14 + 按钮 44 + 间隙 4 */
+.mobile-app-root .habit-card .card-block-drop {
+  right: 62px;
+}
+
+.mobile-app-root .habit-card .card-more {
+  width: 44px;
+  height: 44px;
+}
+.mobile-app-root .habit-card-menu-item {
+  height: 44px;
 }

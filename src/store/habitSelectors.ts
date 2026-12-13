@@ -1,10 +1,5 @@
 import type { CheckIn, Habit } from '../types'
-import {
-  checkInIndexOf,
-  liveCheckInsOf,
-  liveCheckInsOn,
-  type CheckInIndex
-} from '../logic/checkInIndex'
+import { checkInIndexOf, liveCheckInsOf, liveCheckInsOn } from '../logic/checkInIndex'
 import { weekCountFor } from '../logic/checkin'
 
 export interface HabitCheckInSlice {
@@ -15,8 +10,6 @@ export interface HabitCheckInSlice {
 }
 
 interface CacheEntry {
-  /** 建立缓存时依据的打卡索引：同一索引 = 本习惯的事实没变 */
-  index: CheckInIndex
   rawCheckIns: CheckIn[]
   slice: HabitCheckInSlice
   day: string
@@ -24,13 +17,17 @@ interface CacheEntry {
   frequencyType: string
 }
 
-const sliceCache = new Map<string, CacheEntry>()
+// D-20261213-007 / T-067：缓存键改 WeakMap<Habit>，且不再强持整份打卡索引 ——
+// 旧实现每个习惯的缓存条目都强引用当时的索引对象，索引按数组引用缓存永不释放，
+// 40 次连续打卡强制 GC 后仍保留 40 份索引（Node 堆 +18.7MB）。
+// WeakMap 键随习惯对象回收；重赋值重建以便 clearHabitSliceCache 真正释放。
+let sliceCache = new WeakMap<Habit, CacheEntry>()
 
 /**
  * 清空选择器缓存（供测试重置与全局重置使用）
  */
 export function clearHabitSliceCache(): void {
-  sliceCache.clear()
+  sliceCache = new WeakMap<Habit, CacheEntry>()
 }
 
 function checkInItemsEqual(a: CheckIn, b: CheckIn): boolean {
@@ -66,7 +63,7 @@ export function selectHabitCheckInSlice(
 ): HabitCheckInSlice {
   const habitId = habit.id
   const index = checkInIndexOf(checkIns)
-  const cached = sliceCache.get(habitId)
+  const cached = sliceCache.get(habit)
 
   if (
     cached &&
@@ -74,9 +71,9 @@ export function selectHabitCheckInSlice(
     cached.kind === habit.kind &&
     cached.frequencyType === habit.frequency.type
   ) {
-    // 同一个索引对象（同一数组引用且长度未变）：本习惯的事实必然未变，直接命中
-    if (cached.index === index) return cached.slice
     const raw = liveCheckInsOf(index, habitId)
+    // 本习惯的存活记录数组引用未变：事实必然未变，直接命中
+    if (cached.rawCheckIns === raw) return cached.slice
     const prevRaw = cached.rawCheckIns
     if (prevRaw.length === raw.length) {
       let identical = true
@@ -86,7 +83,11 @@ export function selectHabitCheckInSlice(
           break
         }
       }
-      if (identical) return cached.slice
+      if (identical) {
+        // 内容等价：沿用旧切片引用（React 订阅零抖动），只更新原始数组引用
+        cached.rawCheckIns = raw
+        return cached.slice
+      }
     }
   }
 
@@ -103,8 +104,7 @@ export function selectHabitCheckInSlice(
     weekCount
   }
 
-  sliceCache.set(habitId, {
-    index,
+  sliceCache.set(habit, {
     rawCheckIns: liveCheckInsOf(index, habitId),
     slice,
     day,

@@ -285,7 +285,15 @@ export const useAppStore = create<AppStore>()((set, get) => ({
 
     set({ checkIns: [...checkIns, entry], ...fields })
     requestFlushNow()
-    return { placed: slot ?? undefined, bonus: isBonus, complete, checkInId: entry.id }
+    return {
+      placed: slot ?? undefined,
+      bonus: isBonus,
+      complete,
+      checkInId: entry.id,
+      metNow: isCounter ? reachedTarget : true,
+      streakAfter,
+      placement: slot ? { blueprintId: target.blueprintId, index: target.index } : undefined
+    }
   },
 
   uncheckIn(habitId, day) {

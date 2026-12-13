@@ -9,12 +9,13 @@ import { effectiveTargetMs } from '../logic/focusSession'
 import { selectHabitCheckInSlice } from '../store/habitSelectors'
 import { playComboChime, playSnapSound } from '../audio/sound'
 import { useI18n } from '../i18n'
+import { IconPin } from './Icons'
 import { HabitRowHeader } from './habitrow/HabitRowHeader'
 import { HabitCounterSection } from './habitrow/HabitCounterSection'
 import { HabitReflectionSection } from './habitrow/HabitReflectionSection'
 import { HabitFocusSection } from './habitrow/HabitFocusSection'
-import { HabitRowFooter } from './habitrow/HabitRowFooter'
 import { HabitRowDialogs } from './habitrow/HabitRowDialogs'
+import { CardBlockDrop } from './habitrow/CardBlockDrop'
 import { MoodPickerDialog } from './MoodPickerDialog'
 import { isQuotaOnlyDone, weekMissed } from './habitrow/helpers'
 
@@ -71,6 +72,10 @@ export const HabitRow = memo(function HabitRow({
   const [showEarlyConfirm, setShowEarlyConfirm] = useState(false)
   const [showUndoConfirm, setShowUndoConfirm] = useState(false)
   const [floatingPill, setFloatingPill] = useState<string | null>(null)
+  /** D-20261213-005：本次打卡的卡内落块反馈（就地短促动画，里程碑仍走完整弹窗） */
+  const [drop, setDrop] = useState<CheckInResult | null>(null)
+  /** 脉冲/浮标复位计时器：重复打卡时取消替换，卸载时清理，避免过期反馈 */
+  const feedbackTimerRef = useRef<number | undefined>(undefined)
 
   const isCounter = habit.kind === 'counter'
   const targetVal = habit.targetValue ?? 1
@@ -133,33 +138,58 @@ export const HabitRow = memo(function HabitRow({
     return () => clearInterval(t)
   }, [session])
 
+  const clearDrop = useCallback(() => setDrop(null), [])
+
+  // 卸载时清理反馈计时器（脉冲/浮标），杜绝过期回调写入已卸载组件
+  useEffect(() => {
+    return () => clearTimeout(feedbackTimerRef.current)
+  }, [])
+
+  /** 掉块且非里程碑（非落成、非首块）时挂卡内落块；里程碑交给完整弹窗 */
+  function showDrop(res: CheckInResult) {
+    setDrop(res.placed && !res.complete && (res.placement?.index ?? 0) > 0 ? res : null)
+  }
+
+  /** 脉冲/浮标统一复位：重复触发先取消上一计时，避免旧计时提前清掉新反馈 */
+  function scheduleFeedbackReset(ms: number) {
+    clearTimeout(feedbackTimerRef.current)
+    feedbackTimerRef.current = window.setTimeout(() => {
+      setPulse(false)
+      setFloatingPill(null)
+    }, ms)
+  }
+
   const missed = !done && weekMissed(habit, weekCount, day)
   /** 周配额已满、今日未打卡：卡片显示完成，但今日没有可撤销的记录 */
   const doneByQuotaOnly = done && isQuotaOnlyDone(habit, weekCount, todayCheckIns.length)
-  const isFocus = habit.kind === 'focus' && Boolean(habit.targetMinutes)
+  const isFocus = habit.kind === 'focus'
   const targetMs = (habit.targetMinutes ?? 25) * 60_000
   // B2/B4：摆件可延长会话，今日页必须用「含延长的有效目标」，否则会在原目标提前显示「待确认」
   const sessionTargetMs = session ? effectiveTargetMs(session) : targetMs
-  const elapsed = session ? now - session.startedAt : 0
+  const elapsed = session ? Math.max(0, now - session.startedAt) : 0
   const running = isFocus && !!session && elapsed < sessionTargetMs
   const ended = isFocus && !!session && elapsed >= sessionTargetMs
   const progressRatio = sessionTargetMs > 0 ? elapsed / sessionTargetMs : 1
   const actualMinutes = Math.max(1, Math.round(elapsed / 60_000))
+  /** 到点确认入账时长：含摆件延长的会话有效目标（D-20261213-001） */
+  const endedMinutes = Math.max(1, Math.round(sessionTargetMs / 60_000))
 
   const isDueToday = isHabitDueOnDay(habit, day)
   const isRestDay = !done && habit.frequency.type === 'custom' && !isDueToday
+  // D-20261213-002：元信息只保留有信息量的项 —— 时段（=分组标题）、专注时长（=开始按钮）、
+  // 量化目标（=进度数值）、「瞬时打卡」（=默认）全部不再重复；「每天」也不占行。
   const freqLabel = (() => {
-    if (habit.frequency.type === 'daily') return t.today.freqDaily
+    if (habit.frequency.type === 'daily') return ''
     if (habit.frequency.type === 'weekly') {
       return habit.kind === 'counter'
         ? t.today.freqWeekly(habit.frequency.times)
         : t.today.freqWeeklyProgress(weekCount, habit.frequency.times)
     }
     const days = habit.frequency.days
+    if (days.length === 7) return ''
     if (days.length === 5 && [1, 2, 3, 4, 5].every((d) => days.includes(d)))
       return t.today.freqWeekdays
     if (days.length === 2 && [6, 7].every((d) => days.includes(d))) return t.today.freqWeekends
-    if (days.length === 7) return t.today.freqDaily
     return t.today.freqCustom(days.map((d) => t.common.weekdaysShort[d - 1]))
   })()
   const meta = [
@@ -167,51 +197,56 @@ export const HabitRow = memo(function HabitRow({
     freqLabel,
     inRestPeriod && !done ? t.today.inRestPeriod : '',
     resilienceProtected ? t.today.resilienceContinuation : '',
-    habit.period && habit.period !== 'any' ? t.today.periods[habit.period] : '',
-    isFocus
-      ? t.today.targetMinutes(habit.targetMinutes ?? 25)
-      : isCounter
-        ? `${targetVal} ${habit.unit ?? ''}`
-        : t.today.instantCheckIn
+    isRestDay ? t.today.restDay : '',
+    streak > 0 ? t.stats.currentStreak(streak, habit.frequency.type === 'weekly') : ''
   ]
     .filter(Boolean)
     .join(' · ')
   function performCheckIn(actualMins?: number, noteText?: string) {
     const verdict = canCheckInHabit(habit, todayCheckIns, day, weekCount)
     if (!verdict.ok) return
-    triggerHaptic('medium')
     const res = checkIn(habit.id, actualMins, noteText)
+    // 被规则拒绝（如快速双击的第二击）：无震动、无音效、无浮标、不触发成功提示
+    if (res.reason) return
+    triggerHaptic('medium')
     cancelTimer(habit.id)
     setShowEarlyConfirm(false)
     playSnapSound()
-    playComboChime(streak)
-    setFloatingPill('+1')
+    playComboChime(res.streakAfter ?? streak)
+    // 掉块由卡内积木动画反馈（里程碑走完整弹窗），不再叠加「+1」浮标
     setPulse(true)
-    setTimeout(() => {
-      setPulse(false)
-      setFloatingPill(null)
-    }, 1100)
+    scheduleFeedbackReset(1100)
+    showDrop(res)
     onCheck?.(res, habit)
   }
 
   function handleStepCounter(e?: React.MouseEvent, delta = stepVal) {
     e?.stopPropagation()
-    if (delta < 0 && counterVal <= 0) return
+    // 连击防护（D-20261213-001 二轮）：同一 act 内闭包 counterVal 是陈旧的，
+    // 必须从 store 现取 —— 减量不得破零（钳到 0），达标即封项不再接受用户步进；
+    // 非整除目标的最后一次合法溢出保留（钳的是下限不是增量本身）。
+    const current = selectHabitCheckInSlice(useAppStore.getState().checkIns, habit, day).counterVal
+    if (delta < 0) {
+      if (current <= 0) return
+      delta = Math.max(-current, delta)
+    } else if (current >= targetVal) return
     const verdict = canCheckInHabit(habit, todayCheckIns, day, weekCount)
     if (!verdict.ok && delta > 0) return
-    triggerHaptic('light')
     const res = checkIn(habit.id, undefined, undefined, delta)
+    // 被规则拒绝的点击：无震动、无音效、无浮标、不触发成功提示
+    if (res.reason) return
+    triggerHaptic('light')
     playSnapSound()
-    if (delta > 0) {
-      playComboChime(streak)
-    }
+    // 量化步进保留数值浮标（+250 ml / -250 ml）
     setFloatingPill(`${delta > 0 ? '+' : ''}${delta} ${habit.unit ?? ''}`)
     setPulse(true)
-    setTimeout(() => {
-      setPulse(false)
-      setFloatingPill(null)
-    }, 1100)
-    onCheck?.(res, habit)
+    scheduleFeedbackReset(1100)
+    // 只有本次正向步进首次跨过目标才走完成反馈；中途加减不进全局「已打卡」
+    if (res.metNow) {
+      showDrop(res)
+      playComboChime(res.streakAfter ?? streak)
+      onCheck?.(res, habit)
+    }
   }
   function handleStatusClick() {
     if (done) {
@@ -228,7 +263,6 @@ export const HabitRow = memo(function HabitRow({
     }
     if (running) {
       if (progressRatio >= 0.8) {
-        triggerHaptic('medium')
         performCheckIn(actualMinutes)
       } else if (progressRatio >= 0.2) {
         triggerHaptic('light')
@@ -236,25 +270,36 @@ export const HabitRow = memo(function HabitRow({
       }
       return
     }
-    triggerHaptic('medium')
+    if (isFocus) {
+      // 未计时的专注卡：状态按钮（含键盘回车/空格）只开始计时，不写记录、不掉块
+      if (ended) {
+        performCheckIn(endedMinutes)
+      } else {
+        handleStartFocus()
+      }
+      return
+    }
     performCheckIn()
   }
   function handleStartFocus() {
     const verdict = canCheckInHabit(habit, todayCheckIns, day, weekCount)
     if (!verdict.ok) return
+    // 立即对齐时钟：避免首帧用挂载时的旧 now 显示错误的已计时长
+    setNow(Date.now())
     startTimer(habit.id, targetMs)
     setPulse(true)
-    setTimeout(() => setPulse(false), 300)
+    scheduleFeedbackReset(300)
   }
 
   function handleCardClick() {
+    clearDrop()
     if (done) return
     if (isCounter) {
       handleStepCounter()
       return
     }
     if (isFocus) {
-      if (ended) performCheckIn(habit.targetMinutes)
+      if (ended) performCheckIn(endedMinutes)
       else if (!running) handleStartFocus()
       return
     }
@@ -339,17 +384,11 @@ export const HabitRow = memo(function HabitRow({
   }
   function handleEndedComplete(e: React.MouseEvent) {
     e.stopPropagation()
-    performCheckIn()
+    performCheckIn(endedMinutes)
   }
   function handleStartFocusClick(e: React.MouseEvent) {
     e.stopPropagation()
     handleStartFocus()
-  }
-  function handleFooterPillClick(e: React.MouseEvent) {
-    if (done && !doneByQuotaOnly) {
-      e.stopPropagation()
-      setShowUndoConfirm(true)
-    }
   }
   function handleConfirmDelete() {
     cancelTimer(habit.id)
@@ -357,6 +396,10 @@ export const HabitRow = memo(function HabitRow({
     setConfirmDelete(false)
   }
   function handleConfirmUndo() {
+    clearDrop()
+    clearTimeout(feedbackTimerRef.current)
+    setPulse(false)
+    setFloatingPill(null)
     uncheckIn(habit.id, day)
     setShowUndoConfirm(false)
   }
@@ -419,9 +462,26 @@ export const HabitRow = memo(function HabitRow({
           wordBreak: 'break-word'
         }}
       >
+        {habit.pinned && (
+          <span
+            aria-hidden
+            style={{
+              display: 'inline-flex',
+              verticalAlign: 'middle',
+              color: 'var(--ink-2)',
+              marginRight: 6
+            }}
+          >
+            <IconPin size={14} pinned />
+          </span>
+        )}
         {habit.name}
       </div>
-      <div style={{ fontSize: 'var(--fs-small)', color: 'var(--ink-2)', marginTop: 4 }}>{meta}</div>
+      {meta && (
+        <div style={{ fontSize: 'var(--fs-small)', color: 'var(--ink-2)', marginTop: 4 }}>
+          {meta}
+        </div>
+      )}
       {habit.note ? (
         <div
           style={{
@@ -439,6 +499,32 @@ export const HabitRow = memo(function HabitRow({
       ) : null}
 
       {floatingPill && <div className="checkin-float-pill">{floatingPill}</div>}
+
+      {done && drop?.placed && (
+        <CardBlockDrop
+          key={drop.checkInId}
+          block={drop.placed}
+          bonus={drop.bonus}
+          onFinish={clearDrop}
+        />
+      )}
+      {/* 常驻 polite 朗读区：卡内落块时朗读「+1 积木」（画布本身 aria-hidden） */}
+      <span
+        aria-live="polite"
+        style={{
+          position: 'absolute',
+          width: 1,
+          height: 1,
+          padding: 0,
+          margin: -1,
+          overflow: 'hidden',
+          clip: 'rect(0, 0, 0, 0)',
+          whiteSpace: 'nowrap',
+          border: 0
+        }}
+      >
+        {drop?.placed ? t.blockDrop.plusOne : ''}
+      </span>
 
       {moodPickerOpen && (
         <MoodPickerDialog
@@ -518,17 +604,6 @@ export const HabitRow = memo(function HabitRow({
         onStartFocus={handleStartFocusClick}
         onStopCardClick={stopCardClick}
       />
-
-      {!running && !ended && (
-        <HabitRowFooter
-          t={t}
-          done={done}
-          doneByQuotaOnly={doneByQuotaOnly}
-          isRestDay={isRestDay}
-          streak={streak}
-          onPillClick={handleFooterPillClick}
-        />
-      )}
 
       <HabitRowDialogs
         t={t}

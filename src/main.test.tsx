@@ -85,6 +85,7 @@ describe('application startup', () => {
     boot.desktop = true
     boot.label = label
     await import('./main')
+    await vi.dynamicImportSettled()
 
     const app = mountedView()
     expect(boot.getCurrentWindow).toHaveBeenCalledOnce()
@@ -104,6 +105,7 @@ describe('application startup', () => {
   it('boots the browser pet preview without a Tauri API call', async () => {
     history.replaceState(null, '', '/?pet-preview=1')
     await import('./main')
+    await vi.dynamicImportSettled()
     const { screen } = mountedView()
 
     expect(boot.getCurrentWindow).not.toHaveBeenCalled()
@@ -115,6 +117,7 @@ describe('application startup', () => {
   it('installs error capture and appearance before mounting the browser demo', async () => {
     history.replaceState(null, '', '/?demo-castle=1')
     await import('./main')
+    await vi.dynamicImportSettled()
     const { screen } = mountedView()
 
     expect(screen.type).toBe(boot.SyncProvider)

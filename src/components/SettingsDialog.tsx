@@ -21,7 +21,6 @@ import { SoundGroup } from './settings/SoundGroup'
 import { LabGroup } from './settings/LabGroup'
 import { PetSettingsGroup } from './settings/PetSettingsGroup'
 import { SystemGroup } from './settings/SystemGroup'
-import { SettingsFooter } from './settings/SettingsFooter'
 import { inTauri } from '../platform/runtime'
 
 interface Props {
@@ -39,9 +38,6 @@ export function SettingsDialog({ onClose, focusPet = false }: Props) {
   const setTheme = useAppStore((s) => s.setTheme)
   const setLanguage = useAppStore((s) => s.setLanguage)
   const importData = useAppStore((s) => s.importData)
-  const habits = useAppStore((s) => s.habits)
-  const completed = useAppStore((s) => s.completedBlueprintIds)
-  const repairBricks = useAppStore((s) => s.repairBricks ?? 0)
   const muted = settings.soundMuted === true
   const volume = typeof settings.volume === 'number' ? settings.volume : 100
   const [msg, showMsg] = useTransient<string>(2400)
@@ -108,7 +104,10 @@ export function SettingsDialog({ onClose, focusPet = false }: Props) {
   }
 
   const footerContent = (
-    <div className="dialog-footer" style={{ borderTop: 'none', padding: 0 }}>
+    <div
+      className="dialog-footer"
+      style={isMobile ? { borderTop: 'none', padding: 0, background: 'transparent' } : undefined}
+    >
       <button
         className="btn primary"
         onClick={onClose}
@@ -194,13 +193,6 @@ export function SettingsDialog({ onClose, focusPet = false }: Props) {
         t={t}
         onUpdateSettings={updateSettings}
         onToast={showMsg}
-      />
-
-      <SettingsFooter
-        habits={habits}
-        completedCount={completed.length}
-        repairBricks={repairBricks}
-        t={t}
       />
     </>
   )

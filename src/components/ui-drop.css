@@ -88,7 +88,13 @@
 .checkin-float-pill {
   position: absolute;
   top: 14px;
-  right: 18px;
+  /* 位于状态钮与卡内落块画布之间（D-20261213-005 二轮澄清）：避开右上角更多按钮/落块重叠；
+     长单位文本 ellipsis 截断 */
+  left: calc(50% - 44px);
+  max-width: calc(100% - 176px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   background: var(--progress-green);
   color: var(--on-success);
   font-family: var(--font-display);
@@ -352,4 +358,11 @@
   overflow: hidden;
   border-radius: 0 0 var(--r-sm) var(--r-sm);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+/* 减少动态：浮标不飘移淡出，原地静止由 React 计时器摘除（D-20261213-005 二轮澄清） */
+@media (prefers-reduced-motion: reduce) {
+  .checkin-float-pill {
+    animation: none;
+  }
 }

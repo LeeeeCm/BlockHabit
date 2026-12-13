@@ -30,6 +30,8 @@ export const showcase: TranslationSchema['showcase'] = {
   dragHint: 'Drag to arrange · Right-click a building to rotate or tuck it away',
   emptyHint:
     'No completed buildings yet. Complete daily habits to finish models, and they will be exhibited here.',
+  emptySandboxHint: 'Pick a building from the Yard on the right.',
+  goToday: 'Go to Today',
   fullHint: 'Showcase is full — some buildings could not be rearranged',
   sandboxTab: 'Islands',
   sandboxName: (n) => `Island ${n}`,

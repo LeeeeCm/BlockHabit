@@ -3,7 +3,7 @@ import { useTransient } from '../platform/useTransient'
 import { useAppStore } from '../store/appStore'
 import { echoDaysAgo as echoDaysAgoFor, pickEchoEntry } from '../logic/echo'
 import { useTodayKey } from '../logic/useTodayKey'
-import { todayKey } from '../logic/dates'
+import { parseKey, todayKey } from '../logic/dates'
 import { GuideTip } from '../components/GuideTip'
 import { MemorabiliaDialog } from '../components/MemorabiliaDialog'
 import { IconNote, IconStats } from '../components/Icons'
@@ -48,9 +48,9 @@ export default function Stats() {
   // 页面提示（D-20261110-054）：有在册习惯时首次给出热图读法；状态初始化时只读一次 localStorage
   const [showGuideTip, setShowGuideTip] = useState(() => !hasSeenTip('stats'))
 
-  // 统计页挂载时的连胜计算基准。
-  const now = useMemo(() => new Date(), [])
+  // 连胜计算基准随「今天」走：跨午夜由 useTodayKey 翻转驱动，不做每小时轮询（D-20261213-007）
   const today = useTodayKey()
+  const now = useMemo(() => parseKey(today), [today])
   const active = useMemo(() => habits.filter((h) => !h.archivedAt), [habits])
   // 提示只出现在指标视图（热图所在处）；挂载即标记已读
   const guideTipVisible = showGuideTip && active.length > 0 && viewMode === 'metrics'

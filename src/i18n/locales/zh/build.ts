@@ -94,6 +94,8 @@ export const showcase = {
   autoArrange: '自动排列',
   dragHint: '拖拽建筑摆放 · 右键建筑可旋转或收拢',
   emptyHint: '还没有落成的建筑。去「今日」打卡完成拼搭，建筑会自动陈列在沙盘上。',
+  emptySandboxHint: '从右侧「堆场」选一座建筑放上来。',
+  goToday: '去今日',
   fullHint: '展台空间已满，部分建筑未能重新排列',
   /** 左抽屉：沙盘列表（D-20261127-127） */
   sandboxTab: '沙盘',

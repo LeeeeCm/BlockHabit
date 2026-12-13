@@ -3,7 +3,7 @@ import { useAppStore } from '../store/appStore'
 import { useReminderStore } from '../store/reminderStore'
 import { getBlueprint } from '../logic/blueprints'
 import { currentBuildBlueprintId } from '../logic/blueprint'
-import { habitMetOnDay } from '../logic/checkin'
+import { dueHabits, habitMetOnDay } from '../logic/checkin'
 import { trayStatusFor } from '../logic/focusSession'
 import { useTodayKey } from '../logic/useTodayKey'
 import { getBlueprintName, useI18n } from '../i18n'
@@ -27,17 +27,20 @@ export function TraySync() {
 
   useEffect(() => {
     if (!inTauri) return
-    const active = habits.filter((h) => !h.archivedAt)
-    // 与 Today 页同一判定口径（周频/计数习惯达标即算完成）
+    // D-20261213-007：托盘进度与全勤同口径 —— 只看今日应做
+    const active = dueHabits(habits, day)
     const done = active.filter((h) => habitMetOnDay(h, checkIns, day)).length
     const claimed = dayClaims.some((c) => c.date === day)
+    // 绿色「完成」只在已领取 且 今日应做非空并全部完成（防止跨日/改习惯后的假完成）
+    const allDueDone = active.length > 0 && done === active.length
     const buildTargetId = currentBuildBlueprintId(completedBlueprintIds)
     const bp = getBlueprint(buildTargetId)
     const placed = builds.filter((b) => b.blueprintId === buildTargetId).length
     const bpName = getBlueprintName(buildTargetId, lang)
-    let status = claimed
-      ? t.tray.tooltipDone
-      : `${t.tray.tooltipProgress(done, active.length)} · ${bpName} ${placed}/${bp.blocks.length}`
+    let status =
+      claimed && allDueDone
+        ? t.tray.tooltipDone
+        : `${t.tray.tooltipProgress(done, active.length)} · ${bpName} ${placed}/${bp.blocks.length}`
     // 有到点提醒待处理时追加提示（回窗即可看到积木风弹窗）
     if (pendingReminders > 0) {
       status += ` · ${t.reminder.bannerTitle(pendingReminders)}`

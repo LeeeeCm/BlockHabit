@@ -1,8 +1,7 @@
 import type { TranslationSchema } from '../../types'
 
 export const today: TranslationSchema['today'] = {
-  emptyHint: (bp) =>
-    `No habits yet. Click + in top-right to create your first one.\nEach completion drops a block to build "${bp}".`,
+  emptyHintShort: (bp) => `Each completed habit drops a block onto "${bp}".`,
   newHabit: 'New Habit',
   archivedCount: (c) => `Archived · ${c}`,
   archiveHabit: 'Archive habit',
@@ -12,7 +11,10 @@ export const today: TranslationSchema['today'] = {
   deleteConfirmMsg: (name) =>
     `Are you sure you want to permanently delete "${name}"? All related check-in history will be removed.`,
   checkedInToast: (name) => `Checked in "${name}"`,
-  streakBonusToast: (days) => `${days}-day streak! This block is a bonus block`,
+  streakBonusToast: (n, weekly = false) =>
+    weekly
+      ? `${n}-week streak! This block is a bonus block`
+      : `${n}-day streak! This block is a bonus block`,
   periods: {
     any: 'Any Time',
     morning: 'Morning',
@@ -20,6 +22,9 @@ export const today: TranslationSchema['today'] = {
     evening: 'Evening'
   },
   restDay: 'Rest Day',
+  moreActions: 'More actions',
+  restAllTitle: 'Nothing scheduled today.',
+  restAllBody: (n) => `${n} habit${n > 1 ? 's' : ''} resting today.`,
   resilienceContinuation: 'Streak protected · resumed after rest',
   weekMissed: 'Quota Missed',
   freqDaily: 'Daily',
@@ -48,7 +53,7 @@ export const today: TranslationSchema['today'] = {
   fullCard: {
     title: 'Daily All-Clear Achieved!',
     subtitlePlaced: 'Daily bonus milestone block has been placed',
-    subtitlePending: 'All habits completed. Claim your +1 daily bonus block',
+    subtitlePending: "All of today's habits completed. Claim your +1 daily bonus block",
     claimToast: 'Claimed daily milestone block!',
     claimFailIncomplete: 'Some habits are not done yet — finish them first',
     claimFailAlready: 'Today’s attendance block was already claimed',
@@ -65,14 +70,6 @@ export const today: TranslationSchema['today'] = {
   allBlueprintsDone:
     'All blueprints are complete — check-ins are still recorded, but no new bricks drop',
   startJourney: 'Begin Your Voxel Journey',
-  onboardingStep1Title: 'Create your first habit',
-  onboardingStep1Body:
-    'Start with something that takes 30 seconds: a glass of water, a page of a book.',
-  onboardingStep2Title: 'Check in once',
-  onboardingStep2Body: 'Your first brick drops onto the desk, at the place that day belongs to.',
-  onboardingStep3Title: 'Watch it grow',
-  onboardingStep3Body:
-    'One more day, one more brick. When the desk is full, the next piece begins.',
   onboardingSeeBuild: 'See the build page',
   inRestPeriod: 'Weathering (Check in to resume)',
   unpinHabit: 'Unpin',

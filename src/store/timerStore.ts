@@ -135,6 +135,8 @@ export const useTimerStore = create<TimerStore>()((set, get) => ({
 
   start(habitId, targetMs) {
     if (!habitId || !Number.isFinite(targetMs) || targetMs <= 0) return
+    // T-056 / D-20261213-002：幂等 —— 已有会话时直接返回，绝不重置已开始计时
+    if (get().sessions[habitId]) return
     const sessions = { ...get().sessions, [habitId]: { startedAt: Date.now(), targetMs } }
     writeFocusSessions(sessions)
     set({ sessions })

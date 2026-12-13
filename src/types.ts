@@ -254,7 +254,13 @@ export interface CheckInResult {
   bonus: boolean
   complete: boolean
   reason?: 'no-habit' | 'archived' | 'already' | 'weekly-full'
+  /** 本次动作是否让习惯首次跨过当日目标（counter 中途步进/减量时为 false） */
+  metNow?: boolean
+  /** 本次打卡结算后的连胜数（瞬态投影，不落盘）：toast/音高用真实值，不写死（D-20261213-008） */
+  streakAfter?: number
   checkInId?: string
+  /** 本次落块的槽位快照（蓝图 + 序号）：里程碑弹窗按快照渲染，避免落成后误用下一蓝图（D-20261213-005） */
+  placement?: { blueprintId: string; index: number }
 }
 
 export interface ClaimDayResult {

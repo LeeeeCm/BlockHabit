@@ -161,4 +161,23 @@ describe('useDialogA11y hook', () => {
       root.unmount()
     })
   })
+
+  it('打开时焦点仍在面板上，Shift+Tab 留在弹窗末项', () => {
+    const root = createRoot(container)
+    try {
+      act(() => root.render(<TestDialog open={true} onClose={vi.fn()} />))
+      expect(document.activeElement).toBe(container.querySelector('[role=dialog]'))
+      const key = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey: true,
+        cancelable: true,
+        bubbles: true
+      })
+      window.dispatchEvent(key)
+      expect(key.defaultPrevented).toBe(true)
+      expect(document.activeElement).toBe(document.getElementById('btn2'))
+    } finally {
+      act(() => root.unmount())
+    }
+  })
 })

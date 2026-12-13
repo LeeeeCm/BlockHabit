@@ -449,6 +449,42 @@ export function BuildScene({
     }
   }, [])
 
+  // T-063：隐藏页面暂停画布 —— 隐藏时取消待执行帧；回到前台取消残留帧并重绘一次，
+  // 时间轴动画按已过时间自然落定，不重启
+  useEffect(() => {
+    const onVisibility = () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current)
+        rafRef.current = null
+      }
+      if (!document.hidden) drawRef.current()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [])
+
+  // D-20261213-006 补充：系统偏好切换到 reduce 时，进行中的慢落/级联落定一次而非重启
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = () => {
+      if (!mq.matches) return
+      let settled = false
+      if (animRef.current) {
+        animRef.current = null
+        settled = true
+        onAnimatedRef.current?.()
+      }
+      if (cascadeRef.current) {
+        cascadeRef.current = null
+        settled = true
+      }
+      if (settled) drawRef.current()
+    }
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
   return (
     <SceneStage
       canvasRef={canvasRef}

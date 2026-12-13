@@ -35,8 +35,7 @@ export const templates = {
 }
 
 export const today = {
-  emptyHint: (bp: string) =>
-    `还没有习惯。点右上角 + 创建第一个，\n每完成一个习惯即可为「${bp}」掉落一块积木。`,
+  emptyHintShort: (bp: string) => `每完成一个习惯，就为「${bp}」落下一块积木。`,
   newHabit: '新建习惯',
   archivedCount: (c: number) => `已归档 · ${c}`,
   archiveHabit: '归档习惯',
@@ -46,7 +45,8 @@ export const today = {
   deleteConfirmMsg: (name: string) =>
     `确定要删除「${name}」吗？它的打卡记录将一并删除，此操作不可恢复。`,
   checkedInToast: (name: string) => `「${name}」已打卡`,
-  streakBonusToast: (days: number) => `连击 ${days} 天！这块积木是点缀色奖励块`,
+  streakBonusToast: (n: number, weekly = false) =>
+    weekly ? `连击 ${n} 周！这块积木是点缀色奖励块` : `连击 ${n} 天！这块积木是点缀色奖励块`,
   periods: {
     any: '任意时段',
     morning: '早晨',
@@ -54,6 +54,9 @@ export const today = {
     evening: '夜晚'
   },
   restDay: '今日免战',
+  moreActions: '更多操作',
+  restAllTitle: '今天没有要做的习惯。',
+  restAllBody: (n: number) => `${n} 个习惯今天休息。`,
   resilienceContinuation: '连胜保护 · 昨日休整已接续',
   weekMissed: '本周已无法达标',
   freqDaily: '每天',
@@ -81,7 +84,7 @@ export const today = {
   fullCard: {
     title: '今日全勤大满贯！',
     subtitlePlaced: '今日专属全勤奖励积木已落位',
-    subtitlePending: '所有在册习惯已全部打卡完成，可领取 1 块全勤奖励积木',
+    subtitlePending: '今日应做习惯已全部打卡完成，可领取 1 块全勤奖励积木',
     claimToast: '已领取今日全勤奖励积木！',
     /** B4：领取失败的三种原因，各给一句话 */
     claimFailIncomplete: '还有习惯没完成，先补齐再领',
@@ -103,12 +106,6 @@ export const today = {
   allBlueprintsDone: '所有蓝图已落成 —— 打卡仍会记录，但不再产生新积木',
   startJourney: '开启第一块积木的专注旅途',
   /** F1 首启三步引导 */
-  onboardingStep1Title: '建第一个习惯',
-  onboardingStep1Body: '从一件 30 秒就能完成的小事开始：喝一杯水、读一页书。',
-  onboardingStep2Title: '打一次卡',
-  onboardingStep2Body: '第一块积木会落在你的桌子上，位置就对应它的那一天。',
-  onboardingStep3Title: '看它长起来',
-  onboardingStep3Body: '每多一天就多一块；这张桌子拼满了，就换下一件作品。',
   onboardingSeeBuild: '看看建造页',
   inRestPeriod: '晨雾休整期 (今日打卡接续)',
   unpinHabit: '取消置顶',

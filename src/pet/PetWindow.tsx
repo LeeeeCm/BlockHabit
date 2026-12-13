@@ -200,8 +200,16 @@ export function PetWindow({ preview = false }: Props) {
       void flushMove()
     }
 
+    // D-20261213-007：减少动态 = 静止 PET_REST_POSE（保留气泡/拖拽可见反馈）；
+    // 窗口隐藏时完全不排帧不排唤醒（实测 reduce 下 9s 仍重绘 63 次）。
+    const reducedMedia =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null
+    let reduced = reducedMedia?.matches ?? false
+
     function requestFrame() {
-      if (disposed) return
+      if (disposed || document.hidden) return
       if (wakeTimer !== undefined) {
         window.clearTimeout(wakeTimer)
         wakeTimer = undefined
@@ -211,7 +219,7 @@ export function PetWindow({ preview = false }: Props) {
 
     function tick(now: number) {
       frame = undefined
-      if (disposed) return
+      if (disposed || document.hidden) return
 
       if (now - lastDraw < DRAW_FPS_MS) {
         requestFrame()
@@ -219,13 +227,59 @@ export function PetWindow({ preview = false }: Props) {
       }
       lastDraw = now
 
+      const config = configRef.current
+      const roam = config.roam !== false && !reduced
+
+      if (reduced) {
+        // 静止姿态：不眨眼、不走动、不 idle 小动作、不 bump；
+        // 只保留打卡气泡的可见反馈，唤醒仅来自气泡过期。
+        blinkUntil = 0
+        if (mode === 'walk' || walkHopStart > 0) {
+          // 中断进行中的走动/跳动，避免切回时从半路续跳
+          mode = 'idle'
+          walkHopStart = 0
+          nextDecision = now + nextMoveDelay()
+        }
+        idleActionStart = 0
+        const bubbleNow =
+          now < bubbleUntilRef.current && bubbleTextRef.current
+            ? { text: bubbleTextRef.current, alpha: 1 }
+            : undefined
+        const rendererStatic = ctx as CanvasRenderingContext2D
+        rendererStatic.setTransform(dpr, 0, 0, dpr, 0, 0)
+        rendererStatic.clearRect(0, 0, PET_SIZE.w, PET_SIZE.h)
+        rendererStatic.save()
+        const sizeScaleStatic = petSizeScale(config.size)
+        const floorStatic = petStageFloor(PET_SIZE.w, PET_SIZE.h)
+        rendererStatic.translate(PET_SIZE.w / 2, floorStatic)
+        rendererStatic.scale(sizeScaleStatic, sizeScaleStatic)
+        rendererStatic.translate(-PET_SIZE.w / 2, -floorStatic)
+        paintPet(rendererStatic, {
+          width: PET_SIZE.w,
+          height: PET_SIZE.h,
+          mood: 'idle',
+          palette,
+          shading: config.color ? deriveShadingForColor(config.color) : undefined,
+          pose: { ...PET_REST_POSE, x: 0 },
+          blinking: false
+        })
+        rendererStatic.restore()
+        if (bubbleNow)
+          drawBubble(rendererStatic, PET_SIZE.w, bubbleNow.text, bubbleNow.alpha, palette)
+        if (now < bubbleUntilRef.current) {
+          wakeTimer = window.setTimeout(
+            requestFrame,
+            Math.max(0, bubbleUntilRef.current - performance.now())
+          )
+        }
+        return
+      }
+
       if (now >= nextBlink) {
         blinkUntil = now + 120
         nextBlink = now + 2400 + Math.random() * 3000
       }
       const blink = now < blinkUntil ? 0 : 1
-      const config = configRef.current
-      const roam = config.roam !== false
 
       if (menuOpenRef.current) {
         if (mode === 'walk') {
@@ -371,72 +425,127 @@ export function PetWindow({ preview = false }: Props) {
       else wakeTimer = window.setTimeout(requestFrame, Math.max(0, wakeAt - performance.now()))
     }
 
-    canvas.addEventListener('pointerdown', (event: PointerEvent) => {
-      if (event.button !== 0 || menuOpenRef.current) return
-      drag.active = true
-      drag.moved = false
-      drag.startScreenX = event.screenX
-      drag.startScreenY = event.screenY
-      drag.scale = window.devicePixelRatio || 1
-      drag.startWin = { x: pos.x, y: pos.y }
-      requestFrame()
-      void (async () => {
-        if (!inTauri || !win) return
-        const outer = await win.outerPosition().catch(() => null)
-        const scale = (await win.scaleFactor().catch(() => drag.scale)) || drag.scale
-        drag.scale = scale
-        drag.startWin = outer ? { x: outer.x / scale, y: outer.y / scale } : { x: pos.x, y: pos.y }
-      })()
-      ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
-    })
+    const listenerAbort = new AbortController()
+    const listenerOpts = { signal: listenerAbort.signal } as AddEventListenerOptions
+    canvas.addEventListener(
+      'pointerdown',
+      (event: PointerEvent) => {
+        if (event.button !== 0 || menuOpenRef.current) return
+        drag.active = true
+        drag.moved = false
+        drag.startScreenX = event.screenX
+        drag.startScreenY = event.screenY
+        drag.scale = window.devicePixelRatio || 1
+        drag.startWin = { x: pos.x, y: pos.y }
+        requestFrame()
+        void (async () => {
+          if (!inTauri || !win) return
+          const outer = await win.outerPosition().catch(() => null)
+          const scale = (await win.scaleFactor().catch(() => drag.scale)) || drag.scale
+          drag.scale = scale
+          drag.startWin = outer
+            ? { x: outer.x / scale, y: outer.y / scale }
+            : { x: pos.x, y: pos.y }
+        })()
+        ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
+      },
+      listenerOpts
+    )
 
     let lastClickAt = 0
-    canvas.addEventListener('pointermove', (event: PointerEvent) => {
-      if (!drag.active) return
-      const dx = (event.screenX - drag.startScreenX) / drag.scale
-      const dy = (event.screenY - drag.startScreenY) / drag.scale
-      if (!drag.moved && Math.hypot(dx, dy) < 4) return
-      drag.moved = true
-      const next = clampPetPosition({ x: drag.startWin.x + dx, y: drag.startWin.y + dy }, area)
-      pos = next
-      if (inTauri) moveTo(pos.x, pos.y)
-    })
+    canvas.addEventListener(
+      'pointermove',
+      (event: PointerEvent) => {
+        if (!drag.active) return
+        const dx = (event.screenX - drag.startScreenX) / drag.scale
+        const dy = (event.screenY - drag.startScreenY) / drag.scale
+        if (!drag.moved && Math.hypot(dx, dy) < 4) return
+        drag.moved = true
+        const next = clampPetPosition({ x: drag.startWin.x + dx, y: drag.startWin.y + dy }, area)
+        pos = next
+        if (inTauri) moveTo(pos.x, pos.y)
+      },
+      listenerOpts
+    )
 
-    canvas.addEventListener('pointerup', (event: PointerEvent) => {
-      if (!drag.active) return
-      drag.active = false
-      requestFrame()
-      ;(event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId)
-      if (drag.moved) {
-        void persist()
-        lastClickAt = 0
-        return
-      }
-      const now = performance.now()
-      if (now - lastClickAt < 320) {
-        lastClickAt = 0
-        void petOpenMain()
-      } else {
-        lastClickAt = now
-      }
-    })
-
-    canvas.addEventListener('contextmenu', (event) => {
-      event.preventDefault()
-      // 先本地暂停，避免面板 IPC 返回前桌宠又多跳一步。
-      menuOpenRef.current = true
-      setMenuOpen(true)
-      requestFrame()
-      void togglePetMenu().then((visible) => {
-        menuOpenRef.current = visible
-        setMenuOpen(visible)
+    canvas.addEventListener(
+      'pointerup',
+      (event: PointerEvent) => {
+        if (!drag.active) return
+        drag.active = false
         requestFrame()
-      })
-    })
+        ;(event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId)
+        if (drag.moved) {
+          void persist()
+          lastClickAt = 0
+          return
+        }
+        const now = performance.now()
+        if (now - lastClickAt < 320) {
+          lastClickAt = 0
+          void petOpenMain()
+        } else {
+          lastClickAt = now
+        }
+      },
+      listenerOpts
+    )
+
+    // 系统取消指针（触摸转滚动手势/窗口失焦）：清拖拽且不得当成点击
+    canvas.addEventListener(
+      'pointercancel',
+      () => {
+        if (!drag.active) return
+        drag.active = false
+        drag.moved = false
+        lastClickAt = 0
+      },
+      listenerOpts
+    )
+
+    canvas.addEventListener(
+      'contextmenu',
+      (event) => {
+        event.preventDefault()
+        // 先本地暂停，避免面板 IPC 返回前桌宠又多跳一步。
+        menuOpenRef.current = true
+        setMenuOpen(true)
+        requestFrame()
+        void togglePetMenu().then((visible) => {
+          menuOpenRef.current = visible
+          setMenuOpen(visible)
+          requestFrame()
+        })
+      },
+      listenerOpts
+    )
 
     const onVisibilityChange = () => {
+      if (document.hidden) {
+        // 隐藏即停：取消已排帧与唤醒计时（后台 setTimeout 仍会触发，这就是 63 次重绘的来源）
+        if (frame !== undefined) {
+          cancelAnimationFrame(frame)
+          frame = undefined
+        }
+        if (wakeTimer !== undefined) {
+          window.clearTimeout(wakeTimer)
+          wakeTimer = undefined
+        }
+      } else {
+        requestFrame()
+      }
+    }
+    const onReducedChange = () => {
+      reduced = reducedMedia?.matches ?? false
+      if (reduced) {
+        // 落定静止：中断进行中的走动与待跳步
+        mode = 'idle'
+        walkHopStart = 0
+        idleActionStart = 0
+      }
       if (!document.hidden) requestFrame()
     }
+    reducedMedia?.addEventListener?.('change', onReducedChange)
     requestPaintRef.current = requestFrame
     document.addEventListener('visibilitychange', onVisibilityChange)
     requestFrame()
@@ -445,6 +554,8 @@ export function PetWindow({ preview = false }: Props) {
       requestPaintRef.current = null
       themeObserver.disconnect()
       document.removeEventListener('visibilitychange', onVisibilityChange)
+      reducedMedia?.removeEventListener?.('change', onReducedChange)
+      listenerAbort.abort()
       if (frame !== undefined) cancelAnimationFrame(frame)
       if (wakeTimer !== undefined) window.clearTimeout(wakeTimer)
       void persist()

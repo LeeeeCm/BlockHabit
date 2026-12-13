@@ -5,6 +5,8 @@ import { Heatmap } from '../../components/Heatmap'
 import { IconNote } from '../../components/Icons'
 import { REPAIR_WINDOW_DAYS } from '../../logic/repairBricks'
 import { dayCheckInsFor } from '../../logic/checkin'
+import { checkInIndexOf, liveCheckInsOf } from '../../logic/checkInIndex'
+import { DeferredHeatmap } from './DeferredHeatmap'
 import { daysBetweenKeys } from '../../logic/dates'
 import { bestStreak, currentStreak } from '../../logic/streak'
 import type { RepairTarget, StatsRow } from './types'
@@ -34,16 +36,12 @@ export const StatsMetricsView = memo(function StatsMetricsView({
   onToast
 }: Props) {
   const rows = useMemo<StatsRow[]>(() => {
-    const byHabit = new Map<string, CheckIn[]>()
-    for (const checkIn of checkIns) {
-      const list = byHabit.get(checkIn.habitId)
-      if (list) list.push(checkIn)
-      else byHabit.set(checkIn.habitId, [checkIn])
-    }
+    // D-20261213-007：走共享打卡索引，不再按习惯重新 grouping 整表
+    const index = checkInIndexOf(checkIns)
     return habits.map((habit) => {
-      const records = byHabit.get(habit.id) ?? []
-      const liveRecords = records.filter((record) => !record.deletedAt)
-      const notes = records
+      const liveRecords = liveCheckInsOf(index, habit.id)
+      // 随笔只统计存活记录：墓碑（deletedAt）不得出现在列表里
+      const notes = liveRecords
         .filter((record) => record.note?.trim())
         .sort((a, b) => (b.date > a.date ? 1 : -1))
         .slice(0, 3)
@@ -87,7 +85,7 @@ export const StatsMetricsView = memo(function StatsMetricsView({
 
   return (
     <div>
-      {rows.map(({ habit, current, best, total, totalMinutes, notes }) => (
+      {rows.map(({ habit, current, best, total, totalMinutes, notes }, rowIndex) => (
         <div
           key={habit.id}
           className="card"
@@ -96,17 +94,23 @@ export const StatsMetricsView = memo(function StatsMetricsView({
             marginBottom: 14
           }}
         >
-          <div style={{ marginBottom: 14 }}>
+          <DeferredHeatmap eager={rowIndex < 3} label={`${habit.name} · ${t.stats.heatmapLabel}`}>
             <HabitHeatmap
               habit={habit}
               habits={habits}
               checkIns={checkIns}
               onRequestRepair={requestRepair}
             />
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 'var(--fs-title)' }}>{habit.name}</div>
+          </DeferredHeatmap>
+          <div
+            className="stats-metric-row"
+            style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}
+          >
+            <div>
+              {/* 不断行的长名任意处折行，不再溢出卡片（D-20261213-007） */}
+              <div style={{ fontSize: 'var(--fs-title)', overflowWrap: 'anywhere' }}>
+                {habit.name}
+              </div>
               <div style={{ fontSize: 'var(--fs-small)', color: 'var(--ink-2)' }}>
                 {habit.frequency.type === 'daily'
                   ? t.today.freqDaily
@@ -132,7 +136,11 @@ export const StatsMetricsView = memo(function StatsMetricsView({
               value={current}
               accent={current > 0 && current % 7 === 0}
             />
-            <Stat label={t.stats.metric.bestStreak} value={best} title={t.stats.bestStreak(best)} />
+            <Stat
+              label={t.stats.metric.bestStreak}
+              value={best}
+              title={t.stats.bestStreak(best, habit.frequency.type === 'weekly')}
+            />
             <Stat label={t.stats.metric.totalCheckIns} value={total} />
           </div>
 
@@ -226,7 +234,7 @@ function Stat({
   title?: string
 }) {
   return (
-    <div style={{ textAlign: 'center', minWidth: 56 }} title={title}>
+    <div style={{ textAlign: 'center' }} title={title}>
       <div
         style={{
           fontSize: 'var(--fs-heading)',

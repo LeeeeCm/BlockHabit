@@ -69,7 +69,7 @@ export function useDialogA11y(opts: DialogA11yOptions): {
       const last = focusables[focusables.length - 1]
       const active = document.activeElement
       const inside = active instanceof Node && panel.contains(active)
-      if (e.shiftKey && (active === first || !inside)) {
+      if (e.shiftKey && (active === panel || active === first || !inside)) {
         e.preventDefault()
         last.focus()
       } else if (!e.shiftKey && (active === last || !inside)) {

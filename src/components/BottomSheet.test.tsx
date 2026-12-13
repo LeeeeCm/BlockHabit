@@ -275,3 +275,85 @@ describe('BottomSheet component', () => {
     unmount()
   })
 })
+
+describe('BottomSheet 焦点管理（useDialogA11y，D-20261213-008）', () => {
+  beforeEach(() => {
+    vi.spyOn(platform, 'triggerHaptic').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    _resetBodyScrollLockForTest()
+    document.body.style.overflow = ''
+  })
+
+  it('移动端 HabitDialog：打开聚焦名称输入框，Esc 关闭一次，卸载后焦点归还打开者', () => {
+    vi.spyOn(detectModule, 'detectPlatform').mockReturnValue('mobile')
+    const opener = document.createElement('button')
+    document.body.appendChild(opener)
+    opener.focus()
+    expect(document.activeElement).toBe(opener)
+
+    const onClose = vi.fn()
+    const { container, unmount } = render(<HabitDialog onClose={onClose} />)
+    const dialog = container.querySelector('[role="dialog"]') as HTMLElement
+    expect(dialog).toBeDefined()
+    const nameInput = dialog.querySelector('input[type="text"]') as HTMLInputElement
+    expect(document.activeElement).toBe(nameInput)
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    })
+    expect(onClose).toHaveBeenCalledTimes(1)
+    unmount()
+    expect(document.activeElement).toBe(opener)
+    opener.remove()
+  })
+
+  it('escEnabled=false 时 Esc 不关闭父抽屉（嵌套子弹窗场景）', () => {
+    const onClose = vi.fn()
+    const { unmount } = render(
+      <BottomSheet open={true} onClose={onClose} title="父抽屉" escEnabled={false}>
+        <div>内容</div>
+      </BottomSheet>
+    )
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    })
+    expect(onClose).not.toHaveBeenCalled()
+    unmount()
+  })
+
+  it('escEnabled=true 时 Esc 关闭', () => {
+    const onClose = vi.fn()
+    const { unmount } = render(
+      <BottomSheet open={true} onClose={onClose} title="抽屉">
+        <div>内容</div>
+      </BottomSheet>
+    )
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    })
+    expect(onClose).toHaveBeenCalledTimes(1)
+    unmount()
+  })
+
+  it('嵌套抽屉 aria-labelledby 唯一（不共用固定 bottom-sheet-title id）', () => {
+    const { container, unmount } = render(
+      <>
+        <BottomSheet open={true} onClose={vi.fn()} title="外层">
+          <div>外</div>
+        </BottomSheet>
+        <BottomSheet open={true} onClose={vi.fn()} title="内层">
+          <div>内</div>
+        </BottomSheet>
+      </>
+    )
+    const dialogs = container.querySelectorAll('[role="dialog"]')
+    expect(dialogs.length).toBe(2)
+    const ids = [...dialogs].map((d) => d.getAttribute('aria-labelledby'))
+    expect(ids[0]).toBeTruthy()
+    expect(ids[1]).toBeTruthy()
+    expect(ids[0]).not.toBe(ids[1])
+    unmount()
+  })
+})

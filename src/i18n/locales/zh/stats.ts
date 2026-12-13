@@ -60,8 +60,8 @@ export const stats = {
   repairBricksTooltip:
     '每月发放 2 块、落成建筑再加 1 块、连击每满 30 天再奖 1 块（最多存 4 块）。点击下方热图可补签过去 30 天内的遗漏打卡',
   empty: '还没有习惯，先去「今日」创建。',
-  currentStreak: (d: number) => `连续 ${d} 天`,
-  bestStreak: (d: number) => `最高 ${d} 天`,
+  currentStreak: (n: number, weekly = false) => (weekly ? `连续 ${n} 周` : `连续 ${n} 天`),
+  bestStreak: (n: number, weekly = false) => (weekly ? `最高 ${n} 周` : `最高 ${n} 天`),
   repairDialogTitle: '补签打卡',
   repairDialogMsg: (habitName: string, date: string, count: number) =>
     `是否消耗 1 块修复积木，为「${habitName}」补签 ${date} 的打卡？（当前剩余 ${count} 块）`,

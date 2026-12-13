@@ -11,7 +11,10 @@ interface Props {
   onGoBuild?: () => void
 }
 
-/** 空态：首启三步引导 + 模板快捷入口 + 新建/去建造页两个出口。 */
+/**
+ * 空态（D-20261213-002）：图标 → 标题 → 一句说明 → 主按钮「新建习惯」→ 模板 → 次按钮。
+ * 三步说明列表移除 —— 主动作必须在最小窗口首屏内可见。
+ */
 export function TodayEmptyState({ blueprintId, onTemplatePick, onNewHabit, onGoBuild }: Props) {
   const { lang, t } = useI18n()
   return (
@@ -35,11 +38,11 @@ export function TodayEmptyState({ blueprintId, onTemplatePick, onNewHabit, onGoB
           width: 46,
           height: 46,
           borderRadius: 15,
-          background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
+          background: 'color-mix(in srgb, var(--ink) 4%, transparent)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: 'var(--accent)',
+          color: 'var(--ink)',
           marginBottom: 2
         }}
       >
@@ -53,95 +56,43 @@ export function TodayEmptyState({ blueprintId, onTemplatePick, onNewHabit, onGoB
           fontSize: 'var(--fs-body)',
           color: 'var(--ink-2)',
           maxWidth: 380,
-          lineHeight: 1.6,
-          whiteSpace: 'pre-line'
+          lineHeight: 1.6
         }}
       >
-        {t.today.emptyHint(getBlueprintName(blueprintId, lang))}
+        {t.today.emptyHintShort(getBlueprintName(blueprintId, lang))}
       </div>
-      {/* F1 首启三步引导：把「打卡 → 掉积木 → 拼成作品」这条主线讲清楚 */}
-      <div
+      <button
+        className="btn primary"
         style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 8,
-          width: '100%',
-          maxWidth: 420,
-          marginTop: 6,
-          textAlign: 'left'
+          padding: '8px 20px',
+          borderRadius: 'var(--r-sm)',
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 6,
+          fontSize: 'var(--fs-body)',
+          marginTop: 4
+        }}
+        onClick={() => {
+          triggerHaptic('light')
+          onNewHabit()
         }}
       >
-        {[
-          { n: '01', title: t.today.onboardingStep1Title, body: t.today.onboardingStep1Body },
-          { n: '02', title: t.today.onboardingStep2Title, body: t.today.onboardingStep2Body },
-          { n: '03', title: t.today.onboardingStep3Title, body: t.today.onboardingStep3Body }
-        ].map((step) => (
-          <div key={step.n} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-            <span
-              style={{
-                fontFamily: "'Rubik', sans-serif",
-                fontWeight: 700,
-                fontSize: 'var(--fs-caption)',
-                letterSpacing: 0.5,
-                color: 'var(--ink-2)',
-                marginTop: 3,
-                minWidth: 18
-              }}
-            >
-              {step.n}
-            </span>
-            <div>
-              <div style={{ fontSize: 'var(--fs-body)', fontWeight: 600, color: 'var(--ink)' }}>
-                {step.title}
-              </div>
-              <div style={{ fontSize: 'var(--fs-small)', color: 'var(--ink-2)', lineHeight: 1.6 }}>
-                {step.body}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+        <IconPlus size={16} />
+        <span>{t.today.newHabit}</span>
+      </button>
       <HabitTemplates onPick={onTemplatePick} />
-      <div
-        style={{
-          display: 'flex',
-          gap: 10,
-          marginTop: 10,
-          flexWrap: 'wrap',
-          justifyContent: 'center'
-        }}
-      >
+      {onGoBuild && (
         <button
-          className="btn primary"
-          style={{
-            padding: '8px 20px',
-            borderRadius: 'var(--r-sm)',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            fontSize: 'var(--fs-body)'
-          }}
+          className="btn ghost"
+          style={{ padding: '8px 18px', borderRadius: 'var(--r-sm)', fontSize: 'var(--fs-body)' }}
           onClick={() => {
-            triggerHaptic('light')
-            onNewHabit()
+            triggerHaptic('selection')
+            onGoBuild?.()
           }}
         >
-          <IconPlus size={16} />
-          <span>{t.today.newHabit}</span>
+          {t.today.onboardingSeeBuild}
         </button>
-        {onGoBuild && (
-          <button
-            className="btn ghost"
-            style={{ padding: '8px 18px', borderRadius: 'var(--r-sm)', fontSize: 'var(--fs-body)' }}
-            onClick={() => {
-              triggerHaptic('selection')
-              onGoBuild?.()
-            }}
-          >
-            {t.today.onboardingSeeBuild}
-          </button>
-        )}
-      </div>
+      )}
     </div>
   )
 }

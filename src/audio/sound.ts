@@ -6,20 +6,75 @@ import { useAppStore } from '../store/appStore'
 import type { SoundMaterial } from '../types'
 
 let audioCtx: AudioContext | null = null
+// D-20261213-007 / T-066：空闲挂起。最长音效 1.43s，宽限到 2s 后 suspend；
+// 播放器线程不发声期间不再常驻（实测初始化后 3s 仍在跑 83.6ms 开销）。
+let idleTimer: ReturnType<typeof setTimeout> | undefined
+let pendingSuspend: Promise<void> | null = null
+
+function scheduleIdleSuspend(ctx: AudioContext): void {
+  clearTimeout(idleTimer)
+  idleTimer = setTimeout(() => {
+    if (audioCtx === ctx && ctx.state === 'running') {
+      const p = ctx.suspend?.().catch(() => {})
+      pendingSuspend = (p ?? Promise.resolve()) as Promise<void>
+    }
+  }, 2000)
+}
+
 export function _resetAudioContextForTest(): void {
+  clearTimeout(idleTimer)
+  idleTimer = undefined
+  pendingSuspend = null
+  masterGainRef = null
   audioCtx = null
 }
+
 async function withAudioContext(run: (ctx: AudioContext) => void): Promise<void> {
   if (typeof window === 'undefined' || soundMuted) return
   if (!audioCtx) {
+    // D-20261213-007：首次构造是高成本调用（实测 83.6ms），
+    // 在有用户手势能力的前台窗口里推迟到绘制完成之后，避免卡首屏；
+    // 已热身的上下文（audioCtx 非空）不受影响。
+    if (
+      !document.hidden &&
+      typeof requestAnimationFrame === 'function' &&
+      navigator.userActivation?.isActive
+    ) {
+      await new Promise<void>((resolve) => {
+        const fallback = window.setTimeout(resolve, 100)
+        requestAnimationFrame(() => {
+          clearTimeout(fallback)
+          window.setTimeout(resolve, 0)
+        })
+      })
+    }
+    if (soundMuted) return // 等待期间被静音
     const ctxCtor =
       window.AudioContext ??
       ('webkitAudioContext' in window ? (window.webkitAudioContext as typeof AudioContext) : null)
-    if (ctxCtor) {
-      audioCtx = new ctxCtor()
+    // 等待期间他处已并发建好上下文：复用它继续播放本次音效，不得丢弃
+    if (ctxCtor && !audioCtx) {
+      try {
+        audioCtx = new ctxCtor()
+      } catch {
+        // 构造失败（无音频设备等）：静默跳过，不打断打卡主路径
+        return
+      }
     }
   }
   if (!audioCtx) return
+
+  // 若上一轮的 2s 空闲挂起正在途中，必须先等它落地再 resume/recheck，
+  // 否则 resume 的 promise 会被 suspend 竞态覆盖（状态机在 running/suspended 之间抖动）
+  if (pendingSuspend) {
+    try {
+      await pendingSuspend
+    } catch {
+      // 忽略：挂起失败不影响后续 resume 尝试
+    }
+    pendingSuspend = null
+    if (soundMuted || !audioCtx) return
+  }
 
   if (audioCtx.state === 'suspended') {
     try {
@@ -30,8 +85,9 @@ async function withAudioContext(run: (ctx: AudioContext) => void): Promise<void>
     }
   }
 
-  if (audioCtx.state === 'running') {
+  if (!soundMuted && audioCtx.state === 'running') {
     run(audioCtx)
+    scheduleIdleSuspend(audioCtx)
   }
 }
 

@@ -239,19 +239,38 @@
     box-shadow var(--dur-sm) var(--ease-out);
 }
 
+/* D-20261213-006：按压统一 scale(0.97)，过渡 --dur-2xs/--ease-out */
 .btn:active,
 .card-action:active,
 .pill-action:active,
 .seg button:active,
-.icon-btn:active {
-  transform: scale(0.95);
+.icon-btn:active,
+.tabbar button:active,
+.status-btn:active,
+.card-more:active {
+  transform: scale(0.97);
   transition: transform var(--dur-2xs) var(--ease-out);
+}
+
+/* 减少动态效果：按压不做缩放量（D-20261213-006 补充） */
+@media (prefers-reduced-motion: reduce) {
+  .btn:active,
+  .card-action:active,
+  .pill-action:active,
+  .seg button:active,
+  .icon-btn:active,
+  .tabbar button:active,
+  .status-btn:active,
+  .card-more:active {
+    transform: none;
+  }
 }
 /* toast 胶囊 */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 86px;
+  /* D-20261213-006：底栏实际上高 54px 之上 16px */
+  bottom: calc(54px + 16px);
   transform: translateX(-50%);
   background: var(--ink);
   color: var(--bg);

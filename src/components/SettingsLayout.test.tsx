@@ -1,7 +1,7 @@
 import { renderReact as render } from '../testSupport/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SettingsFooter } from './settings/SettingsFooter'
 import { PetSettingsGroup } from './settings/PetSettingsGroup'
+import { PreferencesGroup } from './settings/PreferencesGroup'
 import { HabitImportPanel } from './HabitImportPanel'
 import { ArchiveDataPanel, DiagnosticsExportPanel } from './ArchiveDataPanel'
 import { useAppStore } from '../store/appStore'
@@ -62,15 +62,40 @@ describe('设置页动作按钮填满行宽（D-20261126-114）', () => {
   })
 })
 
-describe('修复积木上限与统计页一致（D-20261126-114）', () => {
-  it('设置页显示 x / 4，与 REPAIR_MAX 同源', () => {
+describe('设置尾部精简（D-20261213-003）', () => {
+  it('通用组末尾有一行快捷键说明（.settings-hint + 图标 + shortcutsDetail）', () => {
     const { container, unmount } = render(
-      <SettingsFooter habits={[]} completedCount={0} repairBricks={2} t={zh} />
+      <PreferencesGroup
+        settings={{ ...useAppStore.getState().settings, language: 'zh' }}
+        lang="zh"
+        theme="light"
+        t={zh}
+        onSetLanguage={vi.fn()}
+        onSetTheme={vi.fn()}
+        onUpdateSettings={vi.fn()}
+      />
     )
-    expect(REPAIR_MAX).toBe(4)
-    expect(container.textContent).toContain(`2 / ${REPAIR_MAX}`)
-    expect(container.textContent).not.toContain('/ 2')
+    const hints = [...container.querySelectorAll('.settings-hint')]
+    const shortcutHint = hints.find((h) => h.textContent?.includes(zh.settings.shortcutsDetail))
+    expect(shortcutHint, '快捷键说明应在通用组内').toBeTruthy()
+    expect(shortcutHint!.querySelector('svg')).toBeTruthy()
     unmount()
+  })
+
+  it('桌宠分组不再重复「右键回到这个分组」说明', () => {
+    const { container, unmount } = render(
+      <PetSettingsGroup
+        settings={{ ...useAppStore.getState().settings, language: 'zh' }}
+        t={zh}
+        onUpdateSettings={vi.fn()}
+      />
+    )
+    expect(container.textContent).not.toContain('右键桌宠可随时回到这个分组。')
+    unmount()
+  })
+
+  it('REPAIR_MAX 上限常量保持与统计页同源（= 4）', () => {
+    expect(REPAIR_MAX).toBe(4)
   })
 })
 

@@ -1,5 +1,6 @@
 import { HabitDialog } from '../../components/HabitDialog'
 import { BlockDropModal } from '../../components/BlockDropModal'
+import { getBlueprint } from '../../logic/blueprints'
 import type { Blueprint, Habit } from '../../types'
 import type { DropModalState, TodayToast } from './todayUtils'
 
@@ -11,7 +12,7 @@ interface Props {
   dropModal: DropModalState | null
   onCloseDialog: () => void
   onEngraved: () => void
-  onCloseDropModal: () => void
+  onCloseDropModal: (id: number) => void
 }
 
 /** 今日页浮层：习惯编辑对话框 / 全局 toast / 积木掉落弹窗。 */
@@ -36,13 +37,14 @@ export function TodayOverlays({
       )}
       {dropModal && (
         <BlockDropModal
-          blueprint={blueprint}
+          key={dropModal.id}
+          blueprint={dropModal.blueprintId ? getBlueprint(dropModal.blueprintId) : blueprint}
           placedCount={dropModal.placedCount}
           habitName={dropModal.habitName}
           complete={dropModal.complete}
           checkInId={dropModal.checkInId}
           onEngraved={onEngraved}
-          onClose={onCloseDropModal}
+          onClose={() => onCloseDropModal(dropModal.id)}
         />
       )}
     </>

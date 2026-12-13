@@ -1,10 +1,11 @@
 import { useI18n } from '../../i18n'
 import { triggerHaptic } from '../../platform'
-import type { Habit } from '../../types'
 
 interface Props {
-  categories: string[]
-  activeHabits: Habit[]
+  /** 今日有应做/计时习惯的分类及数量（buildTodayScope 口径） */
+  categories: { name: string; count: number }[]
+  /** 「全部」胶囊的计数：今日应做 ∪ 正在计时的习惯数 */
+  allCount: number
   selectedCat: string | null
   onSelectAll: () => void
   onToggleCategory: (category: string) => void
@@ -13,7 +14,7 @@ interface Props {
 /** 分类筛选胶囊条：点击分类切换筛选，再点一次回到全部。 */
 export function TodayCategoryFilter({
   categories,
-  activeHabits,
+  allCount,
   selectedCat,
   onSelectAll,
   onToggleCategory
@@ -26,7 +27,7 @@ export function TodayCategoryFilter({
         gap: 6,
         overflowX: 'auto',
         paddingBottom: 4,
-        margin: '14px 0 10px'
+        margin: '0 0 12px'
       }}
     >
       <button
@@ -37,19 +38,19 @@ export function TodayCategoryFilter({
           onSelectAll()
         }}
       >
-        {t.today.filterAll} · {activeHabits.length}
+        {t.today.filterAll} · {allCount}
       </button>
       {categories.map((cat) => (
         <button
-          key={cat}
-          className={`pill-action${selectedCat === cat ? ' success' : ''}`}
+          key={cat.name}
+          className={`pill-action${selectedCat === cat.name ? ' success' : ''}`}
           style={{ fontSize: 'var(--fs-small)', padding: '3px 11px' }}
           onClick={() => {
             triggerHaptic('selection')
-            onToggleCategory(cat)
+            onToggleCategory(cat.name)
           }}
         >
-          #{cat} · {activeHabits.filter((h) => h.category === cat).length}
+          #{cat.name} · {cat.count}
         </button>
       ))}
     </div>

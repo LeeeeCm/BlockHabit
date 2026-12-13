@@ -1,14 +1,6 @@
 import type { TranslationSchema } from '../../i18n'
-import {
-  IconArchive,
-  IconDone,
-  IconEdit,
-  IconInProgress,
-  IconMissed,
-  IconPin,
-  IconTodo,
-  IconTrash
-} from '../Icons'
+import { IconDone, IconInProgress, IconMissed, IconTodo } from '../Icons'
+import { HabitCardMenu } from './HabitCardMenu'
 
 interface Props {
   t: TranslationSchema
@@ -54,7 +46,7 @@ export function HabitRowHeader({
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
       <button
-        className="status-btn"
+        className={pulse ? 'status-btn pulsing' : 'status-btn'}
         onClick={onStatusClick}
         aria-disabled={doneByQuotaOnly || undefined}
         title={
@@ -82,9 +74,7 @@ export function HabitRowHeader({
           color: statusColor,
           display: 'inline-flex',
           alignItems: 'center',
-          justifyContent: 'center',
-          transition: 'transform var(--dur-lg) var(--ease-bounce)',
-          transform: pulse ? 'scale(1.25) rotate(90deg)' : 'scale(1) rotate(0deg)'
+          justifyContent: 'center'
         }}
       >
         {done ? (
@@ -97,47 +87,14 @@ export function HabitRowHeader({
           <IconTodo size={36} />
         )}
       </button>
-      <div className="card-actions-group" style={{ display: 'flex', gap: isMobile ? 4 : 1 }}>
-        <button
-          className={`card-action${pinned ? ' active' : ''}`}
-          style={{
-            ...(pinned ? { color: 'var(--accent)' } : undefined),
-            ...(isMobile ? { minWidth: 44, minHeight: 44, width: 44, height: 44 } : undefined)
-          }}
-          title={pinned ? t.today.unpinHabit : t.today.pinHabit}
-          aria-label={pinned ? t.today.unpinHabit : t.today.pinHabit}
-          onClick={onTogglePin}
-        >
-          <IconPin size={17} pinned={pinned} />
-        </button>
-        <button
-          className="card-action"
-          style={isMobile ? { minWidth: 44, minHeight: 44, width: 44, height: 44 } : undefined}
-          title={t.common.edit}
-          aria-label={t.common.edit}
-          onClick={onEditClick}
-        >
-          <IconEdit size={17} />
-        </button>
-        <button
-          className="card-action"
-          style={isMobile ? { minWidth: 44, minHeight: 44, width: 44, height: 44 } : undefined}
-          title={t.today.archiveHabit}
-          aria-label={t.today.archiveHabit}
-          onClick={onArchiveClick}
-        >
-          <IconArchive size={17} />
-        </button>
-        <button
-          className="card-action danger"
-          style={isMobile ? { minWidth: 44, minHeight: 44, width: 44, height: 44 } : undefined}
-          title={t.common.delete}
-          aria-label={t.common.delete}
-          onClick={onDeleteClick}
-        >
-          <IconTrash size={17} />
-        </button>
-      </div>
+      <HabitCardMenu
+        pinned={pinned}
+        isMobile={isMobile}
+        onTogglePin={onTogglePin}
+        onEditClick={onEditClick}
+        onArchiveClick={onArchiveClick}
+        onDeleteClick={onDeleteClick}
+      />
     </div>
   )
 }

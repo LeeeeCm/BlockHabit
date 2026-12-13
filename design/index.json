@@ -1324,6 +1324,78 @@
       "owner": "codex",
       "reviewer": "pending",
       "file": "design/records/D-20261209-001-counter-streak.md"
+    },
+    {
+      "id": "D-20261213-001",
+      "date": "2026-12-13",
+      "title": "今日页准确性修复：专注三入口统一开始计时、今日口径以应做为准、落块弹窗只关自己、量化步进不报已打卡、滚轮分流落实",
+      "status": "proposed",
+      "owner": "devin",
+      "reviewer": "pending",
+      "file": "design/records/D-20261213-001-today-accuracy-fixes.md"
+    },
+    {
+      "id": "D-20261213-002",
+      "date": "2026-12-13",
+      "title": "今日首屏精简：移除重复简报与专注入口条，习惯卡管理动作收进「更多」菜单，卡片去重复说明，桌面底栏改横排，首启空态前置主动作",
+      "status": "proposed",
+      "owner": "devin",
+      "reviewer": "pending",
+      "file": "design/records/D-20261213-002-today-first-screen.md"
+    },
+    {
+      "id": "D-20261213-003",
+      "date": "2026-12-13",
+      "title": "弹窗底栏恢复桌面留白；设置页移除重复的资产统计与页尾口号，快捷键说明并入通用组",
+      "status": "proposed",
+      "owner": "devin",
+      "reviewer": "pending",
+      "file": "design/records/D-20261213-003-dialog-footer-settings-trim.md"
+    },
+    {
+      "id": "D-20261213-004",
+      "date": "2026-12-13",
+      "title": "空场景取景与提示：建造页零积木按地基取景，展台无建筑时只给一个去今日的入口、有建筑可放时才提示拖动",
+      "status": "proposed",
+      "owner": "devin",
+      "reviewer": "pending",
+      "file": "design/records/D-20261213-004-empty-scenes-framing.md"
+    },
+    {
+      "id": "D-20261213-005",
+      "date": "2026-12-13",
+      "title": "日常打卡改为卡内短促落块：首块与落成保留完整落块弹窗，随笔/心境/撤销入口不变",
+      "status": "proposed",
+      "owner": "devin",
+      "reviewer": "pending",
+      "file": "design/records/D-20261213-005-inline-card-drop.md"
+    },
+    {
+      "id": "D-20261213-006",
+      "date": "2026-12-13",
+      "title": "动效节奏统一：按压统一 0.97、卡片悬停去位移与叠加阴影、状态勾去旋转、toast 避让新底栏",
+      "status": "proposed",
+      "owner": "devin",
+      "reviewer": "pending",
+      "file": "design/records/D-20261213-006-motion-rhythm.md"
+    },
+    {
+      "id": "D-20261213-007",
+      "date": "2026-12-13",
+      "title": "性能与资源收口：统计屏外热图延后渲染、选择器缓存瘦身、窗口入口分包、本地字体子集化、音频生命周期、桌宠静止与隐藏暂停",
+      "status": "proposed",
+      "owner": "devin",
+      "reviewer": "pending",
+      "file": "design/records/D-20261213-007-performance-pass.md"
+    },
+    {
+      "id": "D-20261213-008",
+      "date": "2026-12-13",
+      "title": "准确性与焦点收口：连击文案按真实周数/单位、月报只计存活分钟、统计窄屏指标换行、移动端抽屉焦点归还、滚轮插值中途落定",
+      "status": "proposed",
+      "owner": "devin",
+      "reviewer": "pending",
+      "file": "design/records/D-20261213-008-streak-copy-and-focus-accuracy.md"
     }
   ]
 }

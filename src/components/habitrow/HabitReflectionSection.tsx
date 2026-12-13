@@ -130,7 +130,8 @@ export function HabitReflectionSection({
           </div>
         </div>
       ) : (
-        <div
+        <button
+          type="button"
           onClick={onStartEdit}
           style={{
             fontSize: 'var(--fs-small)',
@@ -142,6 +143,11 @@ export function HabitReflectionSection({
             gap: 6,
             padding: '3px 6px',
             borderRadius: 'var(--r-sm)',
+            border: 'none',
+            fontFamily: 'inherit',
+            textAlign: 'left',
+            maxWidth: '100%',
+            overflowWrap: 'anywhere',
             background: hasReflection
               ? 'color-mix(in srgb, var(--ink) 3%, transparent)'
               : 'transparent'
@@ -177,7 +183,7 @@ export function HabitReflectionSection({
           <span style={{ fontStyle: todayCheckIn?.note ? 'normal' : 'italic' }}>
             {todayCheckIn?.note || t.today.addReflectionPlaceholder}
           </span>
-        </div>
+        </button>
       )}
     </div>
   )

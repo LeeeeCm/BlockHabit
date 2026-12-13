@@ -25,7 +25,18 @@ export function sceneBounds(state: SceneState): { bounds: ViewBounds; allBounds:
   const { blueprint: bp, rotation: rot, placedCount: pc } = state
   const { cx, cy } = blueprintCenter(bp)
   const all = measureBounds(bp.blocks, cx, cy, rot)
-  if (pc <= 0) return { bounds: all, allBounds: all }
+  // D-20261213-004：零积木时只按地基轮廓取景（全部积木投影到 z=0 的包围盒），
+  // 不再框进整座蓝图的高度 —— 否则地基虚线被挤到画布下沿、上方大半空白。
+  // 放大上限仍按整座蓝图（allBounds 不变）。
+  if (pc <= 0) {
+    const footprint = measureBounds(
+      bp.blocks.map((b) => ({ ...b, z: 0 })),
+      cx,
+      cy,
+      rot
+    )
+    return { bounds: footprint, allBounds: all }
+  }
   const placed = measureBounds(bp.blocks.slice(0, pc), cx, cy, rot)
   const bounds = blendBounds(placed, all, framingWeight(pc, bp.blocks.length))
   return { bounds, allBounds: all }

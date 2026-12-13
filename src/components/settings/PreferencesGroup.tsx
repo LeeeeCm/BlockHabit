@@ -5,6 +5,7 @@ import { triggerHaptic } from '../../platform'
 import { ensureNotifyPermission } from '../../platform/notify'
 import { Group } from './Group'
 import { TimeWheelPicker } from '../TimeWheelPicker'
+import { IconKeyboard } from '../Icons'
 
 interface Props {
   settings: AppSettings
@@ -142,6 +143,14 @@ export function PreferencesGroup({
         </div>
       </div>
       {children}
+      {/* D-20261213-003：快捷键说明并入通用组末尾一行，不再单独成卡 */}
+      <div
+        className="settings-hint"
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+      >
+        <IconKeyboard size={14} />
+        <span>{t.settings.shortcutsDetail}</span>
+      </div>
     </Group>
   )
 }

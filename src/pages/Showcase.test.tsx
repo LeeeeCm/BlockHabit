@@ -114,12 +114,12 @@ function seedStore(
   })
 }
 
-function renderShowcase(): HTMLDivElement {
+function renderShowcase(props: { onGoToday?: () => void } = {}): HTMLDivElement {
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
   act(() => {
-    root!.render(<Showcase />)
+    root!.render(<Showcase {...props} />)
   })
   return container
 }
@@ -340,5 +340,39 @@ describe('展台多沙盘（D-20261127-127）', () => {
     const stored = placementsOfStore()
     expect(stored.map((p) => p.blueprintId)).toEqual(['plant'])
     expect(latestSceneProps().placements).toEqual(stored)
+  })
+})
+
+describe('展台空态与拖动提示（D-20261213-004）', () => {
+  it('无任何落成建筑：无拖动提示，说明卡含「去今日」按钮且可点击', () => {
+    seedStore([], [])
+    const onGoToday = vi.fn()
+    const view = renderShowcase({ onGoToday })
+    expect(view.textContent).not.toContain('拖拽建筑摆放')
+    expect(view.textContent).toContain('还没有落成的建筑')
+    const btn = findButton(view, '去今日')
+    act(() => btn.click())
+    expect(onGoToday).toHaveBeenCalledTimes(1)
+  })
+
+  it('有落成建筑但当前沙盘为空：显示堆场提示、无「去今日」按钮，有拖动提示', () => {
+    seedStore(['plant'], []) // plant 在堆场（available），未陈列
+    const view = renderShowcase()
+    expect(view.textContent).toContain('从右侧「堆场」选一座建筑放上来。')
+    expect(view.textContent).not.toContain('还没有落成的建筑')
+    expect(view.textContent).toContain('拖拽建筑摆放')
+    expect(
+      Array.from(view.querySelectorAll('button')).some((b) =>
+        (b.textContent ?? '').includes('去今日')
+      )
+    ).toBe(false)
+  })
+
+  it('有建筑陈列在沙盘上：有拖动提示，无说明卡', () => {
+    seedStore(['plant'], [{ blueprintId: 'plant', gridX: 2, gridY: 2 }])
+    const view = renderShowcase()
+    expect(view.textContent).toContain('拖拽建筑摆放')
+    expect(view.textContent).not.toContain('还没有落成的建筑')
+    expect(view.textContent).not.toContain('从右侧「堆场」选一座建筑放上来。')
   })
 })

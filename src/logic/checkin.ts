@@ -108,6 +108,11 @@ export type CanClaimDayResult =
  * 顺序上没问题，但 Today 页把「是否显示全勤卡」写成了 `metCount === active.length`，
  * 于是当天领完之后再建一个习惯并完成，卡片又会亮起来（点了才报「已经领过」）。
  */
+/** 今日应做习惯：未归档且当天到期（休息日/非到期日不算应做）。全勤与托盘口径共用（D-20261213-007）。 */
+export function dueHabits(habits: Habit[], day: string): Habit[] {
+  return habits.filter((h) => !h.archivedAt && isHabitDueOnDay(h, day))
+}
+
 export function canClaimDay(
   habits: Habit[],
   checkIns: CheckIn[],
@@ -116,9 +121,11 @@ export function canClaimDay(
 ): CanClaimDayResult {
   // 先判「今天领过没有」：这是当天不可逆的事实，与后续新建习惯无关
   if (dayClaims.some((c) => c.date === day)) return { ok: false, reason: 'already' }
-  const active = habits.filter((h) => !h.archivedAt)
-  if (active.length === 0) return { ok: false, reason: 'no-habits' }
-  if (!active.every((h) => habitMetOnDay(h, checkIns, day))) {
+  // D-20261213-007：全勤口径看「今日应做」—— 全部休息的日子没有应做，
+  // 不算"已完成"，也不允许凭空领取（历史热图/连击规则不受影响）
+  const due = dueHabits(habits, day)
+  if (due.length === 0) return { ok: false, reason: 'no-habits' }
+  if (!due.every((h) => habitMetOnDay(h, checkIns, day))) {
     return { ok: false, reason: 'incomplete' }
   }
   return { ok: true }

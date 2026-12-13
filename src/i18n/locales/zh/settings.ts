@@ -63,7 +63,6 @@ export const settings = {
     passwordStoredPlaceholder: '已保存；留空继续使用',
     passwordKeepHint: '已保存密码：留空表示继续使用，输入新密码可替换。'
   },
-  shortcutsTitle: '快捷键说明',
   shortcutsDetail: '按键 1~4 切换页面 · Ctrl+N 新建习惯 · 退出键关闭弹窗',
   soundLabel: '积木拟真音效（纯程序化合成）',
   volumeLabel: '主音量',
@@ -131,11 +130,7 @@ export const settings = {
     noCollection: '服务器上不存在对应的 WebDAV 目录',
     http: '服务器返回错误，请检查 WebDAV 路径'
   },
-  assetSummaryTitle: '自律资产统计',
-  assetSummaryDetail: (habits: number, buildings: number) =>
-    `在册习惯 ${habits} 个 · 已落成建筑 ${buildings} 座`,
   repairInventory: '修复积木库存',
-  slogan: 'BlockHabit · 每一次打卡，都算数。',
   /** C2 内容路线/关于（D-20261110-063 §3.5.5 approved 范围） */
   aboutTitle: '内容路线',
   aboutContent: (blueprints: number, blocks: number, contentVersion: number) =>
@@ -180,7 +175,6 @@ export const settings = {
   petRoamOn: '开启',
   petRoamOff: '关闭',
   petRoamHint: '空闲时在屏幕下方散步，工作时不打扰。',
-  petRightClickHint: '右键桌宠可随时回到这个分组。',
   /** D4：声音分组（音效开关 + 音量） */
   soundGroupTitle: '声音',
   /** F9 本地诊断包 */

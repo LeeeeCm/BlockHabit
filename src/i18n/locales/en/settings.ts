@@ -11,7 +11,6 @@ export const settings: TranslationSchema['settings'] = {
   themeDark: 'Ink',
   themeOat: 'Oat',
   themeFog: 'Fog',
-  shortcutsTitle: 'Shortcuts',
   groupPreferences: 'GENERAL',
   groupSystem: 'SYSTEM',
   groupData: 'DATA & SYNC',
@@ -69,11 +68,7 @@ export const settings: TranslationSchema['settings'] = {
   corruptRecoveredToast:
     'Your archive was corrupted. The raw content was backed up in the data folder (*.corrupt-backup). This session started empty — import a backup from Settings to restore.',
   syncErrors,
-  assetSummaryTitle: 'Discipline Asset Summary',
-  assetSummaryDetail: (habits, buildings) =>
-    `${habits} Active Habits · ${buildings} Completed Buildings`,
   repairInventory: 'Repair Brick Stock',
-  slogan: 'BlockHabit · Every check-in builds something lasting.',
   aboutTitle: 'Content Roadmap',
   aboutContent: (blueprints, blocks, contentVersion) =>
     `This build ships ${blueprints} blueprints / ${blocks} blocks (contentVersion ${contentVersion}).`,
@@ -118,7 +113,6 @@ export const settings: TranslationSchema['settings'] = {
   petRoamOn: 'On',
   petRoamOff: 'Off',
   petRoamHint: 'Wanders along the screen edge when idle.',
-  petRightClickHint: 'Right-click the pet anytime to return to this group.',
   soundGroupTitle: 'Sound',
   diagnosticsLabel: 'Diagnostics',
   diagnosticsHint:

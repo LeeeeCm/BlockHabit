@@ -5,19 +5,19 @@ import { useAppStore } from '../store/appStore'
 import { useReminderStore } from '../store/reminderStore'
 import { useTimerStore } from '../store/timerStore'
 import { useTodayKey } from '../logic/useTodayKey'
-import { canCheckInHabit, habitMetOnDay, isHabitDueOnDay } from '../logic/checkin'
+import { parseKey } from '../logic/dates'
+import { habitMetOnDay } from '../logic/checkin'
 import { noBlockReason } from '../logic/blockHints'
 import { currentBuildBlueprintId } from '../logic/blueprint'
 import { echoDaysAgo as echoDaysAgoFor, pickEchoEntry } from '../logic/echo'
-import { buildTodayBrief } from '../logic/todayBrief'
+import { buildTodayScope } from '../logic/todayScope'
 import { templateFrequency, type HabitTemplate } from '../logic/habitTemplates'
 import { getNudgeConsent, setNudgeConsent, type NudgeConsent } from '../platform/eveningNudgePrefs'
-import { TodayBrief } from '../components/TodayBrief'
 import { EveningNudgeConsent } from '../components/EveningNudgeConsent'
 import { blueprintOrder, getBlueprint } from '../logic/blueprints'
 import { useI18n } from '../i18n'
 import { playCelebrationSound } from '../audio/sound'
-import { triggerHaptic, usePlatform } from '../platform'
+import { triggerHaptic } from '../platform'
 import { ensureNotifyPermission } from '../platform/notify'
 import {
   PERIOD_ORDER,
@@ -26,13 +26,13 @@ import {
   type TodayToast
 } from './today/todayUtils'
 import { TodayHeader } from './today/TodayHeader'
-import { TodayFocusEntry } from './today/TodayFocusEntry'
 import { TodayCategoryFilter } from './today/TodayCategoryFilter'
 import { TodayFullDayCard } from './today/TodayFullDayCard'
 import { TodayEchoCapsule } from './today/TodayEchoCapsule'
 import { TodayReminderBanner } from './today/TodayReminderBanner'
 import { TodayEmptyState } from './today/TodayEmptyState'
 import { TodayHabitSections } from './today/TodayHabitSections'
+import { TodayRestNotice } from './today/TodayRestNotice'
 import { TodayArchiveSection } from './today/TodayArchiveSection'
 import { TodayOverlays } from './today/TodayOverlays'
 
@@ -75,23 +75,16 @@ export default memo(function Today({
   const [showArchive, setShowArchive] = useState(false)
   const [archDelete, setArchDelete] = useState<Habit | null>(null)
   const [dropModal, setDropModal] = useState<DropModalState | null>(null)
+  /** 落块弹窗身份：每次打卡自增，关闭回调只在身份一致时生效（D-20261213-001） */
+  const dropModalIdRef = useRef(0)
+  const dropModalRef = useRef<DropModalState | null>(null)
+  dropModalRef.current = dropModal
   // 「今天」由统一 hook 驱动：10s 轮询 + 聚焦/可见性刷新（跨午夜翻转）
   const day = useTodayKey()
-  const [now, setNow] = useState(() => new Date())
-  // 问候语只依赖小时：每分钟检查一次，只有跨小时才触发重渲染（避免整页每分钟刷新）
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setNow((prev) => {
-        const next = new Date()
-        return next.getHours() === prev.getHours() ? prev : next
-      })
-    }, 60_000)
-    return () => clearInterval(timer)
-  }, [])
-  useEffect(() => {
-    setNow(new Date())
-  }, [day])
-  // memo 化：下游 categories/filteredActive/metCount/grouped 的 useMemo 依赖此引用
+  // 计算基准随「今天」走：跨午夜由 useTodayKey 统一翻转，移除每小时轮询（D-20261213-007；
+  // 简报问候已随 D-20261213-002 移除，now 只服务连胜与回声胶囊的日粒度计算）
+  const now = useMemo(() => parseKey(day), [day])
+  // memo 化：下游 scope/grouped 等 useMemo 依赖此引用
   const active = useMemo(() => habits.filter((h) => !h.archivedAt), [habits])
   const archived = useMemo(() => habits.filter((h) => h.archivedAt), [habits])
   // D-20261129-136：今日页永远显示主线第一座未完成建筑，不受图鉴当前查看的建筑影响
@@ -109,42 +102,23 @@ export default memo(function Today({
   const placedCountRef = useRef(placedCount)
   placedCountRef.current = placedCount
 
-  const categories = useMemo(() => {
-    const list: string[] = []
-    for (const h of active) {
-      if (h.category?.trim() && !list.includes(h.category.trim())) {
-        list.push(h.category.trim())
-      }
-    }
-    return list
-  }, [active])
   const [selectedCat, setSelectedCat] = useState<string | null>(null)
-
-  const filteredActive = useMemo(() => {
-    if (!selectedCat) return active
-    return active.filter((h) => h.category === selectedCat)
-  }, [active, selectedCat])
-
+  const focusSessions = useTimerStore((s) => s.sessions)
+  /** 正在计时的习惯 id：计时中的习惯即使今日休息/被筛掉也留在列表（D-20261213-001） */
+  const runningHabitIds = useMemo(() => new Set(Object.keys(focusSessions)), [focusSessions])
   /**
-   * 今天应当出现在列表里的习惯（D-20261126-121）。
-   *
-   * 指定了星期的习惯（`frequency.type === 'custom'` 且 `days` 不含今天）今天不出现 ——
-   * 用户预期「设了星期一，就别在周二到周日冒出来」。这与 `habitMetOnDay` 的
-   * 「休息日豁免达标」并不冲突：休息日不显示、也不计入今日完成度。
+   * 今日口径统一入口（D-20261213-001）：顶栏完成数、简报、分类胶囊、专注推荐、列表
+   * 都看同一份「今日应做」集合。指定了星期的习惯（`frequency.type === 'custom'` 且
+   * `days` 不含今天）今天不应做 —— 用户预期「设了星期一，就别在周二到周日冒出来」。
    */
-  const dueActive = useMemo(
-    () => filteredActive.filter((h) => isHabitDueOnDay(h, day)),
-    [filteredActive, day]
-  )
-  /** 今日完成数：只数「今天该做」的习惯，休息日不参与今日分母 */
-  const dueActiveAll = useMemo(() => active.filter((h) => isHabitDueOnDay(h, day)), [active, day])
-  const metCount = useMemo(
-    () => dueActiveAll.filter((h) => habitMetOnDay(h, checkIns, day)).length,
-    [dueActiveAll, checkIns, day]
+  const scope = useMemo(
+    () =>
+      buildTodayScope({ active, checkIns, day, selectedCategory: selectedCat, runningHabitIds }),
+    [active, checkIns, day, selectedCat, runningHabitIds]
   )
   /** 今天是否已领过全勤积木：领过之后即使再完成新习惯，也不该再出现「可领取」 */
   const claimedToday = useMemo(() => dayClaims.some((c) => c.date === day), [dayClaims, day])
-  const allMetToday = metCount === dueActiveAll.length && dueActiveAll.length > 0
+  const allMetToday = scope.metCount === scope.due.length && scope.due.length > 0
   /**
    * 全勤卡的显示条件（D-20261126-121）：
    * - 今天还没领过 + 全部达标 → 可领取；
@@ -156,29 +130,15 @@ export default memo(function Today({
   const grouped = useMemo(() => {
     const g = new Map<HabitPeriod, Habit[]>()
     for (const p of PERIOD_ORDER) g.set(p, [])
-    const sorted = [...dueActive].sort((a, b) => {
+    const sorted = [...scope.listed].sort((a, b) => {
       if (a.pinned && !b.pinned) return -1
       if (!a.pinned && b.pinned) return 1
       return 0
     })
     for (const h of sorted) g.get(h.period ?? 'any')!.push(h)
     return g
-  }, [dueActive])
+  }, [scope.listed])
 
-  const brief = useMemo(
-    () =>
-      buildTodayBrief({
-        now,
-        day,
-        habits,
-        checkIns,
-        builds,
-        activeBlueprintId: buildBlueprintId,
-        targetHabits: dueActive,
-        completedBlueprintIds
-      }),
-    [now, day, habits, checkIns, builds, buildBlueprintId, dueActive, completedBlueprintIds]
-  )
   const hasAnyCheckIn = useMemo(() => checkIns.some((c) => !c.deletedAt), [checkIns])
 
   const echoEntry = useMemo(() => pickEchoEntry(checkIns, day, now), [checkIns, day, now])
@@ -187,18 +147,6 @@ export default memo(function Today({
     () => (echoEntry ? echoDaysAgoFor(echoEntry.date, day) : 0),
     [echoEntry, day]
   )
-
-  // B4：今日页专注入口 —— 有可开始的专注习惯且当前无任何会话时出现；启动复用 HabitRow 的同一个 timerStore.start
-  const { isMobile } = usePlatform()
-  const focusSessions = useTimerStore((s) => s.sessions)
-  const startTimer = useTimerStore((s) => s.start)
-  const focusStartHabit =
-    Object.keys(focusSessions).length > 0
-      ? null
-      : (filteredActive.find(
-          (h) =>
-            h.kind === 'focus' && Boolean(h.targetMinutes) && canCheckInHabit(h, checkIns, day).ok
-        ) ?? null)
 
   // 仍待处理的到点提醒（打卡/跳过/移除提醒后自动从横幅消失，与调度器剪枝同口径）
   const activeReminders = useMemo(
@@ -215,18 +163,19 @@ export default memo(function Today({
   focusConsumedRef.current = onFocusConsumed
   useEffect(() => {
     if (!focusHabitId) return
+    // 提醒目标被当前分类过滤排除时，先清过滤再聚焦（D-20261213-002 二轮）——
+    // 否则滚动/脉冲落在一个不在列表里的卡片上，用户什么也看不到
+    if (selectedCat && !scope.listed.some((h) => h.id === focusHabitId)) {
+      setSelectedCat(null)
+      return
+    }
     focusHabitCard(focusHabitId)
     focusConsumedRef.current?.()
-  }, [focusHabitId])
+  }, [focusHabitId, selectedCat, scope.listed])
   const showToast = useCallback(
     (text: string, accent = false) => setTransientToast({ text, accent }, 2400),
     [setTransientToast]
   )
-
-  const handleStartFirst = useCallback(() => {
-    triggerHaptic('selection')
-    focusHabitCard(brief.firstPendingHabitId)
-  }, [brief.firstPendingHabitId])
 
   const handleTemplatePick = useCallback(
     (template: HabitTemplate) => {
@@ -255,21 +204,20 @@ export default memo(function Today({
 
   const handleHabitCheck = useCallback(
     (res: CheckInResult, h: Habit) => {
-      if (res.complete) {
-        setDropModal({
-          habitName: h.name,
-          placedCount: placedCountRef.current + 1,
-          complete: true,
-          checkInId: res.checkInId
-        })
-        playCelebrationSound()
-      } else if (res.placed) {
-        setDropModal({
-          habitName: h.name,
-          placedCount: placedCountRef.current + 1,
-          complete: false,
-          checkInId: res.checkInId
-        })
+      // D-20261213-005：完整弹窗只留给里程碑 —— 落成或当前施工蓝图的第一块；
+      // 其余掉块由卡片内联反馈（CardBlockDrop）承担，不抢焦点
+      if (res.placed) {
+        if (res.complete || res.placement?.index === 0) {
+          setDropModal({
+            id: ++dropModalIdRef.current,
+            blueprintId: res.placement?.blueprintId ?? buildBlueprintId,
+            habitName: h.name,
+            placedCount: (res.placement?.index ?? placedCountRef.current) + 1,
+            complete: res.complete,
+            checkInId: res.checkInId
+          })
+          if (res.complete) playCelebrationSound()
+        }
       } else {
         // F2：没有掉块时必须说清原因，而不是让用户以为「积木丢了」。
         // 判别规则抽到 pure logic（logic/blockHints）以便单测；这里只负责选文案。
@@ -288,8 +236,10 @@ export default memo(function Today({
           reason !== 'normal'
         )
       }
-      // B1：连击每满 7 天掉落的积木是点缀色奖励块 —— 让用户知道这块为什么不一样
-      if (res.bonus) showToast(t.today.streakBonusToast(7), true)
+      // B1：连击每满 7 掉落的积木是点缀色奖励块 —— 让用户知道这块为什么不一样。
+      // 用结算后的真实连胜数与单位（周频 = 周），不写死 7 天（D-20261213-008）
+      if (res.bonus && res.streakAfter)
+        showToast(t.today.streakBonusToast(res.streakAfter, h.frequency.type === 'weekly'), true)
     },
     [t, completedBlueprintIds, buildBlueprintId, showToast]
   )
@@ -329,12 +279,6 @@ export default memo(function Today({
     setDialogOpen(true)
   }
 
-  /** 专注入口启动会话：会话状态在 timerStore，今日页只负责启动与反馈文案 */
-  function handleStartFocus(habit: Habit) {
-    startTimer(habit.id, (habit.targetMinutes ?? 25) * 60_000)
-    showToast(t.focusCompanion.focusing)
-  }
-
   /** 全勤领取：成功才庆祝；失败按 reason 给出可读原因（原内联逻辑，事件处理顺序不变） */
   function handleClaimDay() {
     const res = checkInDay()
@@ -358,6 +302,8 @@ export default memo(function Today({
     )
     if (res.complete) {
       setDropModal({
+        id: ++dropModalIdRef.current,
+        blueprintId: buildBlueprintId,
         habitName: t.today.fullCard.bonusHabitName,
         placedCount: placedCount + 1,
         complete: true
@@ -372,10 +318,11 @@ export default memo(function Today({
     setArchDelete(null)
   }
 
-  /** 积木掉落弹窗关闭：全勤完成的弹窗关闭后跳建造页庆祝 */
-  function handleCloseDropModal() {
-    if (!dropModal) return
-    const wasComplete = dropModal.complete
+  /** 积木掉落弹窗关闭：只关自己 —— 身份不一致的迟到回调（旧弹窗的退场计时）直接忽略 */
+  function handleCloseDropModal(id: number) {
+    const current = dropModalRef.current
+    if (!current || current.id !== id) return
+    const wasComplete = current.complete
     setDropModal(null)
     if (wasComplete) onCelebrate?.()
   }
@@ -389,8 +336,8 @@ export default memo(function Today({
           placedCount={placedCount}
           total={total}
           percent={percent}
-          metCount={metCount}
-          activeCount={dueActiveAll.length}
+          metCount={scope.metCount}
+          activeCount={scope.due.length}
           onCelebrate={onCelebrate}
           onNewHabit={handleNewHabit}
         />
@@ -400,7 +347,7 @@ export default memo(function Today({
         style={{
           // 滚动容器铺满整行，内容用左右 padding 保持 720px 居中：
           // 鼠标在左右留白处滚轮也能命中容器，而不是落在容器外。
-          padding: '24px max(24px, calc(24px + (100% - 720px) / 2)) 80px',
+          padding: '16px max(24px, calc(24px + (100% - 720px) / 2)) 32px',
           width: '100%',
           boxSizing: 'border-box',
           flex: 1,
@@ -408,24 +355,15 @@ export default memo(function Today({
           overflowY: 'auto'
         }}
       >
-        {brief.show && <TodayBrief brief={brief} onStartFirst={handleStartFirst} />}
-
-        {focusStartHabit && (
-          <TodayFocusEntry
-            habit={focusStartHabit}
-            isMobile={isMobile}
-            onStart={() => handleStartFocus(focusStartHabit)}
-          />
-        )}
         {hasAnyCheckIn && nudgeConsent === null && !nudgeEnabled && (
           <EveningNudgeConsent onEnable={handleNudgeEnable} onDecline={handleNudgeDecline} />
         )}
 
-        {categories.length > 0 && (
+        {scope.categories.length > 0 && (
           <TodayCategoryFilter
-            categories={categories}
-            activeHabits={active}
-            selectedCat={selectedCat}
+            categories={scope.categories}
+            allCount={scope.allCount}
+            selectedCat={scope.effectiveCategory}
             onSelectAll={() => setSelectedCat(null)}
             onToggleCategory={(category) =>
               setSelectedCat((curr) => (curr === category ? null : category))
@@ -452,11 +390,6 @@ export default memo(function Today({
           <TodayReminderBanner reminders={activeReminders} onReopen={reopenReminders} />
         )}
 
-        <div
-          style={{
-            height: categories.length > 0 || allMetToday ? 6 : 18
-          }}
-        />
         {active.length === 0 ? (
           <TodayEmptyState
             blueprintId={blueprint.id}
@@ -464,6 +397,8 @@ export default memo(function Today({
             onNewHabit={handleNewHabit}
             onGoBuild={onGoBuild}
           />
+        ) : scope.listed.length === 0 ? (
+          <TodayRestNotice restingCount={scope.restingCount} />
         ) : (
           <TodayHabitSections
             grouped={grouped}

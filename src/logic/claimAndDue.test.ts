@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canClaimDay, habitMetOnDay, isHabitDueOnDay } from './checkin'
+import { canClaimDay, dueHabits, habitMetOnDay, isHabitDueOnDay } from './checkin'
 import type { CheckIn, DayClaim, Habit } from '../types'
 
 /**
@@ -80,5 +80,25 @@ describe('全勤积木每天只能领一次（D-20261126-121）', () => {
   it('次日可以再领（每天各一次）', () => {
     const habits = [habit('a')]
     expect(canClaimDay(habits, [checkIn('a', MON)], [claim(THU)], MON)).toEqual({ ok: true })
+  })
+})
+
+describe('dueHabits 今日应做口径（D-20261213-007/T-056）', () => {
+  it('混合频率：只统计今日应做且未归档的习惯', () => {
+    // 2026-12-12 是周六
+    const saturday = '2026-12-12'
+    const daily = habit('d1')
+    const mondayOnly = habit('m1', { type: 'custom', days: [1] })
+    const archived = { ...habit('a1'), archivedAt: '2026-06-01T00:00:00.000Z' }
+    const due = dueHabits([daily, mondayOnly, archived], saturday)
+    expect(due.map((h) => h.id)).toEqual(['d1'])
+  })
+
+  it('全部休息的日子：due 为空（全勤口径不得算"已完成"）', () => {
+    const saturday = '2026-12-12'
+    const mondayOnly = habit('m1', { type: 'custom', days: [1] })
+    expect(dueHabits([mondayOnly], saturday)).toEqual([])
+    // canClaimDay：无应做 → no-habits，不能凭空领取
+    expect(canClaimDay([mondayOnly], [], [], saturday)).toEqual({ ok: false, reason: 'no-habits' })
   })
 })

@@ -114,9 +114,6 @@ export function PetSettingsGroup({ settings, t, onUpdateSettings }: Props) {
           <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)', marginTop: 3 }}>
             {t.settings.petRoamHint}
           </div>
-          <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)', marginTop: 3 }}>
-            {t.settings.petRightClickHint}
-          </div>
         </div>
       </Group>
     </div>

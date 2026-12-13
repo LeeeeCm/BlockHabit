@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useId } from 'react'
 import { triggerHaptic } from '../platform'
+import { useDialogA11y } from './useDialogA11y'
 import { lockBodyScroll, unlockBodyScroll } from '../platform/dom'
 import { useI18n } from '../i18n'
 import { IconClose } from './Icons'
@@ -13,8 +14,10 @@ export interface BottomSheetProps {
   maxHeight?: string | number
   className?: string
   contentStyle?: React.CSSProperties
-  /** 嵌套场景：子弹窗（如导入确认框）打开时传 false 抑制本抽屉的 Esc 关闭 */
+  /** 嵌套场景：子弹窗（如导入确认框）打开时传 false 抑制本抽屉的 Esc/焦点管理 */
   escEnabled?: boolean
+  /** 打开时优先聚焦的元素（如输入框）；缺省聚焦面板容器（D-20261213-008） */
+  initialFocusRef?: React.RefObject<HTMLElement | null>
 }
 
 export function BottomSheet({
@@ -26,7 +29,8 @@ export function BottomSheet({
   maxHeight = '85vh',
   className,
   contentStyle,
-  escEnabled = true
+  escEnabled = true,
+  initialFocusRef
 }: BottomSheetProps) {
   const { t } = useI18n()
   const isSheetOpen = open
@@ -67,26 +71,24 @@ export function BottomSheet({
     }
   }, [isSheetOpen])
 
-  useEffect(() => {
-    if (!isSheetOpen) return
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && escEnabled) {
-        onClose()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isSheetOpen, onClose, escEnabled])
+  // 统一走 useDialogA11y：Esc 关闭 + 焦点圈闭 + 打开聚焦/关闭归还（D-20261213-008）
+  const { ref: dialogRef } = useDialogA11y({
+    open: isSheetOpen,
+    onClose,
+    enabled: escEnabled,
+    initialFocusRef
+  })
+  const titleId = useId()
 
   if (!isSheetOpen) return null
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-labelledby={title != null ? 'bottom-sheet-title' : undefined}
+      aria-labelledby={title != null ? titleId : undefined}
+      tabIndex={-1}
       style={{
         position: 'fixed',
         inset: 0,
@@ -187,7 +189,7 @@ export function BottomSheet({
             }}
           >
             <h3
-              id="bottom-sheet-title"
+              id={titleId}
               style={{
                 flex: 1,
                 minWidth: 0,

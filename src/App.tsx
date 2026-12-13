@@ -30,7 +30,7 @@ import { IconBuild, IconSettings, IconShowcase, IconStats, IconToday } from './c
 import logoUrl from './assets/logo-mark.svg'
 import { usePlatform } from './platform'
 import { BottomTabBar, type MobileTab } from './components/BottomTabBar'
-import { habitMetOnDay } from './logic/checkin'
+import { dueHabits, habitMetOnDay } from './logic/checkin'
 import { useTodayKey } from './logic/useTodayKey'
 import { registerQuickCheckIn, unregisterQuickCheckIn } from './platform/globalShortcut'
 import type { AppSettings } from './types'
@@ -60,7 +60,8 @@ export default function App() {
   const activeBlueprintId = useAppStore((s) => s.activeBlueprintId)
 
   const day = useTodayKey()
-  const activeHabits = useMemo(() => habits.filter((h) => !h.archivedAt), [habits])
+  // 桌宠完成度口径 = 今日应做（D-20261213-007：休息日不计入分母）
+  const activeHabits = useMemo(() => dueHabits(habits, day), [habits, day])
   const petDone = useMemo(
     () => activeHabits.filter((h) => habitMetOnDay(h, checkIns, day)).length,
     [activeHabits, checkIns, day]
@@ -363,7 +364,7 @@ export default function App() {
           />
         )}
         {tab === 'build' && <Build />}
-        {tab === 'showcase' && <Showcase />}
+        {tab === 'showcase' && <Showcase onGoToday={() => setTab('today')} />}
         {tab === 'stats' && <Stats />}
       </main>
       {isMobile ? (

@@ -174,6 +174,17 @@ export function IconPin({ pinned = false, ...props }: IconProps & { pinned?: boo
   )
 }
 
+/** 更多操作：横向三点（D-20261213-002） */
+export function IconMore(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="5.5" cy="12" r="1.3" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
+      <circle cx="18.5" cy="12" r="1.3" fill="currentColor" stroke="none" />
+    </Svg>
+  )
+}
+
 /** 编辑：圆头铅笔 */
 export function IconEdit(props: IconProps) {
   return (

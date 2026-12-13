@@ -27,7 +27,7 @@ const EMPTY_PLACEMENTS: ShowcasePlacement[] = []
  * - 点击建筑查看落成纪念相纸，拖拽换位；
  * - 每个沙盘有自己的底座颜色方案（苔绿/石白/暖沙/素盘），不再生成植被。
  */
-export default function Showcase() {
+export default function Showcase({ onGoToday }: { onGoToday?: () => void }) {
   const { t, lang } = useI18n()
   const sandboxesState = useAppStore((s) => s.showcaseSandboxes)
   const activeSandboxId = useAppStore((s) => s.activeSandboxId)
@@ -95,6 +95,8 @@ export default function Showcase() {
     return list
   }, [completed, placementIndex, activeIndex])
   const yardCount = available.length + elsewhere.length
+  // D-20261213-004：是否存在任何可陈列/已陈列的落成建筑（与堆场同一份推导数据）
+  const hasAnyBuilding = available.length + elsewhere.length + activePlacements.length > 0
 
   useEffect(() => {
     if (guideTipVisible) markTipSeen('showcase')
@@ -193,18 +195,20 @@ export default function Showcase() {
           <span className="page-title" style={{ flexShrink: 0 }}>
             {t.showcase.title}
           </span>
-          <span
-            style={{
-              fontSize: 'var(--fs-small)',
-              color: 'var(--ink-2)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5
-            }}
-          >
-            <IconBulb size={13} style={{ color: 'var(--accent)', flexShrink: 0 }} />
-            <span>{t.showcase.dragHint}</span>
-          </span>
+          {hasAnyBuilding && (
+            <span
+              style={{
+                fontSize: 'var(--fs-small)',
+                color: 'var(--ink-2)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5
+              }}
+            >
+              <IconBulb size={13} style={{ color: 'var(--accent)', flexShrink: 0 }} />
+              <span>{t.showcase.dragHint}</span>
+            </span>
+          )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -301,7 +305,8 @@ export default function Showcase() {
           <div
             style={{
               position: 'absolute',
-              left: 72,
+              left: '50%',
+              transform: 'translateX(-50%)',
               bottom: 24,
               padding: '12px 18px',
               background: 'color-mix(in srgb, var(--surface) 90%, transparent)',
@@ -311,10 +316,20 @@ export default function Showcase() {
               fontSize: 'var(--fs-body)',
               color: 'var(--ink-2)',
               lineHeight: 1.6,
-              maxWidth: 'min(420px, calc(100% - 144px))'
+              maxWidth: 'min(420px, calc(100% - 48px))',
+              textAlign: 'center'
             }}
           >
-            {t.showcase.emptyHint}
+            <div>{hasAnyBuilding ? t.showcase.emptySandboxHint : t.showcase.emptyHint}</div>
+            {!hasAnyBuilding && onGoToday && (
+              <button
+                className="btn ghost block-action"
+                style={{ marginTop: 8 }}
+                onClick={onGoToday}
+              >
+                {t.showcase.goToday}
+              </button>
+            )}
           </div>
         )}
       </div>

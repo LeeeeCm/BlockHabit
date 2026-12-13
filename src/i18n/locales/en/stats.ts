@@ -9,8 +9,8 @@ export const stats: TranslationSchema['stats'] = {
   repairBricksTooltip:
     'Two blocks per month, plus one when a build completes and one every 30-day streak (up to 4). Click the heatmap to backfill a missed day from the past 30 days',
   empty: 'No habits yet. Create your first one in "Today".',
-  currentStreak: (d) => `${d}-day streak`,
-  bestStreak: (d) => `Best: ${d} days`,
+  currentStreak: (n, weekly = false) => (weekly ? `${n}-week streak` : `${n}-day streak`),
+  bestStreak: (n, weekly = false) => (weekly ? `Best: ${n} weeks` : `Best: ${n} days`),
   repairDialogTitle: 'Repair Check-In',
   repairDialogMsg: (habitName, date, count) =>
     `Use 1 repair block to patch missed check-in for "${habitName}" on ${date}? (${count} available)`,

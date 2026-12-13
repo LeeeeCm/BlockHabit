@@ -140,6 +140,9 @@ export function drawScene(rt: SceneRuntime) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
   const scheduleNextFrame = () => {
+    // T-063 / D-20261213-006 补充：页面隐藏期间不再调度绘制帧（动画基于时间轴，
+    // 回到前台时按已过时间自然落定，不会「跳变重播」）；恢复由 visibilitychange 触发一次重绘
+    if (typeof document !== 'undefined' && document.hidden) return
     if (rt.rafRef.current !== null) {
       cancelAnimationFrame(rt.rafRef.current)
     }

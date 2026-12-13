@@ -42,12 +42,13 @@ export function MonthlyPosterModal({ onClose }: Props) {
   const today = dateKey(now)
   const daysInMonth = new Date(year, month, 0).getDate()
 
+  // 一次过滤：墓碑（deletedAt）不进任何月度统计 —— 分钟/计数/随笔都只算存活（D-20261213-008）
   const monthEntries = useMemo(
-    () => checkIns.filter((c) => c.date.startsWith(monthPrefix)),
+    () => checkIns.filter((c) => !c.deletedAt && c.date.startsWith(monthPrefix)),
     [checkIns, monthPrefix]
   )
   const monthNotes = useMemo(() => {
-    const list = monthEntries.filter((c) => !c.deletedAt && c.note?.trim())
+    const list = monthEntries.filter((c) => c.note?.trim())
     list.sort((a, b) => {
       if (a.starred && !b.starred) return -1
       if (!a.starred && b.starred) return 1
@@ -64,25 +65,28 @@ export function MonthlyPosterModal({ onClose }: Props) {
     [checkIns, daysInMonth, habits, monthPrefix, today]
   )
   const monthStats = useMemo(() => {
-    let checkInCount = 0
     let focusMinutes = 0
     for (const entry of monthEntries) {
-      if (!entry.deletedAt) checkInCount++
       focusMinutes += entry.actualMinutes ?? 0
     }
-    return { checkInCount, focusMinutes }
+    return { checkInCount: monthEntries.length, focusMinutes }
   }, [monthEntries])
   const monthBlocks = useMemo(
     () => builds.filter((b) => dateKey(new Date(b.placedAt)).startsWith(monthPrefix)).length,
     [builds, monthPrefix]
   )
+  // 最长连续按单位分开取最大值（周频的周数与每日的天数不可混比，D-20261213-008）
   const streak = useMemo(() => {
     const date = parseKey(today)
-    let longest = 0
+    let days = 0
+    let weeks = 0
     for (const habit of habits) {
-      if (!habit.archivedAt) longest = Math.max(longest, currentStreak(habit, checkIns, date))
+      if (habit.archivedAt) continue
+      const n = currentStreak(habit, checkIns, date)
+      if (habit.frequency.type === 'weekly') weeks = Math.max(weeks, n)
+      else days = Math.max(days, n)
     }
-    return longest
+    return weeks && days ? `${days}d / ${weeks}w` : weeks ? `${weeks}w` : `${days}d`
   }, [habits, checkIns, today])
 
   const [quoteIdx, setQuoteIdx] = useState(0)
@@ -284,7 +288,7 @@ export function MonthlyPosterModal({ onClose }: Props) {
       { label: t.poster.metricCheckIns, val: `${monthStats.checkInCount}` },
       { label: t.poster.metricFocusTime, val: `${(monthStats.focusMinutes / 60).toFixed(1)}h` },
       { label: t.poster.metricBlocksAdded, val: `+${monthBlocks}` },
-      { label: t.poster.metricStreak, val: `${streak}d` }
+      { label: t.poster.metricStreak, val: streak }
     ]
 
     const mCellH = 43
@@ -305,7 +309,8 @@ export function MonthlyPosterModal({ onClose }: Props) {
       ctx.fillStyle = colorInk
       ctx.font = '700 19px "Rubik", sans-serif'
       ctx.textAlign = 'right'
-      ctx.fillText(m.val, metricsX + metricsW - 14, my + 27)
+      // maxWidth：混合单位（Nd / Nw）较长时压缩字形宽度而不是叠到左侧标签上
+      ctx.fillText(m.val, metricsX + metricsW - 14, my + 27, metricsW - 120)
       ctx.textAlign = 'left'
     })
 

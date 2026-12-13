@@ -97,20 +97,14 @@
   box-shadow: 0 6px 20px color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
-/* 移动端习惯卡片触控与按压反馈 */
-.habit-card:active {
-  transform: scale(0.98);
-}
+/* 移动端习惯卡片触控：整卡不做按压缩放（D-20261213-006 否决项：避免文字抖动） */
 .habit-card.mobile {
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;
 }
-.habit-card.mobile:active {
-  transform: scale(0.98);
-}
 .habit-card.mobile button:active {
-  transform: scale(0.95);
+  transform: scale(0.97);
 }
 
 /* ===== 到点提醒（Reminder）===== */
@@ -463,4 +457,22 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+/* D-20261213-007 / 阶段3复核：减少动态时按压不缩放的最终覆盖。
+   放在文件末尾以胜过 ui-cards/mobile 里同写法的更高特异性规则。 */
+@media (prefers-reduced-motion: reduce) {
+  .habit-card .status-btn.pulsing,
+  .habit-card.mobile button:active,
+  .habit-card .pill-action:active,
+  .apple-segmented-item:active {
+    transform: none;
+  }
+}
+/* 统计指标行布局移入 CSS（桌面基线，移动端在 mobile.css 覆盖，避免 !important，D-20261213-008） */
+.stats-metric-row > :first-child {
+  flex: 1;
+  min-width: 140px;
+}
+.stats-metric-row > :not(:first-child) {
+  min-width: 56px;
 }

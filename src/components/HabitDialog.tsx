@@ -144,10 +144,13 @@ export function HabitDialog({ habit, onClose }: Props) {
     (kind === 'instant' ||
       (kind === 'focus' && minutesValid) ||
       (kind === 'counter' && targetValValid && stepValid))
+  // 桌面端初始焦点进名称输入框；useDialogA11y 关闭时把焦点还给打开者（更多菜单按钮）
+  const nameRef = useRef<HTMLInputElement>(null)
   const { ref: dialogRef } = useDialogA11y({
     open: true,
     onClose: requestClose,
-    enabled: !discardConfirmOpen
+    enabled: !discardConfirmOpen,
+    initialFocusRef: nameRef
   })
 
   function save() {
@@ -181,7 +184,10 @@ export function HabitDialog({ habit, onClose }: Props) {
   const title = editing ? t.habitDialog.editTitle : t.habitDialog.newTitle
 
   const footerContent = (
-    <div className="dialog-footer" style={{ borderTop: 'none', padding: 0 }}>
+    <div
+      className="dialog-footer"
+      style={isMobile ? { borderTop: 'none', padding: 0, background: 'transparent' } : undefined}
+    >
       <button className="btn ghost" onClick={requestClose}>
         {t.common.cancel}
       </button>
@@ -215,8 +221,8 @@ export function HabitDialog({ habit, onClose }: Props) {
           {t.habitDialog.nameLabel}
         </FieldLabel>
         <input
+          ref={nameRef}
           type="text"
-          autoFocus
           value={name}
           placeholder={
             kind === 'instant'
@@ -617,7 +623,14 @@ export function HabitDialog({ habit, onClose }: Props) {
   if (isMobile) {
     return (
       <>
-        <BottomSheet open={true} onClose={requestClose} title={title} footer={footerContent}>
+        <BottomSheet
+          open={true}
+          onClose={requestClose}
+          title={title}
+          footer={footerContent}
+          initialFocusRef={nameRef}
+          escEnabled={!discardConfirmOpen}
+        >
           {formContent}
         </BottomSheet>
         {discardDialog}

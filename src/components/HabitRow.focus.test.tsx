@@ -127,3 +127,76 @@ describe('HabitRow 专注会话同步（B4 回归）', () => {
     unmount()
   })
 })
+
+describe('专注三入口统一开始计时（D-20261213-001）', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(BASE_MS)
+    localStorage.clear()
+    useTimerStore.setState({ sessions: {} })
+    useAppStore.setState({
+      habits: [focusHabit],
+      checkIns: [],
+      builds: [],
+      activeBlueprintId: 'plant',
+      completedBlueprintIds: [],
+      settings: { theme: 'light', language: 'zh' },
+      dayClaims: []
+    })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  function clickStatus(container: HTMLElement) {
+    const btn = container.querySelector<HTMLButtonElement>('.status-btn')
+    expect(btn).toBeTruthy()
+    btn!.click()
+  }
+
+  it('未计时专注卡：点状态按钮只开始计时，不写记录、不掉块', () => {
+    const { container, unmount } = renderRow()
+    const checkInsBefore = useAppStore.getState().checkIns.length
+    const buildsBefore = useAppStore.getState().builds.length
+    clickStatus(container)
+    expect(useAppStore.getState().checkIns.length).toBe(checkInsBefore)
+    expect(useAppStore.getState().builds.length).toBe(buildsBefore)
+    expect(useTimerStore.getState().sessions[focusHabit.id]).toBeTruthy()
+    unmount()
+  })
+
+  it('未计时专注卡：键盘聚焦后回车（等效点击）同样只开始计时', () => {
+    const { container, unmount } = renderRow()
+    const btn = container.querySelector<HTMLButtonElement>('.status-btn')!
+    btn.focus()
+    expect(document.activeElement).toBe(btn)
+    btn.click()
+    expect(useAppStore.getState().checkIns.length).toBe(0)
+    expect(useTimerStore.getState().sessions[focusHabit.id]).toBeTruthy()
+    unmount()
+  })
+
+  it('到点会话：点状态按钮按有效目标（含摆件延长）入账', () => {
+    useTimerStore.getState().start(focusHabit.id, TARGET_MINUTES * MINUTE)
+    expect(useTimerStore.getState().extend(focusHabit.id)).toBe(true) // 有效 30 分钟
+    vi.setSystemTime(BASE_MS + 30 * MINUTE)
+    const { container, unmount } = renderRow()
+    clickStatus(container)
+    const entries = useAppStore.getState().checkIns
+    expect(entries.length).toBe(1)
+    expect(entries[0].actualMinutes).toBe(30)
+    unmount()
+  })
+
+  it('未延长会话到点：入账 25 分钟（与原目标一致）', () => {
+    useTimerStore.getState().start(focusHabit.id, TARGET_MINUTES * MINUTE)
+    vi.setSystemTime(BASE_MS + 25 * MINUTE)
+    const { container, unmount } = renderRow()
+    clickStatus(container)
+    const entries = useAppStore.getState().checkIns
+    expect(entries.length).toBe(1)
+    expect(entries[0].actualMinutes).toBe(TARGET_MINUTES)
+    unmount()
+  })
+})

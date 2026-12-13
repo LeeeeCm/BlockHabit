@@ -59,19 +59,20 @@ describe('HabitRow 卡片归档入口（D-20261128-134）', () => {
       )
     })
 
-    const button = [...container.querySelectorAll('button')].find(
-      (node) => node.getAttribute('aria-label') === zh.today.archiveHabit
-    )
-    expect(button).toBeTruthy()
-    const actionLabels = [...container.querySelectorAll('.card-action')].map((node) =>
-      node.getAttribute('aria-label')
-    )
-    expect(actionLabels).toEqual([
+    // D-20261213-002：四个操作收进「更多」菜单
+    const moreBtn = container.querySelector('.card-more') as HTMLButtonElement
+    expect(moreBtn).toBeTruthy()
+    act(() => moreBtn.click())
+    const items = [...container.querySelectorAll('[role="menuitem"]')] as HTMLButtonElement[]
+    const labels = items.map((node) => node.textContent)
+    expect(labels).toEqual([
       zh.today.pinHabit,
       zh.common.edit,
       zh.today.archiveHabit,
       zh.common.delete
     ])
+    const button = items.find((node) => (node.textContent ?? '').includes(zh.today.archiveHabit))
+    expect(button).toBeTruthy()
     act(() => (button as HTMLButtonElement).click())
     expect(useAppStore.getState().habits.find((h) => h.id === habit.id)?.archivedAt).toBeTruthy()
   })

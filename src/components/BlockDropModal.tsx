@@ -11,6 +11,7 @@ import { MoodPickerDialog } from './MoodPickerDialog'
 const QUICK_MOODS: MicroMood[] = ['energetic', 'hard', 'spark', 'calm', 'grateful', 'focused']
 import { triggerHaptic } from '../platform'
 import { isImeComposing } from '../platform/ime'
+import { prefersReducedMotion } from '../platform/dom'
 import { useDialogA11y } from './useDialogA11y'
 
 interface Props {
@@ -50,13 +51,24 @@ export function BlockDropModal({
   const [starred, setStarred] = useState(false)
   const [engraved, setEngraved] = useState(false)
   const timerRef = useRef<number | undefined>(undefined)
+  /** 240ms 退场计时与 350ms 镌刻后计时：卸载时必须清掉，否则旧弹窗会关掉新弹窗（D-20261213-001） */
+  const closeTimerRef = useRef<number | undefined>(undefined)
+  const engraveTimerRef = useRef<number | undefined>(undefined)
+  /** 关闭去重：closing state 在闭包里可能过期，ref 才能保证重复触发只走一次 */
+  const closingRef = useRef(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   function triggerClose() {
-    if (closing) return
+    if (closingRef.current) return
+    closingRef.current = true
     triggerHaptic('light')
     setClosing(true)
-    setTimeout(() => {
+    // 减少动态效果：跳过 240ms 退场动画，直接关闭
+    if (prefersReducedMotion()) {
+      onClose()
+      return
+    }
+    closeTimerRef.current = window.setTimeout(() => {
       onClose()
     }, 240)
   }
@@ -92,7 +104,7 @@ export function BlockDropModal({
       playSnapSound()
       onEngraved?.()
       setEngraved(true)
-      setTimeout(() => {
+      engraveTimerRef.current = window.setTimeout(() => {
         triggerClose()
       }, 350)
     } else {
@@ -110,6 +122,8 @@ export function BlockDropModal({
   useEffect(() => {
     return () => {
       clearTimeout(timerRef.current)
+      clearTimeout(closeTimerRef.current)
+      clearTimeout(engraveTimerRef.current)
     }
   }, [])
 

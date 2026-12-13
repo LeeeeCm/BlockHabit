@@ -35,7 +35,13 @@ export const TodayHabitSections = memo(function TodayHabitSections({
         period,
         list: (grouped.get(period) ?? []).map((habit) => ({
           habit,
-          streak: currentStreakWithResilience(habit, checkIns, now, enableGentleDecay),
+          // 周频按达标周结算，不能把两次打卡间的空白日当作休整再加一周（D-20261213-008 二轮复核）
+          streak: currentStreakWithResilience(
+            habit,
+            checkIns,
+            now,
+            enableGentleDecay && habit.frequency.type !== 'weekly'
+          ),
           // 自定义休息日无打卡时，今日卡片继续显示免战。
           done: habitDoneOnDay(habit, checkIns, day)
         }))
@@ -43,20 +49,25 @@ export const TodayHabitSections = memo(function TodayHabitSections({
     [grouped, checkIns, now, day, enableGentleDecay]
   )
 
+  // D-20261213-002：只有一个非空分组且是「任意时段」时不显示分组标题（标题与卡片内容重复）
+  const nonEmpty = sections.filter(({ list }) => list.length > 0)
+  const hideHeading = nonEmpty.length === 1 && nonEmpty[0].period === 'any'
   return sections.map(({ period, list }) => {
     if (list.length === 0) return null
     return (
       <section key={period} style={{ marginBottom: 20 }}>
-        <div
-          style={{
-            fontSize: 'var(--fs-small)',
-            color: 'var(--ink-2)',
-            letterSpacing: '0.14em',
-            margin: '4px 2px 10px'
-          }}
-        >
-          {t.today.periods[period]}
-        </div>
+        {!hideHeading && (
+          <div
+            style={{
+              fontSize: 'var(--fs-small)',
+              color: 'var(--ink-2)',
+              letterSpacing: '0.14em',
+              margin: '4px 2px 10px'
+            }}
+          >
+            {t.today.periods[period]}
+          </div>
+        )}
         <div className="habit-grid">
           {list.map(({ habit, streak, done }) => (
             <HabitRow
