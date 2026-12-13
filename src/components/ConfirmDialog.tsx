@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { Button } from '../../packages/ui/src/Button'
 import { useI18n } from '../i18n'
 import { IconClose } from './Icons'
 import { triggerHaptic, usePlatform } from '../platform'
@@ -112,11 +113,11 @@ export function ConfirmDialog({
           </p>
         </div>
         <div className="dialog-footer">
-          <button className="btn ghost" onClick={onCancel}>
+          <Button variant="ghost" onClick={onCancel}>
             {cancel}
-          </button>
-          <button
-            className="btn primary"
+          </Button>
+          <Button
+            variant="primary"
             style={
               danger
                 ? {
@@ -129,7 +130,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
           >
             {confirm}
-          </button>
+          </Button>
         </div>
       </div>
     </div>,

@@ -1,0 +1,8 @@
+/* The app remains the source of tokens and shared rules. The library build projects them. */
+@import '../../../src/theme.css';
+@import '../../../src/components/ui-base.css';
+@import '../../../src/components/ui-overlay.css';
+@import '../../../src/components/ui-cards.css';
+@import '../../../src/components/ui-drop.css';
+@import '../../../src/components/ui-misc.css';
+@import './scope.css';

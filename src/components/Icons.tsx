@@ -1,36 +1,20 @@
-import type { CSSProperties } from 'react'
 import type { MicroMood } from '../types'
+import { Svg, type IconProps } from '../../packages/ui/src/Icons'
+export {
+  IconArchive,
+  IconCheck,
+  IconClose,
+  IconEdit,
+  IconMore,
+  IconNote,
+  IconPin,
+  IconPlus,
+  IconSettings,
+  IconStar,
+  IconTrash
+} from '../../packages/ui/src/Icons'
 
 /** 统一积木风图标：24 网格、圆头描边、圆润造型 */
-
-interface IconProps {
-  size?: number
-  style?: CSSProperties
-}
-
-function Svg({
-  size = 24,
-  style,
-  strokeWidth = 1.9,
-  children
-}: IconProps & { children: React.ReactNode; strokeWidth?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={style}
-      aria-hidden
-    >
-      {children}
-    </svg>
-  )
-}
 
 /** 今日：单块带凸点的积木 */
 export function IconToday(props: IconProps) {
@@ -106,27 +90,6 @@ export function IconMissed(props: IconProps) {
   )
 }
 
-/** 设置：圆头滑杆 */
-export function IconSettings(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M5 7.5h14M5 12h14M5 16.5h14" />
-      <circle cx="9.5" cy="7.5" r="2.1" fill="var(--bg)" />
-      <circle cx="15" cy="12" r="2.1" fill="var(--bg)" />
-      <circle cx="8.5" cy="16.5" r="2.1" fill="var(--bg)" />
-    </Svg>
-  )
-}
-
-/** 对勾 */
-export function IconCheck(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M5.5 12.5l4.2 4.2L18.5 7.5" />
-    </Svg>
-  )
-}
-
 /** 进行中：圆角方框 + 内部半填充小方块 */
 export function IconInProgress(props: IconProps) {
   return (
@@ -160,74 +123,6 @@ export function IconRotateCw(props: IconProps) {
 /** 逆时针旋转 90° */
 export const IconRotateCcw = IconRestore
 
-/** 置顶图钉：与编辑（铅笔）、删除（垃圾桶）风格完全统一的几何线条图钉 */
-export function IconPin({ pinned = false, ...props }: IconProps & { pinned?: boolean }) {
-  return (
-    <Svg {...props}>
-      <path d="M12 15.5v5" />
-      <path
-        d="M7 6.5h10M9.5 6.5V4a1 1 0 011-1h3a1 1 0 011 1v2.5M7.5 6.5l1 6.5h7l1-6.5"
-        fill={pinned ? 'currentColor' : 'none'}
-      />
-      <path d="M6 13h12" />
-    </Svg>
-  )
-}
-
-/** 更多操作：横向三点（D-20261213-002） */
-export function IconMore(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <circle cx="5.5" cy="12" r="1.3" fill="currentColor" stroke="none" />
-      <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
-      <circle cx="18.5" cy="12" r="1.3" fill="currentColor" stroke="none" />
-    </Svg>
-  )
-}
-
-/** 编辑：圆头铅笔 */
-export function IconEdit(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M15.5 5.5l3 3L8 19l-4 1 1-4L15.5 5.5z" />
-      <path d="M13.8 7.2l3 3" />
-    </Svg>
-  )
-}
-
-/** 删除：圆头垃圾桶 */
-export function IconTrash(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M5 7h14" />
-      <path d="M9.5 7V5.5a1.5 1.5 0 011.5-1.5h2a1.5 1.5 0 011.5 1.5V7" />
-      <path d="M7 7l1 12a1.5 1.5 0 001.5 1.5h5A1.5 1.5 0 0016 19l1-12" />
-      <path d="M10.5 11v5M13.5 11v5" />
-    </Svg>
-  )
-}
-
-/** 归档：圆头收纳盒，与编辑、删除、置顶同一套 1.9px 描边 */
-export function IconArchive(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M4.5 7.5h15v10a2 2 0 01-2 2h-11a2 2 0 01-2-2v-10z" />
-      <path d="M3.5 4.5h17v3h-17z" />
-      <path d="M9.5 11h5" />
-    </Svg>
-  )
-}
-
-/** 随笔笔记：与编辑、删除风格一致的圆头便签线条 */
-export function IconNote(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <rect x="5" y="4.5" width="14" height="15" rx="3.2" />
-      <path d="M8.5 9h7M8.5 12.5h7M8.5 16h4.5" />
-    </Svg>
-  )
-}
-
 /** 画报海报：极简相框与山峦日出线条 */
 export function IconPoster(props: IconProps) {
   return (
@@ -247,19 +142,6 @@ export function IconSparkle(props: IconProps) {
         d="M12 3c0 4.5 4.5 9 9 9-4.5 0-9 4.5-9 9 0-4.5-4.5-9-9-9 4.5 0 9-4.5 9-9z"
         fill="currentColor"
         stroke="none"
-      />
-    </Svg>
-  )
-}
-/** 收藏星标：五角星圆头几何轮廓与填充 */
-export function IconStar({ filled = false, ...props }: IconProps & { filled?: boolean }) {
-  return (
-    <Svg {...props}>
-      <path
-        d="M12 2.5l2.8 6.2 6.8.8-5 4.6 1.4 6.7L12 17.4l-6 3.4 1.4-6.7-5-4.6 6.8-.8L12 2.5z"
-        fill={filled ? 'currentColor' : 'none'}
-        stroke="currentColor"
-        strokeLinejoin="round"
       />
     </Svg>
   )
@@ -468,15 +350,6 @@ export function IconKeyboard(props: IconProps) {
   )
 }
 
-/** 加号 */
-export function IconPlus(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M12 5.5v13M5.5 12h13" />
-    </Svg>
-  )
-}
-
 /** 图鉴：四枚圆角小方块 */
 export function IconGallery(props: IconProps) {
   return (
@@ -522,15 +395,6 @@ export function IconWinClose(props: IconProps) {
   return (
     <Svg {...props} strokeWidth={1.7}>
       <path d="M7 7l10 10M17 7L7 17" />
-    </Svg>
-  )
-}
-
-/** 统一关闭：圆润几何对角线条，与编辑、删除、置顶图标风格严格统一 */
-export function IconClose(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M6 6l12 12M18 6L6 18" />
     </Svg>
   )
 }

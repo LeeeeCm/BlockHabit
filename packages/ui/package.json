@@ -1,0 +1,30 @@
+{
+  "name": "@blockhabit/ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BlockHabit UI primitives, scoped themes, motion, and a portable design skill",
+  "license": "MIT",
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.css",
+    "dist/**/*.d.ts",
+    "skills",
+    "example"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}

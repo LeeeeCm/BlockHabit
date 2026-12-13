@@ -1,0 +1,76 @@
+/* Standalone hosting defaults; the BlockHabit app does not load this file. */
+:where([data-bh-ui]) {
+  font-family: var(--font-body);
+  font-size: var(--fs-title);
+  line-height: 1.55;
+  background: var(--bg);
+  color: var(--ink);
+  color-scheme: light;
+}
+
+:where([data-bh-ui][data-bh-theme='dark']) {
+  color-scheme: dark;
+}
+
+:where([data-bh-ui], [data-bh-ui] *, [data-bh-ui] *::before, [data-bh-ui] *::after) {
+  box-sizing: border-box;
+}
+
+/* Only kit controls get these defaults. Unlayered resets on every button would
+   take precedence over a host stylesheet's layered utilities. */
+:where([data-bh-ui])
+  :where(
+    .btn,
+    .icon-btn,
+    .seg button,
+    .bh-ui-select-button,
+    .field input,
+    .field textarea,
+    .bh-ui-input,
+    .bh-ui-textarea
+  ) {
+  font: inherit;
+  color: inherit;
+}
+
+:where([data-bh-ui]) :where(.btn, .icon-btn, .seg button, .bh-ui-select-button) {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+:where([data-bh-ui]) :focus-visible,
+:where([data-bh-ui]) .field :is(input, textarea):focus-visible,
+:where([data-bh-ui]) :is(.bh-ui-input, .bh-ui-textarea):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+:where([data-bh-ui]) .dialog {
+  min-width: min(380px, 92vw);
+}
+
+:where([data-bh-ui]) .btn:disabled:active,
+:where([data-bh-ui]) .icon-btn:disabled:active,
+:where([data-bh-ui]) .seg button:disabled:active {
+  transform: none;
+}
+
+@media (max-width: 640px) {
+  :where([data-bh-ui]) :is(.btn, .icon-btn, .seg button) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  :where([data-bh-ui]) :is(.bh-ui-input, .bh-ui-textarea) {
+    font-size: var(--fs-title);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where([data-bh-ui]) :is(.overlay, .dialog, .toast) {
+    animation: none;
+  }
+  :where([data-bh-ui]) :is(.btn:active, .icon-btn:active, .seg button:active) {
+    transform: none;
+  }
+}

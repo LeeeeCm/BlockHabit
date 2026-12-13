@@ -310,6 +310,8 @@ Windows 通过 GitHub Releases 发布 minisign 签名的安装包，用户在设
 - **工程规则**：见 [`AGENTS.md`](AGENTS.md)。不要引入 UI 组件库、不要伪造数据、不要绕过校验脚本。
 - **自检**：`npm run design:check` 检查台账一致性、状态机与未审批删除。
 
+其他项目可以使用 [BlockHabit UI](packages/ui/README.md) 的 React 19 组件、作用域 CSS 和可复制的 `/blockhabit-ui` Skill，不依赖桌面应用。
+
 ### 历史规格（只读时间快照）
 
 - `docs/superpowers/specs/2026-08-22-blockhabit-design.md`

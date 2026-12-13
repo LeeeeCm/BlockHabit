@@ -310,6 +310,8 @@ Windows releases use GitHub Releases and minisign signatures. Check for updates 
 - **Engineering rules**: see [`AGENTS.md`](AGENTS.md). Do not introduce UI component libraries, fake data, or bypass verification scripts.
 - **Self-check**: `npm run design:check` validates ledger consistency, the status machine, and unapproved deletions.
 
+For other projects, [BlockHabit UI](packages/ui/README.md) provides the reusable React 19 components, scoped CSS and a portable `/blockhabit-ui` skill. It does not depend on the desktop app.
+
 ### Historical specs (read-only snapshots)
 
 - `docs/superpowers/specs/2026-08-22-blockhabit-design.md`

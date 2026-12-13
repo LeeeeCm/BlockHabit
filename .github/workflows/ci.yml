@@ -60,6 +60,12 @@ jobs:
       - name: Production build
         run: npm run build
 
+      - name: UI library and consumer types
+        run: |
+          npm run ui:build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx tsc -p packages/ui/example/tsconfig.json
+
   rust:
     name: rust · fmt · test
     runs-on: windows-latest

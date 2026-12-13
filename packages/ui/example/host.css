@@ -1,0 +1,56 @@
+/* The host's .btn outside the kit is deliberately different. */
+.example {
+  max-width: 720px;
+  margin: 24px auto;
+  padding: 0 14px;
+}
+
+.example > .btn {
+  border-radius: 0;
+  margin-bottom: 12px;
+}
+
+.kit-demo {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 20px;
+}
+
+.kit-header,
+.kit-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kit-header {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.kit-header .seg button {
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+
+.kit-header h1 {
+  font-size: var(--fs-hero);
+  font-family: var(--font-display);
+  margin: 0;
+}
+
+.kit-header p,
+.kit-caption {
+  font-size: var(--fs-body);
+  color: var(--ink-2);
+  margin: 4px 0 0;
+}
+
+.kit-card {
+  padding: 16px;
+}
+
+.kit-card .field:last-of-type {
+  margin-bottom: 0;
+}

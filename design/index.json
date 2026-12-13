@@ -1029,6 +1029,24 @@
       "file": "design/records/D-20261125-113-pet-capsule-eyes.md"
     },
     {
+      "id": "D-20261125-114",
+      "date": "2026-11-25",
+      "title": "提取可移植 UI 组件、交互动效与设计 Skill",
+      "status": "approved",
+      "owner": "Claude Code",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261125-114-portable-ui-kit.md"
+    },
+    {
+      "id": "D-20261125-115",
+      "date": "2026-11-25",
+      "title": "修正组件库的键盘顺序、禁用反馈与宿主样式边界",
+      "status": "approved",
+      "owner": "Claude Code",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261125-115-ui-host-compatibility.md"
+    },
+    {
       "id": "D-20261126-114",
       "date": "2026-11-26",
       "title": "建造页顶栏齐高、设置页按钮填满行宽、WebDAV 只留通用与积木上限统一",
@@ -1396,6 +1414,15 @@
       "owner": "devin",
       "reviewer": "pending",
       "file": "design/records/D-20261213-008-streak-copy-and-focus-accuracy.md"
+    },
+    {
+      "id": "D-20261213-010",
+      "date": "2026-12-13",
+      "title": "同步最新 UI 节奏到可移植组件库",
+      "status": "approved",
+      "owner": "devin",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261213-010-portable-ui-current-rhythm.md"
     }
   ]
 }

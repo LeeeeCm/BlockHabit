@@ -132,6 +132,8 @@
 | D-20261125-111 | 2026-11-25 | 退役全圆胶囊，按钮与徽章统一为倒角方块 | approved | global, today, build, stats, settings, gallery | LeeCM |
 | D-20261125-112 | 2026-11-25 | 桌宠眼睛改为纵向长椭圆，避免小尺寸缩成圆点 | superseded | mini-widget | pending |
 | D-20261125-113 | 2026-11-25 | 桌宠眼睛改为竖向胶囊，取代椭圆方案 | approved | mini-widget | LeeCM |
+| D-20261125-114 | 2026-11-25 | 提取可移植 UI 组件、交互动效与设计 Skill | approved | global, settings, today | LeeCM |
+| D-20261125-115 | 2026-11-25 | 修正组件库的键盘顺序、禁用反馈与宿主样式边界 | approved | global, stats, gallery, settings | LeeCM |
 | D-20261126-114 | 2026-11-26 | 建造页顶栏齐高、设置页按钮填满行宽、WebDAV 只留通用与积木上限统一 | proposed | build, settings | pending |
 | D-20261126-115 | 2026-11-26 | 晚间收尾提醒改为整行布局，时间选择改为 Apple 闹钟式双列循环滚轮 | superseded | settings | pending |
 | D-20261126-117 | 2026-11-26 | 时间滚轮常态一行、点击后浮层上下展开，不推动设置页 | proposed | settings | pending |
@@ -173,5 +175,6 @@
 | D-20261213-006 | 2026-12-13 | 动效节奏统一：按压统一 0.97、卡片悬停去位移与叠加阴影、状态勾去旋转、toast 避让新底栏 | proposed | today, global | pending |
 | D-20261213-007 | 2026-12-13 | 性能与资源收口：统计屏外热图延后渲染、选择器缓存瘦身、窗口入口分包、本地字体子集化、音频生命周期、桌宠静止与隐藏暂停 | proposed | stats, global | pending |
 | D-20261213-008 | 2026-12-13 | 准确性与焦点收口：连击文案按真实周数/单位、月报只计存活分钟、统计窄屏指标换行、移动端抽屉焦点归还、滚轮插值中途落定 | proposed | today, stats, global | pending |
+| D-20261213-010 | 2026-12-13 | 同步最新 UI 节奏到可移植组件库 | approved | global, settings, stats, gallery, habit-dialog | LeeCM |
 
 > 后续设计请按 `README.md` §3 模板新增记录，并在此表追加一行。
