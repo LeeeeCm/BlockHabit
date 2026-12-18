@@ -654,3 +654,8 @@
 ## 2026-12-18 · T-107 版本 0.2.6
 
 - 【实测】功能提交 cdfcc11。同步 npm、Cargo、Tauri 版本和锁文件，补充中英发布说明。0.2.6 下 npx tsc --noEmit、Node 类型、npm test（164 文件 1649 例）、design:check（170 条）、format:check、check:versions、lint、Rust 格式与离线 locked 测试 7 例通过。见 .tmp-107gate0.log 至 .tmp-107gate8.log。
+
+## 2026-12-19 · G-005 / T-108、109 桌面更新、发布与清理
+
+- 【实测】8ddc4ea 已推送。Tauri release 与窗口预加载通过，快捷方式启动 0.2.6，进程与产物 SHA-256 一致，主存档未变。删除旧版 0.2.5 exe，复核 local-builds 仅一份应用程序。
+- 【实测】版本提交 CI、CodeQL、Windows 和 macOS 发布成功。npm run release:check -- --version 0.2.6 --download 14 项通过，包含公开下载、SHA-256 及 minisign。已下载并核验 8 个资产，MSI ProductVersion 0.2.6、DMG 尾标正确。删除 4 个旧发布后仅剩 2 个 0.2.6 发布，旧标签 4 个均未改变。见 docs/superpowers/plans/goal-G-005.md、.tmp-t107/activated.json、verify1.log、deleted.log。
