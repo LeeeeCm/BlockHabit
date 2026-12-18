@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTransient } from '../platform/useTransient'
 import { downloadDataUrl } from '../platform/download'
-import type { Blueprint, MicroMood } from '../types'
+import type { Blueprint } from '../types'
 import { useAppStore } from '../store/appStore'
 import { DEFAULT_ISO_CONFIG } from '../render/iso'
 import { paintModelStage } from '../render/modelStage'
@@ -241,7 +241,7 @@ export function PolaroidModal({ blueprint, onClose }: Props) {
           ctx.fillStyle = '#78716c'
           ctx.font = '600 11px "Rubik", "MiSans", sans-serif'
           const rawMeta = t.reflections.brickInspectFrom(h?.name || '—', entry.date)
-          const moodLabel = entry.mood ? t.microMood[entry.mood as MicroMood] : ''
+          const moodLabel = entry.moodNote?.trim() || (entry.mood ? t.microMood[entry.mood] : '')
           const metaMax = moodLabel
             ? W - 44 - 62 - 12 - ctx.measureText(moodLabel).width
             : W - 44 - 62

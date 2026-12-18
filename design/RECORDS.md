@@ -104,7 +104,7 @@
 | D-20261124-083 | 2026-11-24 | 设置收敛：摆件尺寸与置顶移入摆件标题栏 | superseded | mini-widget, settings | pending |
 | D-20261124-084 | 2026-11-24 | 纪念品中心：统计页收拢五个导出入口 | proposed | stats, yearbook, building-archive, polaroid, monthly-poster | pending |
 | D-20261124-085 | 2026-11-24 | 从其他应用导入习惯定义（CSV / JSON，预览后确认） | proposed | settings | pending |
-| D-20261124-086 | 2026-11-24 | 全局快捷键唤起主窗并回到今日页 | proposed | settings | pending |
+| D-20261124-086 | 2026-11-24 | 全局快捷键唤起主窗并回到今日页 | approved | settings | LeeCM |
 | D-20261124-087 | 2026-11-24 | 窄窗口响应式页头与画布高度修复（不再逐字竖排 / 溢出） | proposed | today, build, showcase, stats | pending |
 | D-20261124-088 | 2026-11-24 | 积木桌宠取代三档摆件（透明悬浮窗 / 自主走动 / 可拖拽） | superseded | mini-widget, settings, titlebar | pending |
 | D-20261124-089 | 2026-11-24 | 自建一体化下拉选择，替换原生 select | proposed | stats, gallery, settings | pending |
@@ -167,14 +167,26 @@
 | D-20261130-145 | 2026-11-30 | Keyring 探测失败时在设置会话内有限重试，避免整会话退回明文 | proposed | settings | pending |
 | D-20261130-146 | 2026-11-30 | 发布自检增加 minisign 公钥验签（--download） | proposed | — | pending |
 | D-20261209-001 | 2026-12-09 | 量化习惯连胜按当日达标计算 | proposed | today, stats, build | pending |
-| D-20261213-001 | 2026-12-13 | 今日页准确性修复：专注三入口统一开始计时、今日口径以应做为准、落块弹窗只关自己、量化步进不报已打卡、滚轮分流落实 | proposed | today, global | pending |
-| D-20261213-002 | 2026-12-13 | 今日首屏精简：移除重复简报与专注入口条，习惯卡管理动作收进「更多」菜单，卡片去重复说明，桌面底栏改横排，首启空态前置主动作 | proposed | today, global | pending |
-| D-20261213-003 | 2026-12-13 | 弹窗底栏恢复桌面留白；设置页移除重复的资产统计与页尾口号，快捷键说明并入通用组 | proposed | settings, habit-dialog | pending |
-| D-20261213-004 | 2026-12-13 | 空场景取景与提示：建造页零积木按地基取景，展台无建筑时只给一个去今日的入口、有建筑可放时才提示拖动 | proposed | build, showcase | pending |
-| D-20261213-005 | 2026-12-13 | 日常打卡改为卡内短促落块：首块与落成保留完整落块弹窗，随笔/心境/撤销入口不变 | proposed | today | pending |
-| D-20261213-006 | 2026-12-13 | 动效节奏统一：按压统一 0.97、卡片悬停去位移与叠加阴影、状态勾去旋转、toast 避让新底栏 | proposed | today, global | pending |
-| D-20261213-007 | 2026-12-13 | 性能与资源收口：统计屏外热图延后渲染、选择器缓存瘦身、窗口入口分包、本地字体子集化、音频生命周期、桌宠静止与隐藏暂停 | proposed | stats, global | pending |
-| D-20261213-008 | 2026-12-13 | 准确性与焦点收口：连击文案按真实周数/单位、月报只计存活分钟、统计窄屏指标换行、移动端抽屉焦点归还、滚轮插值中途落定 | proposed | today, stats, global | pending |
+| D-20261213-001 | 2026-12-13 | 今日页准确性修复：专注三入口统一开始计时、今日口径以应做为准、落块弹窗只关自己、量化步进不报已打卡、滚轮分流落实 | approved | today, global | LeeCM |
+| D-20261213-002 | 2026-12-13 | 今日首屏精简：移除重复简报与专注入口条，习惯卡管理动作收进「更多」菜单，卡片去重复说明，桌面底栏改横排，首启空态前置主动作 | approved | today, global | LeeCM |
+| D-20261213-003 | 2026-12-13 | 弹窗底栏恢复桌面留白；设置页移除重复的资产统计与页尾口号，快捷键说明并入通用组 | approved | settings, habit-dialog | LeeCM |
+| D-20261213-004 | 2026-12-13 | 空场景取景与提示：建造页零积木按地基取景，展台无建筑时只给一个去今日的入口、有建筑可放时才提示拖动 | approved | build, showcase | LeeCM |
+| D-20261213-005 | 2026-12-13 | 日常打卡改为卡内短促落块：首块与落成保留完整落块弹窗，随笔/心境/撤销入口不变 | approved | today | LeeCM |
+| D-20261213-006 | 2026-12-13 | 动效节奏统一：按压统一 0.97、卡片悬停去位移与叠加阴影、状态勾去旋转、toast 避让新底栏 | approved | today, global | LeeCM |
+| D-20261213-007 | 2026-12-13 | 性能与资源收口：统计屏外热图延后渲染、选择器缓存瘦身、窗口入口分包、本地字体子集化、音频生命周期、桌宠静止与隐藏暂停 | approved | stats, global | LeeCM |
+| D-20261213-008 | 2026-12-13 | 准确性与焦点收口：连击文案按真实周数/单位、月报只计存活分钟、统计窄屏指标换行、移动端抽屉焦点归还、滚轮插值中途落定 | approved | today, stats, global | LeeCM |
+| D-20261213-009 | 2026-12-13 | 仓库根目录复用桌面图标 | approved | global | LeeCM |
 | D-20261213-010 | 2026-12-13 | 同步最新 UI 节奏到可移植组件库 | approved | global, settings, stats, gallery, habit-dialog | LeeCM |
+| D-20261214-001 | 2026-12-14 | 专注首帧倒计时不超目标，进行中显示已过整分钟 | approved | today | LeeCM |
+| D-20261214-002 | 2026-12-14 | 同步按实际时刻比较事件，合并后保持心境互斥 | approved | global, settings | LeeCM |
+| D-20261214-003 | 2026-12-14 | 手账长廊可单独筛选自定义心境 | approved | stats | LeeCM |
+| D-20261214-004 | 2026-12-14 | 读砖、建筑档案和拍立得沿用打卡的自定义心境 | approved | build, gallery | LeeCM |
+| D-20261214-005 | 2026-12-14 | 零块图鉴保留浅色计划轮廓 | approved | gallery | LeeCM |
+| D-20261214-006 | 2026-12-14 | 拍立得在减动下直接切换当前面 | approved | polaroid | LeeCM |
+| D-20261214-007 | 2026-12-14 | 图鉴内的模型画布随卡片等比居中 | approved | gallery, showcase | LeeCM |
+| D-20261214-008 | 2026-12-14 | 分类及专注小按钮遵守减动，统计分段统一按压 | approved | today, stats | LeeCM |
+| D-20261214-009 | 2026-12-14 | 新建或编辑习惯时回车保存不再触发原按钮 | approved | today | LeeCM |
+| D-20261214-010 | 2026-12-14 | 随笔和档案铭言退出编辑后归还键盘焦点 | approved | today, gallery | LeeCM |
+| D-20261214-011 | 2026-12-14 | 导入与恢复先保留可读档，失败可重试 | approved | settings | LeeCM |
 
 > 后续设计请按 `README.md` §3 模板新增记录，并在此表追加一行。

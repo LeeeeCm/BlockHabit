@@ -2,13 +2,13 @@
 id: D-20261124-086
 date: 2026-11-24
 title: 全局快捷键唤起主窗并回到今日页
-status: proposed
+status: approved
 owner: Claude
 surface: [settings]
 axioms: [A7]
 files: [src/platform/globalShortcut.ts, src/platform/globalShortcut.test.ts, src/App.tsx, src/components/settings/SystemGroup.tsx, src/components/SettingsDialog.tsx, src/types.ts, src/storage/adapter.ts, src/store/appStoreHelpers.ts, src-tauri/Cargo.toml, src-tauri/src/lib.rs, src-tauri/capabilities/default.json, package.json, package-lock.json]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -46,3 +46,5 @@ reviewer: pending
 ## 变更履历
 
 - 2026-11-24 created (Claude)
+
+- 2026-12-18 维护者 LeeCM 确认同意本方案，状态更新为 approved。

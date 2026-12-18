@@ -72,7 +72,8 @@
 }
 
 .apple-segmented-item:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
+  transition: transform var(--dur-2xs) var(--ease-out);
 }
 
 /* 自律手账长廊卡片 */
@@ -463,6 +464,9 @@
 @media (prefers-reduced-motion: reduce) {
   .habit-card .status-btn.pulsing,
   .habit-card.mobile button:active,
+  .pill-action:hover,
+  .pill-action:active,
+  .habit-card .pill-action:hover,
   .habit-card .pill-action:active,
   .apple-segmented-item:active {
     transform: none;

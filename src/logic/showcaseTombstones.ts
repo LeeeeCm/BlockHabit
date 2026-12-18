@@ -1,3 +1,4 @@
+import { compareTimestamps } from './dates'
 import type { DeletedSandbox, ShowcasePlacement } from '../types'
 import { DEFAULT_SANDBOX_ID } from './showcase'
 
@@ -17,7 +18,7 @@ export function isPlacementTombstoned(
 ): boolean {
   const removedAt = tombstones?.[placement.blueprintId]
   if (!removedAt) return false
-  return !placement.placedAt || removedAt > placement.placedAt
+  return !placement.placedAt || compareTimestamps(removedAt, placement.placedAt) > 0
 }
 
 /** 记下一次撤下 */
@@ -46,7 +47,7 @@ export function isNewerPlacement(
 ): boolean {
   if (!candidate.placedAt) return false
   if (!current.placedAt) return true
-  return candidate.placedAt > current.placedAt
+  return compareTimestamps(candidate.placedAt, current.placedAt) > 0
 }
 
 /** 两个落位取新的一个；平局或都没有时间戳时取 preferred（调用方传本地，保持本地优先） */
@@ -68,7 +69,7 @@ export function latestTimestamps(
   if (!remote) return local
   const merged: Record<string, string> = { ...remote }
   for (const [id, removedAt] of Object.entries(local)) {
-    if (!merged[id] || removedAt > merged[id]) merged[id] = removedAt
+    if (!merged[id] || compareTimestamps(removedAt, merged[id]) > 0) merged[id] = removedAt
   }
   return merged
 }
@@ -81,7 +82,8 @@ export function mergeDeletedById<T extends { id: string; deletedAt: string }>(
   const byId = new Map<string, T>()
   for (const entry of [...(remote ?? []), ...(local ?? [])]) {
     const existing = byId.get(entry.id)
-    if (!existing || entry.deletedAt > existing.deletedAt) byId.set(entry.id, entry)
+    if (!existing || compareTimestamps(entry.deletedAt, existing.deletedAt) > 0)
+      byId.set(entry.id, entry)
   }
   return [...byId.values()]
 }

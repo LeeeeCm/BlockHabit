@@ -26,7 +26,11 @@ describe('persistence flush timing', () => {
       // 置顶是轻量变更：走 150ms 防抖
       useAppStore.getState().togglePinHabit(habit.id)
       expect(saveSpy).toHaveBeenCalledTimes(1)
-      await vi.advanceTimersByTimeAsync(200)
+      await vi.advanceTimersByTimeAsync(149)
+      expect(saveSpy).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(saveSpy).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(50)
       expect(saveSpy).toHaveBeenCalledTimes(2)
     } finally {
       vi.useRealTimers()

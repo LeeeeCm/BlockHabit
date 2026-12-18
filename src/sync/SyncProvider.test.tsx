@@ -167,3 +167,60 @@ describe('SyncProvider：消费者契约', () => {
     spy.mockRestore()
   })
 })
+
+describe('D-20261130-145 凭据有限重试（仅模拟）', () => {
+  it.each([
+    { desktop: true, success: true, probes: 2 },
+    { desktop: true, success: false, probes: 4 },
+    { desktop: false, success: false, probes: 1 }
+  ])(
+    'desktop=$desktop success=$success 首探及重试总计 $probes 次',
+    async ({ desktop, success, probes }) => {
+      if (desktop) vi.stubGlobal('__TAURI_INTERNALS__', {})
+      try {
+        cred.probe.mockClear()
+        if (success)
+          cred.probe.mockResolvedValueOnce(false).mockImplementationOnce(async () => {
+            cred.ready = true
+            return true
+          })
+        saveWebDavConfig(enabledConfig({ enabled: false }))
+        renderProvider()
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(65000)
+        })
+        expect(cred.probe).toHaveBeenCalledTimes(probes)
+        const stored = localStorage.getItem('blockhabit_webdav_config')!
+        if (success) {
+          expect(JSON.parse(stored).credentialStore).toBe('os')
+          expect(stored).not.toContain('secret')
+        } else expect(JSON.parse(stored).credentialStore).toBeUndefined()
+        expect(remote.fetch).not.toHaveBeenCalled()
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    }
+  )
+})
+
+it('D-135 401 失败不清理模拟凭据或推送空密码', async () => {
+  const { WebDavError } = await import('./webdav')
+  cred.ready = true
+  cred.probe.mockResolvedValue(true)
+  cred.get.mockResolvedValue(null)
+  cred.remove.mockClear()
+  cred.set.mockClear()
+  remote.fetch.mockRejectedValueOnce(new WebDavError('auth', 'test-only', 401))
+  saveWebDavConfig(enabledConfig({ credentialStore: 'os', password: '' }), false)
+  renderProvider()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2200)
+  })
+  expect(remote.fetch).toHaveBeenCalledOnce()
+  expect(remote.push).not.toHaveBeenCalled()
+  expect(cred.remove).not.toHaveBeenCalled()
+  expect(cred.set).not.toHaveBeenCalled()
+  const saved = JSON.parse(localStorage.getItem('blockhabit_webdav_config')!)
+  expect(saved.lastSyncError).toBe('auth')
+  expect(saved.credentialStore).toBe('os')
+})

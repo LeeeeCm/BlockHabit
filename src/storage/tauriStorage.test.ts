@@ -178,3 +178,35 @@ describe('tauriStorage.save', () => {
     expect(remove.mock.calls.map(([path]) => path)).toEqual([first, second])
   })
 })
+
+describe('覆盖前自动快照', () => {
+  it('只拒绝快照写入时拒绝继续，且不清理旧备份', async () => {
+    writeTextFile.mockRejectedValueOnce(new Error('ENOSPC'))
+    await expect(createTauriStorageAdapter().backup!(adapterState())).rejects.toThrow('ENOSPC')
+    expect(writeTextFile.mock.calls[0][0]).toContain('/blockhabit-backup-')
+    expect(fsPlugin.readDir).not.toHaveBeenCalled()
+    expect(fsPlugin.remove).not.toHaveBeenCalled()
+  })
+  it('快照已写成时，清理列表不可读不影响快照成功', async () => {
+    vi.mocked(fsPlugin.readDir).mockRejectedValueOnce(new Error('list'))
+    await expect(createTauriStorageAdapter().backup!(adapterState())).resolves.toBeUndefined()
+    expect(writeTextFile).toHaveBeenCalledWith(
+      expect.stringContaining('/blockhabit-backup-'),
+      validArchive()
+    )
+  })
+  it('系统时钟回拨时仍保留刚生成的快照', async () => {
+    const future = Array.from({ length: 5 }, (_, i) => ({
+      name: 'blockhabit-backup-2999-01-0' + (i + 1) + 'T00-00-00-000Z.json',
+      isFile: true,
+      isSymlink: false,
+      isDirectory: false
+    }))
+    vi.mocked(fsPlugin.readDir).mockImplementationOnce(async () => [
+      ...future,
+      { ...future[0], name: String(writeTextFile.mock.calls[0][0]).split('/').pop()! }
+    ])
+    await createTauriStorageAdapter().backup!(adapterState())
+    expect(fsPlugin.remove).toHaveBeenCalledWith('C:/appdata/' + future[0].name)
+  })
+})

@@ -2,13 +2,13 @@
 id: D-20261213-005
 date: 2026-12-13
 title: 日常打卡改为卡内短促落块：首块与落成保留完整落块弹窗，随笔/心境/撤销入口不变
-status: proposed
+status: approved
 owner: devin
 surface: [today]
 axioms: [A3, A5, A6]
 files: [src/components/HabitRow.tsx, src/components/habitrow/CardBlockDrop.tsx, src/pages/Today.tsx, src/pages/today/TodayHabitSections.tsx, src/components/ui-drop.css, src/i18n/locales/zh/today.ts, src/i18n/locales/en/today.ts]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -61,3 +61,7 @@ G-003 实测：每次普通打卡都弹出全屏落块弹窗，不操作时从�
 ## 变更履历（续）
 
 - 2026-12-13 补充澄清：里程碑弹窗蓝图快照、过期震动/脉冲防护 (devin)
+
+## 维护者决定
+
+2026-12-14，维护者 LeeCM 在 Orca 任务 6（e48 提问、e50 原答）明确决定「保留全部八项设计」。由组长转达，按原决定登记 D-20261213-001 至 008 为 approved。实机体验另行验收。

@@ -112,23 +112,28 @@ export function createTauriStorageAdapter(): StorageAdapter {
     },
 
     async backup(state: AppState): Promise<void> {
+      const { mkdir, writeTextFile, readDir, remove } = await import('@tauri-apps/plugin-fs')
+      const { join } = await import('@tauri-apps/api/path')
+      const { dir } = await statePaths()
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+      const name = `${BACKUP_PREFIX}${stamp}.json`
+      await mkdir(dir, { recursive: true })
+      await writeTextFile(await join(dir, name), JSON.stringify(state))
+      // 清理旧副本只在写入成功后进行。即使时钟回拨也保留本次快照。
       try {
-        const { writeTextFile, readDir, remove } = await import('@tauri-apps/plugin-fs')
-        const { appDataDir, join } = await import('@tauri-apps/api/path')
-        const dir = await appDataDir()
-        const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-        await writeTextFile(await join(dir, `${BACKUP_PREFIX}${stamp}.json`), JSON.stringify(state))
         const entries = await readDir(dir)
         const names = entries
           .map((e) => e.name)
-          .filter((n): n is string => typeof n === 'string' && n.startsWith(BACKUP_PREFIX))
+          .filter(
+            (n): n is string => typeof n === 'string' && n.startsWith(BACKUP_PREFIX) && n !== name
+          )
           .sort()
-        while (names.length > BACKUP_KEEP) {
+        while (names.length >= BACKUP_KEEP) {
           const oldest = names.shift()
           if (oldest) await remove(await join(dir, oldest))
         }
       } catch {
-        // 备份失败不阻塞导入
+        // 已完成快照，下次备份再清理多余的旧副本。
       }
     }
   }

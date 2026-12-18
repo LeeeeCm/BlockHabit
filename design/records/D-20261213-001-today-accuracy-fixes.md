@@ -2,13 +2,13 @@
 id: D-20261213-001
 date: 2026-12-13
 title: 今日页准确性修复：专注三入口统一开始计时、今日口径以应做为准、落块弹窗只关自己、量化步进不报已打卡、滚轮分流落实
-status: proposed
+status: approved
 owner: devin
 surface: [today, global]
 axioms: [A5, A6]
 files: [src/components/HabitRow.tsx, src/pages/Today.tsx, src/logic/todayBrief.ts, src/pages/today/TodayCategoryFilter.tsx, src/pages/today/TodayOverlays.tsx, src/pages/today/todayUtils.ts, src/components/BlockDropModal.tsx, src/platform/smoothScroll.ts, src/i18n/types.ts, src/i18n/locales/zh/today.ts, src/i18n/locales/en/today.ts]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -64,3 +64,7 @@ G-003 / T-050 在独立浏览器样本中复现了五类「反馈与数据不一
 
 - 2026-12-13 created (devin)
 - 2026-12-13 补充澄清：计数器连击防护与奖励去重 (devin)
+
+## 维护者决定
+
+2026-12-14，维护者 LeeCM 在 Orca 任务 6（e48 提问、e50 原答）明确决定「保留全部八项设计」。由组长转达，按原决定登记 D-20261213-001 至 008 为 approved。实机体验另行验收。

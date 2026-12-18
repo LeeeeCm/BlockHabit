@@ -780,9 +780,9 @@
       "id": "D-20261124-086",
       "date": "2026-11-24",
       "title": "全局快捷键唤起主窗并回到今日页",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261124-086-global-shortcut.md"
     },
     {
@@ -1347,73 +1347,82 @@
       "id": "D-20261213-001",
       "date": "2026-12-13",
       "title": "今日页准确性修复：专注三入口统一开始计时、今日口径以应做为准、落块弹窗只关自己、量化步进不报已打卡、滚轮分流落实",
-      "status": "proposed",
+      "status": "approved",
       "owner": "devin",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261213-001-today-accuracy-fixes.md"
     },
     {
       "id": "D-20261213-002",
       "date": "2026-12-13",
       "title": "今日首屏精简：移除重复简报与专注入口条，习惯卡管理动作收进「更多」菜单，卡片去重复说明，桌面底栏改横排，首启空态前置主动作",
-      "status": "proposed",
+      "status": "approved",
       "owner": "devin",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261213-002-today-first-screen.md"
     },
     {
       "id": "D-20261213-003",
       "date": "2026-12-13",
       "title": "弹窗底栏恢复桌面留白；设置页移除重复的资产统计与页尾口号，快捷键说明并入通用组",
-      "status": "proposed",
+      "status": "approved",
       "owner": "devin",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261213-003-dialog-footer-settings-trim.md"
     },
     {
       "id": "D-20261213-004",
       "date": "2026-12-13",
       "title": "空场景取景与提示：建造页零积木按地基取景，展台无建筑时只给一个去今日的入口、有建筑可放时才提示拖动",
-      "status": "proposed",
+      "status": "approved",
       "owner": "devin",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261213-004-empty-scenes-framing.md"
     },
     {
       "id": "D-20261213-005",
       "date": "2026-12-13",
       "title": "日常打卡改为卡内短促落块：首块与落成保留完整落块弹窗，随笔/心境/撤销入口不变",
-      "status": "proposed",
+      "status": "approved",
       "owner": "devin",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261213-005-inline-card-drop.md"
     },
     {
       "id": "D-20261213-006",
       "date": "2026-12-13",
       "title": "动效节奏统一：按压统一 0.97、卡片悬停去位移与叠加阴影、状态勾去旋转、toast 避让新底栏",
-      "status": "proposed",
+      "status": "approved",
       "owner": "devin",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261213-006-motion-rhythm.md"
     },
     {
       "id": "D-20261213-007",
       "date": "2026-12-13",
       "title": "性能与资源收口：统计屏外热图延后渲染、选择器缓存瘦身、窗口入口分包、本地字体子集化、音频生命周期、桌宠静止与隐藏暂停",
-      "status": "proposed",
+      "status": "approved",
       "owner": "devin",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261213-007-performance-pass.md"
     },
     {
       "id": "D-20261213-008",
       "date": "2026-12-13",
       "title": "准确性与焦点收口：连击文案按真实周数/单位、月报只计存活分钟、统计窄屏指标换行、移动端抽屉焦点归还、滚轮插值中途落定",
-      "status": "proposed",
+      "status": "approved",
       "owner": "devin",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261213-008-streak-copy-and-focus-accuracy.md"
+    },
+    {
+      "id": "D-20261213-009",
+      "date": "2026-12-13",
+      "title": "仓库根目录复用桌面图标",
+      "status": "approved",
+      "owner": "Codex",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261213-009-root-logo.md"
     },
     {
       "id": "D-20261213-010",
@@ -1423,6 +1432,105 @@
       "owner": "devin",
       "reviewer": "LeeCM",
       "file": "design/records/D-20261213-010-portable-ui-current-rhythm.md"
+    },
+    {
+      "id": "D-20261214-001",
+      "date": "2026-12-14",
+      "title": "专注首帧倒计时不超目标，进行中显示已过整分钟",
+      "status": "approved",
+      "owner": "Codex",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261214-001-focus-clock.md"
+    },
+    {
+      "id": "D-20261214-002",
+      "date": "2026-12-14",
+      "title": "同步按实际时刻比较事件，合并后保持心境互斥",
+      "status": "approved",
+      "owner": "Codex",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261214-002-merge-events.md"
+    },
+    {
+      "id": "D-20261214-003",
+      "date": "2026-12-14",
+      "title": "手账长廊可单独筛选自定义心境",
+      "status": "approved",
+      "owner": "Codex",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261214-003-custom-mood-filter.md"
+    },
+    {
+      "id": "D-20261214-004",
+      "date": "2026-12-14",
+      "title": "读砖、建筑档案和拍立得沿用打卡的自定义心境",
+      "status": "approved",
+      "owner": "Codex",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261214-004-archive-custom-mood.md"
+    },
+    {
+      "id": "D-20261214-005",
+      "date": "2026-12-14",
+      "title": "零块图鉴保留浅色计划轮廓",
+      "status": "approved",
+      "owner": "Codex",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261214-005-gallery-plan-opacity.md"
+    },
+    {
+      "id": "D-20261214-006",
+      "date": "2026-12-14",
+      "title": "拍立得在减动下直接切换当前面",
+      "status": "approved",
+      "owner": "Codex",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261214-006-polaroid-reduce.md"
+    },
+    {
+      "id": "D-20261214-007",
+      "date": "2026-12-14",
+      "title": "图鉴内的模型画布随卡片等比居中",
+      "status": "approved",
+      "owner": "Codex",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261214-007-gallery-fit.md"
+    },
+    {
+      "id": "D-20261214-008",
+      "date": "2026-12-14",
+      "title": "分类及专注小按钮遵守减动，统计分段统一按压",
+      "status": "approved",
+      "owner": "Codex",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261214-008-control-motion.md"
+    },
+    {
+      "id": "D-20261214-009",
+      "date": "2026-12-14",
+      "title": "新建或编辑习惯时回车保存不再触发原按钮",
+      "status": "approved",
+      "owner": "Codex",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261214-009-habit-save-enter.md"
+    },
+    {
+      "id": "D-20261214-010",
+      "date": "2026-12-14",
+      "title": "随笔和档案铭言退出编辑后归还键盘焦点",
+      "status": "approved",
+      "owner": "Codex",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261214-010-inline-editor-focus.md"
+    },
+    {
+      "id": "D-20261214-011",
+      "date": "2026-12-14",
+      "title": "导入与恢复先保留可读档，失败可重试",
+      "status": "approved",
+      "owner": "Codex",
+      "reviewer": "LeeCM",
+      "file": "design/records/D-20261214-011-import-snapshot.md"
     }
   ]
 }

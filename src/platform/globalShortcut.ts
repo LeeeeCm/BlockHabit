@@ -9,31 +9,49 @@ import { isTauriRuntime } from './runtime'
 
 export const QUICK_CHECKIN_SHORTCUT = 'CommandOrControl+Alt+H'
 
+// 注册与注销都跨 IPC，按调用顺序串行执行。关闭时立即失效旧回调，
+// 即使插件晚到或注销失败，也不会在关闭后再唤起主窗。
+let generation = 0
+let pending = Promise.resolve()
+
+function enqueue<T>(action: () => Promise<T>): Promise<T> {
+  const current = pending.then(action)
+  pending = current.then(
+    () => undefined,
+    () => undefined
+  )
+  return current
+}
+
 export async function registerQuickCheckIn(handler: () => void | Promise<void>): Promise<boolean> {
   if (!isTauriRuntime()) return false
-  try {
-    const { register, unregister, isRegistered } =
-      await import('@tauri-apps/plugin-global-shortcut')
-    if (await isRegistered(QUICK_CHECKIN_SHORTCUT)) {
-      await unregister(QUICK_CHECKIN_SHORTCUT)
+  const token = ++generation
+  return enqueue(async () => {
+    if (token !== generation) return false
+    try {
+      const { register, unregister, isRegistered } =
+        await import('@tauri-apps/plugin-global-shortcut')
+      if (await isRegistered(QUICK_CHECKIN_SHORTCUT)) await unregister(QUICK_CHECKIN_SHORTCUT)
+      if (token !== generation) return false
+      await register(QUICK_CHECKIN_SHORTCUT, (event) => {
+        if (token === generation && event?.state !== 'Released') void handler()
+      })
+      return token === generation
+    } catch {
+      return false
     }
-    await register(QUICK_CHECKIN_SHORTCUT, () => {
-      void handler()
-    })
-    return true
-  } catch {
-    return false
-  }
+  })
 }
 
 export async function unregisterQuickCheckIn(): Promise<void> {
+  ++generation
   if (!isTauriRuntime()) return
-  try {
-    const { unregister, isRegistered } = await import('@tauri-apps/plugin-global-shortcut')
-    if (await isRegistered(QUICK_CHECKIN_SHORTCUT)) {
-      await unregister(QUICK_CHECKIN_SHORTCUT)
+  return enqueue(async () => {
+    try {
+      const { unregister, isRegistered } = await import('@tauri-apps/plugin-global-shortcut')
+      if (await isRegistered(QUICK_CHECKIN_SHORTCUT)) await unregister(QUICK_CHECKIN_SHORTCUT)
+    } catch {
+      // 注销失败时保留失效标记；下一次注册会先清理旧绑定。
     }
-  } catch {
-    // 注销失败不影响退出；下次启动会重新注册
-  }
+  })
 }

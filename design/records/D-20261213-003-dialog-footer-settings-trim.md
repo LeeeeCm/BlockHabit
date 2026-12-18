@@ -2,13 +2,13 @@
 id: D-20261213-003
 date: 2026-12-13
 title: 弹窗底栏恢复桌面留白；设置页移除重复的资产统计与页尾口号，快捷键说明并入通用组
-status: proposed
+status: approved
 owner: devin
 surface: [settings, habit-dialog]
 axioms: [A2, A4]
 files: [src/components/HabitDialog.tsx, src/components/SettingsDialog.tsx, src/components/settings/SettingsFooter.tsx, src/components/settings/PreferencesGroup.tsx, src/components/settings/PetSettingsGroup.tsx, src/i18n/types.ts, src/i18n/locales/zh/settings.ts, src/i18n/locales/en/settings.ts]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -43,3 +43,7 @@ reviewer: pending
 ## 变更履历
 
 - 2026-12-13 created (devin)
+
+## 维护者决定
+
+2026-12-14，维护者 LeeCM 在 Orca 任务 6（e48 提问、e50 原答）明确决定「保留全部八项设计」。由组长转达，按原决定登记 D-20261213-001 至 008 为 approved。实机体验另行验收。

@@ -2,13 +2,13 @@
 id: D-20261213-002
 date: 2026-12-13
 title: 今日首屏精简：移除重复简报与专注入口条，习惯卡管理动作收进「更多」菜单，卡片去重复说明，桌面底栏改横排，首启空态前置主动作
-status: proposed
+status: approved
 owner: devin
 surface: [today, global]
 axioms: [A2, A4, A6]
 files: [src/pages/Today.tsx, src/pages/today/TodayHabitSections.tsx, src/pages/today/TodayEmptyState.tsx, src/pages/today/TodayCategoryFilter.tsx, src/components/HabitRow.tsx, src/components/habitrow/HabitRowHeader.tsx, src/components/habitrow/HabitCounterSection.tsx, src/components/habitrow/HabitCardMenu.tsx, src/components/Icons.tsx, src/components/ui-cards.css, src/components/ui-base.css, src/i18n/types.ts, src/i18n/locales/zh/today.ts, src/i18n/locales/en/today.ts]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -79,3 +79,7 @@ G-003 实测（8 个习惯、4 个分类）：首排卡片从约 415 px 才开�
 ## 变更履历（续）
 
 - 2026-12-13 补充澄清：浮层阴影令牌化、菜单向上展开、焦点保持 (devin)
+
+## 维护者决定
+
+2026-12-14，维护者 LeeCM 在 Orca 任务 6（e48 提问、e50 原答）明确决定「保留全部八项设计」。由组长转达，按原决定登记 D-20261213-001 至 008 为 approved。实机体验另行验收。

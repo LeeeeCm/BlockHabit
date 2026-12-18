@@ -1,4 +1,5 @@
 import type { CheckIn, DayClaim, PlacedBlock } from '../types'
+import { compareTimestamps } from './dates'
 import { blueprints } from './blueprints'
 
 /**
@@ -60,7 +61,7 @@ export function rebuildBuilds(
 
   const builds: PlacedBlock[] = []
   for (const [blueprintId, group] of byBlueprint) {
-    group.sort((a, b) => a.placedAt.localeCompare(b.placedAt) || a.id.localeCompare(b.id))
+    group.sort((a, b) => compareTimestamps(a.placedAt, b.placedAt) || a.id.localeCompare(b.id))
     // 容量钳制：超出蓝图块数的多余事实不再投影（保留事实层数据，不删打卡）
     const capacity = capacities[blueprintId] ?? group.length
     group.slice(0, Math.max(0, capacity)).forEach((f, index) => {
@@ -123,7 +124,7 @@ export function removeBlocksAndCompact(
   for (const group of byBlueprint.values()) {
     group.sort(
       (a, b) =>
-        a.index - b.index || a.placedAt.localeCompare(b.placedAt) || a.id.localeCompare(b.id)
+        a.index - b.index || compareTimestamps(a.placedAt, b.placedAt) || a.id.localeCompare(b.id)
     )
     group.forEach((b, index) => out.push({ ...b, index }))
   }

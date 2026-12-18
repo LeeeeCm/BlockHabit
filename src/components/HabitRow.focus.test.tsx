@@ -55,6 +55,27 @@ describe('HabitRow 专注会话同步（B4 回归）', () => {
     vi.useRealTimers()
   })
 
+  it.each([
+    [-1, '25:00', 0],
+    [0, '25:00', 0],
+    [59_000, '24:01', 0],
+    [60_000, '24:00', 1]
+  ] as const)(
+    '起点偏移 %i ms 时倒计时不超目标，已过时间仅显示整分钟',
+    (offset, remaining, minutes) => {
+      useTimerStore.getState().start(focusHabit.id, TARGET_MINUTES * MINUTE)
+      vi.setSystemTime(BASE_MS + offset)
+      const { container, unmount } = renderRow()
+      try {
+        expect(container.textContent).toContain(remaining)
+        expect(container.textContent).toContain(zh.today.focusedMinutes(minutes))
+        expect(useAppStore.getState().checkIns).toHaveLength(0)
+      } finally {
+        unmount()
+      }
+    }
+  )
+
   it('延长一次后仍显示「进行中/剩余」，不会在原目标提前进入确认态', () => {
     useTimerStore.getState().start(focusHabit.id, TARGET_MINUTES * MINUTE)
     expect(useTimerStore.getState().extend(focusHabit.id)).toBe(true) // extensions=1 → 有效 30 分钟

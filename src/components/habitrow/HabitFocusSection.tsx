@@ -11,6 +11,7 @@ interface Props {
   showFocusStart: boolean
   showEarlyConfirm: boolean
   remainingMs: number
+  elapsedMinutes: number
   actualMinutes: number
   progressRatio: number
   targetMinutes: number
@@ -34,6 +35,7 @@ export function HabitFocusSection({
   showFocusStart,
   showEarlyConfirm,
   remainingMs,
+  elapsedMinutes,
   actualMinutes,
   progressRatio,
   targetMinutes,
@@ -70,7 +72,7 @@ export function HabitFocusSection({
                 {fmtRemaining(remainingMs)}
               </span>
               <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)' }}>
-                {t.today.focusedMinutes(actualMinutes)}
+                {t.today.focusedMinutes(elapsedMinutes)}
               </span>
             </div>
 

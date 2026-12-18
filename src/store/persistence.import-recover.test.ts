@@ -16,6 +16,12 @@ describe('import recovery after load failure', () => {
     await initPersistence(adapter)
     useAppStore.setState({ hydrated: true })
 
+    expect(useAppStore.getState().importData('{')).toBe(false)
+    useAppStore.setState({ hydrated: true })
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(saveSpy).not.toHaveBeenCalled()
+    expect(useAppStore.getState().loadFailed).toBe(true)
+
     const archive = JSON.stringify({
       schemaVersion: 2,
       habits: [

@@ -104,3 +104,29 @@ describe('BlueprintThumb 剪影态', () => {
     expect(thumbBlocks(blueprints.plant)).toHaveLength(blueprints.plant.blocks.length)
   })
 })
+
+it('零块计划限制整幅叠绘的不透明度，首块和已落成不变，锁定态沿用剪影', () => {
+  const view = renderThumb(
+    <>
+      <BlueprintThumb blueprint={blueprints.coffee} placedCount={0} />
+      <BlueprintThumb blueprint={blueprints.coffee} placedCount={1} />
+      <BlueprintThumb blueprint={blueprints.coffee} />
+      <BlueprintThumb blueprint={blueprints.coffee} silhouette />
+    </>
+  )
+  const values = Array.from(view.container.querySelectorAll('canvas'), (c) =>
+    Number(c.style.opacity || 1)
+  )
+  expect(values).toEqual([0.14, 1, 1, 0.9])
+  view.unmount()
+})
+
+it('画布按卡片可用宽度缩放，保持比例与垂直居中，不改绘制分辨率', () => {
+  const view = renderThumb(<BlueprintThumb blueprint={blueprints.camera} />)
+  const c = view.canvas()
+  expect([c.width, c.height]).toEqual([132, 92])
+  expect(c.style.width).toBe('100%')
+  expect(c.style.height).toBe('auto')
+  expect(c.parentElement?.style.alignItems).toBe('center')
+  view.unmount()
+})

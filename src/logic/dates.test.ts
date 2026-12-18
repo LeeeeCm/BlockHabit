@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { todayKey, dateKey, weekStart, addDays } from './dates'
+import { todayKey, dateKey, weekStart, addDays, compareTimestamps } from './dates'
 
 describe('dates', () => {
   it('todayKey formats local date as YYYY-MM-DD', () => {
@@ -32,4 +32,10 @@ describe('dates', () => {
     expect(dateKey(addDays(new Date(2026, 7, 31), 1))).toBe('2026-09-01')
     expect(dateKey(addDays(new Date(2026, 7, 1), -1))).toBe('2026-07-31')
   })
+})
+
+it('同刻偏移相等，旧非日期值仍按原字典序比较', () => {
+  expect(compareTimestamps('2026-12-14T00:01:02+08:00', '2026-12-13T16:01:02Z')).toBe(0)
+  expect(compareTimestamps('later-b', 'later-a')).toBeGreaterThan(0)
+  expect(compareTimestamps('2026-12-14T00:01:02.001Z', '2026-12-14T00:01:02Z')).toBeGreaterThan(0)
 })

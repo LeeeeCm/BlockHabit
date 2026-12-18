@@ -81,3 +81,26 @@ describe('theme.css 无障碍基线（C1/C2）', () => {
     }
   })
 })
+
+it('减动下拍立得禁用翻转过渡，不依赖全局极短时长', () => {
+  const overlay = readFileSync(join(here, 'components/ui-overlay.css'), 'utf-8')
+  expect(overlay).toMatch(
+    /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.polaroid-flip-inner\s*\{[^}]*transition-property:\s*none/
+  )
+})
+
+it('统计分段按压遵守统一比例，分类与卡内小按钮在减动下不位移或缩放', () => {
+  const misc = readFileSync(join(here, 'components/ui-misc.css'), 'utf-8')
+  expect(misc).toMatch(/\.apple-segmented-item:active\s*\{\s*transform: scale\(0\.97\)/)
+  const reduced = misc.slice(misc.lastIndexOf('@media (prefers-reduced-motion: reduce)'))
+  for (const selector of [
+    '.pill-action:hover',
+    '.pill-action:active',
+    '.habit-card .pill-action:hover',
+    '.habit-card .pill-action:active'
+  ]) {
+    const line = reduced.split('\n').find((s) => s.trim().startsWith(selector))
+    expect(line).toBeDefined()
+    expect(reduced.slice(reduced.indexOf(line!)).split('}')[0]).toContain('transform: none')
+  }
+})

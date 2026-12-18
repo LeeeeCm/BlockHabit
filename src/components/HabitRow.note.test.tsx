@@ -133,3 +133,45 @@ describe('HabitRow 打卡随笔编辑（D-20261128-132）', () => {
     expect(view.querySelector('.micro-note-input')).toBe(input)
   })
 })
+
+it('随笔回车只提交一次，组合回车保留草稿，保存和 Esc 回到摘要按钮', () => {
+  const view = renderRow()
+  const field = openEditor(view)
+  typeInto(field, '键盘随笔')
+  const key = (el: HTMLInputElement, key: string, isComposing = false) => {
+    const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, isComposing })
+    act(() => {
+      el.dispatchEvent(e)
+    })
+    return e.defaultPrevented
+  }
+  expect(key(field, 'Enter', true)).toBe(false)
+  expect(document.activeElement).toBe(field)
+  expect(useAppStore.getState().checkIns[0].note).toBeUndefined()
+  const prevented = key(field, 'Enter')
+  const summary = () =>
+    [...view.querySelectorAll('button')].find((b) => b.textContent?.includes('键盘随笔'))!
+  expect(document.activeElement).toBe(summary())
+  expect(prevented).toBe(true)
+  expect(useAppStore.getState().checkIns).toHaveLength(1)
+  expect(useAppStore.getState().checkIns[0].note).toBe('键盘随笔')
+  act(() => summary().click())
+  key(view.querySelector<HTMLInputElement>('.micro-note-input')!, 'Escape')
+  expect(document.activeElement).toBe(summary())
+})
+it('随笔外点击退出时不抢走外部控件的焦点', () => {
+  const view = renderRow()
+  openEditor(view)
+  const other = document.createElement('button')
+  document.body.append(other)
+  try {
+    other.focus()
+    act(() => {
+      other.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+    })
+    expect(document.activeElement).toBe(other)
+    expect(view.querySelector('.micro-note-input')).toBeNull()
+  } finally {
+    other.remove()
+  }
+})

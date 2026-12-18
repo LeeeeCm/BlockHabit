@@ -47,6 +47,7 @@ export interface ArchiveMilestone {
   bonus: boolean
   note?: string
   mood?: MicroMood
+  moodNote?: string
   starred?: boolean
   checkInId?: string
 }
@@ -65,6 +66,7 @@ export interface ArchiveNoteEntry {
   habitName: string
   note: string
   mood?: MicroMood
+  moodNote?: string
   starred?: boolean
 }
 
@@ -234,6 +236,7 @@ function buildMilestones(
       bonus: pb?.bonus === true,
       note: ci?.note?.trim() ? ci.note.trim() : undefined,
       mood: ci?.mood,
+      moodNote: ci?.moodNote?.trim() || undefined,
       starred: ci?.starred === true,
       checkInId: ci?.id
     }
@@ -260,6 +263,7 @@ function buildNotes(state: BuildingArchiveState, blueprintId: string): ArchiveNo
       habitName: habitMap.get(ci.habitId) ?? '',
       note: text,
       mood: ci.mood,
+      moodNote: ci.moodNote?.trim() || undefined,
       starred: ci.starred === true
     })
   }

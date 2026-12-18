@@ -1,3 +1,4 @@
+import { compareTimestamps } from '../logic/dates'
 import { REPAIR_MAX } from '../logic/repairBricks'
 import type {
   AppState,
@@ -71,7 +72,7 @@ export interface LoadResult {
 export interface StorageAdapter {
   load(): Promise<LoadResult>
   save(state: AppState): Promise<void>
-  /** 覆盖性操作（导入/同步）前自动备份当前数据；未实现则跳过 */
+  /** 覆盖性操作（导入/同步）前自动备份当前数据；有接口时写入失败必须抛出，缺少接口时显式提示风险 */
   backup?(state: AppState): Promise<void>
 }
 
@@ -249,7 +250,7 @@ function latestDeletedById<T extends { id: string; deletedAt: string }>(
   for (const item of raw) {
     if (!isValid(item)) continue
     const existing = byId.get(item.id)
-    if (!existing || item.deletedAt > existing.deletedAt) {
+    if (!existing || compareTimestamps(item.deletedAt, existing.deletedAt) > 0) {
       byId.set(item.id, { id: item.id, deletedAt: item.deletedAt } as T)
     }
   }
@@ -540,6 +541,18 @@ export function normalizeState(s: AppState): AppState {
   )
   const normalized: AppState = {
     ...s,
+    // 旧客户端未校验可选的编辑时间。保留习惯，对缺失或损坏的版本信息走旧档路径。
+    habits: s.habits?.some((h) => h.updatedAt !== undefined && !isParseableDate(h.updatedAt))
+      ? s.habits.map((h) =>
+          h.updatedAt === undefined || isParseableDate(h.updatedAt)
+            ? h
+            : { ...h, updatedAt: undefined }
+        )
+      : s.habits,
+    // 旧客户端的同步并集可能同时带预设和自定义心境，按显示约定保留自定义值。
+    checkIns: s.checkIns?.some((c) => c.mood && c.moodNote?.trim())
+      ? s.checkIns.map((c) => (c.mood && c.moodNote?.trim() ? { ...c, mood: undefined } : c))
+      : s.checkIns,
     // 门禁已按原始版本拦截未来内容；低于当前版本的旧档读入后即视为「本安装包可产出全部内容」，
     // 保存时统写当前版本，否则新客户端建了 v2 建筑却保留 contentVersion=1，旧客户端会误判可读并清洗数据。
     contentVersion: CONTENT_VERSION,
@@ -677,11 +690,7 @@ export function createLocalStorageAdapter(): StorageAdapter {
       localStorage.setItem(STATE_KEY, JSON.stringify(state))
     },
     async backup(state: AppState): Promise<void> {
-      try {
-        localStorage.setItem(BACKUP_KEY, JSON.stringify(state))
-      } catch {
-        // 备份失败不阻塞导入
-      }
+      localStorage.setItem(BACKUP_KEY, JSON.stringify(state))
     }
   }
 }

@@ -208,8 +208,12 @@ export function PetWindow({ preview = false }: Props) {
         : null
     let reduced = reducedMedia?.matches ?? false
 
+    // WebView2 的 document.hidden 不一定跟随原生窗口 hide()。
+    let nativeVisible = !win
+    const paused = () => !nativeVisible || document.hidden
+
     function requestFrame() {
-      if (disposed || document.hidden) return
+      if (disposed || paused()) return
       if (wakeTimer !== undefined) {
         window.clearTimeout(wakeTimer)
         wakeTimer = undefined
@@ -219,7 +223,7 @@ export function PetWindow({ preview = false }: Props) {
 
     function tick(now: number) {
       frame = undefined
-      if (disposed || document.hidden) return
+      if (disposed || paused()) return
 
       if (now - lastDraw < DRAW_FPS_MS) {
         requestFrame()
@@ -521,7 +525,7 @@ export function PetWindow({ preview = false }: Props) {
     )
 
     const onVisibilityChange = () => {
-      if (document.hidden) {
+      if (paused()) {
         // 隐藏即停：取消已排帧与唤醒计时（后台 setTimeout 仍会触发，这就是 63 次重绘的来源）
         if (frame !== undefined) {
           cancelAnimationFrame(frame)
@@ -543,14 +547,37 @@ export function PetWindow({ preview = false }: Props) {
         walkHopStart = 0
         idleActionStart = 0
       }
-      if (!document.hidden) requestFrame()
+      requestFrame()
     }
     reducedMedia?.addEventListener?.('change', onReducedChange)
     requestPaintRef.current = requestFrame
     document.addEventListener('visibilitychange', onVisibilityChange)
-    requestFrame()
+    const setVisible = (visible: boolean) => {
+      if (disposed) return
+      nativeVisible = visible
+      onVisibilityChange()
+    }
+    // 先监听再读启动状态。查询期间发生的显隐事件优先，避免旧值覆盖新状态。
+    let visibilityChanged = false
+    const unlisten = win
+      ? listen<boolean>('pet-visibility', ({ payload }) => {
+          visibilityChanged = true
+          setVisible(payload)
+        })
+      : undefined
+    if (win && unlisten) {
+      void unlisten
+        .then(() => win.isVisible())
+        .catch(() => true)
+        .then((visible) => {
+          if (!visibilityChanged) setVisible(visible)
+        })
+    } else {
+      requestFrame()
+    }
     return () => {
       disposed = true
+      void unlisten?.then((fn) => fn()).catch(() => {})
       requestPaintRef.current = null
       themeObserver.disconnect()
       document.removeEventListener('visibilitychange', onVisibilityChange)

@@ -130,3 +130,28 @@ describe('HabitDialog validation', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 })
+
+it('回车保存阻止还焦按钮默认激活，输入法确认不提交或拦截', () => {
+  const onClose = mount()
+  const name = input('input[type="text"]')
+  setInput(name, '独立新建')
+  const enter = (isComposing: boolean) => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+      isComposing
+    })
+    act(() => {
+      name.dispatchEvent(event)
+    })
+    return event.defaultPrevented
+  }
+  expect(enter(true)).toBe(false)
+  expect(onClose).not.toHaveBeenCalled()
+  expect(useAppStore.getState().habits).toHaveLength(0)
+  expect(enter(false)).toBe(true)
+  expect(onClose).toHaveBeenCalledOnce()
+  expect(useAppStore.getState().habits).toHaveLength(1)
+  expect(useAppStore.getState().checkIns).toHaveLength(saved.checkIns.length)
+})

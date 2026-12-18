@@ -249,3 +249,37 @@ describe('WebDAV E2E: two-device sync against a real local server', () => {
     vi.restoreAllMocks()
   })
 })
+
+it('T-086 回环读写重试：同刻撤销后仅较晚重打发块，重拉旧档不增奖', async () => {
+  const cfg = { ...config, endpoint: `http://127.0.0.1:${port}/dav/` }
+  const day = '2099-03-01',
+    at = day + 'T00:00:00.000Z',
+    deletedAt = '2099-02-28T24:00:00.000Z'
+  const habits = [habit('h', 'synthetic', at)]
+  const old = v2State({
+    habits,
+    checkIns: [checkIn('a', 'h', day, at, 'original')],
+    dayClaims: [{ date: day, blockId: 'claim', blueprintId: 'plant', claimedAt: at }]
+  })
+  const undo = v2State({
+    habits,
+    checkIns: [checkIn('a', 'h', day, at, 'original', deletedAt)],
+    deletedDayClaims: [{ date: day, deletedAt }]
+  })
+  const retry = v2State({
+    habits,
+    checkIns: [checkIn('b', 'h', day, day + 'T09:00:00+08:00', 'retry')]
+  })
+  await pushRemoteState(cfg, JSON.stringify(old))
+  for (const [i, peer] of [undo, old, retry, old, undo].entries()) {
+    const remote = await fetchRemoteState(cfg)
+    const incoming = prepareImport(JSON.parse(remote.json!))!
+    const m = mergeAppState(peer, incoming)
+    expect(m.dayClaims).toEqual([])
+    expect(m.builds.map((b) => b.id)).toEqual(i >= 2 ? ['retry'] : [])
+    await pushRemoteState(cfg, JSON.stringify(m), remote.etag)
+  }
+  const final = prepareImport(JSON.parse((await fetchRemoteState(cfg)).json!))!
+  expect(final.checkIns.map((c) => c.id)).toEqual(['b'])
+  expect(final.builds.map((b) => b.id)).toEqual(['retry'])
+})

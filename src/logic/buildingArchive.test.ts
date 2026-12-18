@@ -480,3 +480,31 @@ describe('铭言、墓碑与口径交叉校验', () => {
     expect(completionDateOf(state, 'plant')).toBeNull()
   })
 })
+
+it('档案首块和随笔投影自定义心境，不引用已撤销的下一块', () => {
+  const state = makeState({
+    builds: makeBlocks('plant', ['2026-03-01']),
+    checkIns: [
+      checkIn({
+        id: 'first',
+        habitId: 'h1',
+        date: '2026-03-01',
+        placedBlockId: 'plant-0',
+        note: '第一条',
+        moodNote: '细雨新晴'
+      }),
+      checkIn({
+        id: 'gone',
+        habitId: 'h1',
+        date: '2026-03-02',
+        placedBlockId: 'plant-1',
+        note: '已撤销',
+        moodNote: '雨',
+        deletedAt: atLocal('2026-03-03')
+      })
+    ]
+  })
+  const archive = buildBuildingArchive(state, 'plant')
+  expect(archive.milestones[0]).toMatchObject({ moodNote: '细雨新晴' })
+  expect(archive.notes).toMatchObject([{ moodNote: '细雨新晴' }])
+})

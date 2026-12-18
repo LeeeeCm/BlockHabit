@@ -2,13 +2,13 @@
 id: D-20261213-006
 date: 2026-12-13
 title: 动效节奏统一：按压统一 0.97、卡片悬停去位移与叠加阴影、状态勾去旋转、toast 避让新底栏
-status: proposed
+status: approved
 owner: devin
 surface: [today, global]
 axioms: [A4, A5]
 files: [src/components/ui-overlay.css, src/components/ui-cards.css, src/components/ui-base.css, src/components/habitrow/HabitRowHeader.tsx]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -53,3 +53,7 @@ reviewer: pending
 ## 变更履历（续）
 
 - 2026-12-13 补充澄清：隐藏画布暂停、reduce 下定落而非重启 (devin)
+
+## 维护者决定
+
+2026-12-14，维护者 LeeCM 在 Orca 任务 6（e48 提问、e50 原答）明确决定「保留全部八项设计」。由组长转达，按原决定登记 D-20261213-001 至 008 为 approved。实机体验另行验收。

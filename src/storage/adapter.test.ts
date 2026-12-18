@@ -626,3 +626,18 @@ describe('存档导入', () => {
     expect(prepareImport({ schemaVersion: 2, habits: 'nope' })).toBeNull()
   })
 })
+
+it('本地快照配额不足时向导入方报告失败，主档仍能写入', async () => {
+  const a = createLocalStorageAdapter()
+  const fail = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new Error('quota')
+  })
+  try {
+    await expect(a.backup!(validState())).rejects.toThrow('quota')
+    expect(fail.mock.calls[0][0]).toBe('blockhabit-backup-latest')
+    await a.save(validState())
+    expect(localStorage.getItem(STATE_KEY)).toBe(JSON.stringify(validState()))
+  } finally {
+    fail.mockRestore()
+  }
+})

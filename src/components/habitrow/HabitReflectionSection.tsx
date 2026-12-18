@@ -10,6 +10,7 @@ interface Props {
   moodVal: MicroMood | undefined
   moodNoteVal: string | undefined
   starVal: boolean
+  summaryRef: React.Ref<HTMLButtonElement>
   onStartEdit: () => void
   onToggleMood: (m: MicroMood) => void
   onToggleStar: () => void
@@ -38,6 +39,7 @@ export function HabitReflectionSection({
   moodVal,
   moodNoteVal,
   starVal,
+  summaryRef,
   onStartEdit,
   onToggleMood,
   onToggleStar,
@@ -132,6 +134,7 @@ export function HabitReflectionSection({
       ) : (
         <button
           type="button"
+          ref={summaryRef}
           onClick={onStartEdit}
           style={{
             fontSize: 'var(--fs-small)',

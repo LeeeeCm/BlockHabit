@@ -174,3 +174,16 @@ describe('check-release：minisign 验签（D-20261130-146）', () => {
     expect(failedNames(checks)).toContain('安装包 minisign 签名验证通过')
   })
 })
+
+it('未下载时不列安装包验签结论，只有收到校验结果才列出', () => {
+  const label = '安装包 minisign 签名验证通过'
+  const normal = buildChecks(baseArgs())
+  expect(normal.some((c) => c.name === label)).toBe(false)
+  for (const signatureVerified of [false, true]) {
+    expect(
+      buildChecks(baseArgs({ signatureVerified })).find((c) => c.name === label)
+    ).toMatchObject({
+      ok: signatureVerified
+    })
+  }
+})

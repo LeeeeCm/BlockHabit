@@ -57,9 +57,20 @@ export const settings: TranslationSchema['settings'] = {
   habitImportError: 'No importable habits found. Check the header or JSON format.',
   importSuccess: 'Import successful',
   importFail: 'Import failed: Invalid file format',
+  backupsEmptyRecovery: 'No backups available.',
+  importSaving: 'Backing up…',
+  importRetry: 'Retry',
+  importBackupFailed:
+    'Backup failed. Your data was not replaced. Check available space and write permissions, then retry or cancel.',
+  importChanged:
+    'Data changed during backup. Nothing was imported. Retry to back up your latest data.',
+  importRecovery:
+    'No readable backup can be made from the original file. Import will replace it and any changes in this session. This cannot be undone. Continue?',
+  importWithoutBackup:
+    'This environment does not support backups. Import will replace your data. This cannot be undone. Continue?',
   importConfirmTitle: 'Import & overwrite current data',
   importConfirmMsg: (habits, checkIns) =>
-    `This will overwrite ${habits} habits and ${checkIns} check-ins. Your current data will be backed up automatically.`,
+    `This will overwrite ${habits} habits and ${checkIns} check-ins. Import will stop if the automatic backup fails.`,
   saveFailedToast: 'Failed to save data. Check disk space, then export a backup in Settings.',
   needsUpgradeToast:
     'This archive was created by a newer app version. Please update BlockHabit — changes made in this session will not be saved.',

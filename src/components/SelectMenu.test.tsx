@@ -91,3 +91,19 @@ describe('SelectMenu（D-20261124-089）', () => {
     expect(el.querySelector('[role="listbox"]')).toBeNull()
   })
 })
+
+it.each([
+  ['End', 'a', 'b'],
+  ['Home', 'b', 'a']
+])('%s 后 Enter 提交目标并归还焦点', (key, initial, expected) => {
+  const { container, onChange } = render(initial)
+  const button = trigger(container)
+  button.focus()
+  for (const k of ['ArrowDown', key, 'Enter'])
+    act(() => {
+      button.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
+    })
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(expected)
+  expect(document.activeElement).toBe(button)
+  expect(container.querySelector('[role=listbox]')).toBeNull()
+})

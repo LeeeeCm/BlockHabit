@@ -2,13 +2,13 @@
 id: D-20261213-008
 date: 2026-12-13
 title: 准确性与焦点收口：连击文案按真实周数/单位、月报只计存活分钟、统计窄屏指标换行、移动端抽屉焦点归还、滚轮插值中途落定
-status: proposed
+status: approved
 owner: devin
 surface: [today, stats, global]
 axioms: [A2, A4]
 files: [src/types.ts, src/store/appStore.ts, src/pages/Today.tsx, src/components/HabitRow.tsx, src/pages/stats/StatsMetricsView.tsx, src/components/MonthlyPosterModal.tsx, src/components/BottomSheet.tsx, src/components/HabitDialog.tsx, src/platform/smoothScroll.ts, src/i18n/locales/zh/today.ts, src/i18n/locales/en/today.ts, src/i18n/locales/zh/stats.ts, src/i18n/locales/en/stats.ts, src/components/ui-misc.css, src/mobile.css]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -58,3 +58,7 @@ reviewer: pending
 ## 变更履历
 
 - 2026-12-13 created (devin)
+
+## 维护者决定
+
+2026-12-14，维护者 LeeCM 在 Orca 任务 6（e48 提问、e50 原答）明确决定「保留全部八项设计」。由组长转达，按原决定登记 D-20261213-001 至 008 为 approved。实机体验另行验收。

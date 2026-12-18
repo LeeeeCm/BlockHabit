@@ -165,11 +165,14 @@ export default function App() {
     let disposed = false
     void (async () => {
       const ok = await registerQuickCheckIn(async () => {
+        if (disposed) return
         const win = getCurrentWindow()
         await win.show().catch(() => {})
+        if (disposed) return
         await win.unminimize().catch(() => {})
+        if (disposed) return
         await win.setFocus().catch(() => {})
-        setTab('today')
+        if (!disposed) setTab('today')
       })
       if (!ok && !disposed) {
         updateSettings({ quickCheckInEnabled: false })

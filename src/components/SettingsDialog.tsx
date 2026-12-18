@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTransient } from '../platform/useTransient'
 import { useAppStore } from '../store/appStore'
 import { useI18n } from '../i18n'
@@ -43,6 +43,18 @@ export function SettingsDialog({ onClose, focusPet = false }: Props) {
   const [msg, showMsg] = useTransient<string>(2400)
   /** 通过深度校验、待用户确认后覆盖导入的存档 */
   const [importCandidate, setImportCandidate] = useState<AppState | null>(null)
+  const [adapter] = useState(pickAdapter)
+  const recovery = useAppStore((s) => Boolean(s.loadFailed || s.needsUpgrade || s.dataCorrupt))
+  const habits = useAppStore((s) => s.habits.length)
+  const checkIns = useAppStore((s) => s.checkIns.length)
+  const [snapshot, setSnapshot] = useState<'ready' | 'saving' | 'failed' | 'changed'>('ready')
+  const pending = useRef<symbol | null>(null)
+  useEffect(
+    () => () => {
+      pending.current = null
+    },
+    []
+  )
   const [autostart, setAutostart] = useState<boolean | null>(null)
   useEffect(() => {
     if (!focusPet) return
@@ -85,23 +97,81 @@ export function SettingsDialog({ onClose, focusPet = false }: Props) {
       showMsg(t.settings.importFail, 2400)
       return
     }
+    previewImport(candidate)
+  }
+
+  function previewImport(candidate: AppState) {
+    showMsg(null)
     setImportCandidate(candidate)
   }
 
-  async function confirmImport() {
-    const candidate = importCandidate
+  function cancelImport() {
+    pending.current = null
+    setSnapshot('ready')
     setImportCandidate(null)
-    if (!candidate) return
-    // 覆盖前自动备份当前数据（Tauri 写入 appDataDir 带时间戳备份；web 写 localStorage）
-    try {
-      const current = JSON.parse(useAppStore.getState().exportData())
-      await pickAdapter().backup?.(current)
-    } catch {
-      // 备份失败不阻塞导入
+  }
+
+  async function confirmImport() {
+    if (!importCandidate || pending.current) return
+    // 仅在已明确警告无法从原档备份的救援流程或无接口环境中跳过。
+    if (!recovery && adapter.backup) {
+      const attempt = Symbol()
+      pending.current = attempt
+      setSnapshot('saving')
+      try {
+        const current = useAppStore.getState().exportData()
+        await adapter.backup(JSON.parse(current))
+        if (pending.current !== attempt) return
+        if (current !== useAppStore.getState().exportData()) {
+          setSnapshot('changed')
+          return
+        }
+      } catch {
+        if (pending.current === attempt) setSnapshot('failed')
+        return
+      } finally {
+        if (pending.current === attempt) pending.current = null
+      }
     }
-    const ok = importData(JSON.stringify(candidate))
+    const ok = importData(JSON.stringify(importCandidate))
+    cancelImport()
     showMsg(ok ? t.settings.importSuccess : t.settings.importFail, 2400)
   }
+
+  const warning = recovery
+    ? t.settings.importRecovery
+    : !adapter.backup
+      ? t.settings.importWithoutBackup
+      : null
+  const error =
+    snapshot === 'failed'
+      ? t.settings.importBackupFailed
+      : snapshot === 'changed'
+        ? t.settings.importChanged
+        : null
+  const importConfirmation = importCandidate && (
+    <ConfirmDialog
+      title={t.settings.importConfirmTitle}
+      message={
+        error ? (
+          <span role="alert">{error}</span>
+        ) : (
+          (warning ?? t.settings.importConfirmMsg(habits, checkIns))
+        )
+      }
+      confirmLabel={
+        snapshot === 'saving'
+          ? t.settings.importSaving
+          : error
+            ? t.settings.importRetry
+            : t.common.confirm
+      }
+      cancelLabel={t.common.cancel}
+      danger
+      onCancel={cancelImport}
+      onConfirm={() => void confirmImport()}
+    />
+  )
 
   const footerContent = (
     <div
@@ -163,7 +233,11 @@ export function SettingsDialog({ onClose, focusPet = false }: Props) {
             >
               {t.settings.backupsTitle}
             </div>
-            <ArchiveBackupsPanel onToast={showMsg} onRestoreCandidate={setImportCandidate} />
+            <ArchiveBackupsPanel
+              recovery={recovery}
+              onToast={showMsg}
+              onRestoreCandidate={previewImport}
+            />
           </div>
         )}
         <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
@@ -208,20 +282,7 @@ export function SettingsDialog({ onClose, focusPet = false }: Props) {
       >
         {bodyContent}
         {msg && <div className="toast">{msg}</div>}
-        {importCandidate && (
-          <ConfirmDialog
-            title={t.settings.importConfirmTitle}
-            message={t.settings.importConfirmMsg(
-              useAppStore.getState().habits.length,
-              useAppStore.getState().checkIns.length
-            )}
-            confirmLabel={t.common.confirm}
-            cancelLabel={t.common.cancel}
-            danger
-            onCancel={() => setImportCandidate(null)}
-            onConfirm={() => void confirmImport()}
-          />
-        )}
+        {importConfirmation}
       </BottomSheet>
     )
   }
@@ -260,20 +321,7 @@ export function SettingsDialog({ onClose, focusPet = false }: Props) {
         {footerContent}
 
         {msg && <div className="toast">{msg}</div>}
-        {importCandidate && (
-          <ConfirmDialog
-            title={t.settings.importConfirmTitle}
-            message={t.settings.importConfirmMsg(
-              useAppStore.getState().habits.length,
-              useAppStore.getState().checkIns.length
-            )}
-            confirmLabel={t.common.confirm}
-            cancelLabel={t.common.cancel}
-            danger
-            onCancel={() => setImportCandidate(null)}
-            onConfirm={() => void confirmImport()}
-          />
-        )}
+        {importConfirmation}
       </div>
     </div>
   )

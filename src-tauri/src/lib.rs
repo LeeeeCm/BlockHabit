@@ -64,6 +64,11 @@ fn set_pet_visible(app: AppHandle, visible: bool) {
         } else {
             let _ = win.hide();
         }
+        // WebView2 隐藏原生窗口后可能仍报告页面可见，通知桌宠暂停或恢复绘制。
+        if let Ok(shown) = win.is_visible() {
+            use tauri::Emitter;
+            let _ = app.emit_to("pet", "pet-visibility", shown);
+        }
     }
 }
 

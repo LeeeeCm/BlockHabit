@@ -104,3 +104,23 @@ describe('纪念品中心（D-20261124-084）', () => {
     expect(view.querySelector('[aria-haspopup="listbox"]')).toBeNull()
   })
 })
+
+it('年鉴按钮实际打开年鉴', () => {
+  const view = render([blueprintOrder[0]])
+  clickByText(view, '年鉴')
+  expect(view.querySelector('[data-testid="yearbook-modal"]')).not.toBeNull()
+})
+
+it.each([
+  ['打开档案', 'archive-modal'],
+  ['拍立得', 'polaroid-modal']
+])('切换建筑后 %s 消费当前选择', (button, target) => {
+  const view = render(blueprintOrder.slice(0, 2))
+  const selector = view.querySelector<HTMLButtonElement>('button[aria-haspopup=listbox]')!
+  act(() => selector.click())
+  const options = view.querySelectorAll<HTMLElement>('[role=option]')
+  expect(options.length).toBe(2)
+  act(() => options[1].click())
+  clickByText(view, button)
+  expect(view.querySelector('[data-testid="' + target + '"]')?.textContent).toBe(blueprintOrder[1])
+})

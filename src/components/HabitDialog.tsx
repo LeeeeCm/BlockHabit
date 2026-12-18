@@ -234,7 +234,11 @@ export function HabitDialog({ habit, onClose }: Props) {
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
             if (isImeComposing(e)) return
-            if (e.key === 'Enter') save()
+            if (e.key === 'Enter') {
+              // 同步关闭并还焦前消费本次回车，避免默认动作再点击原按钮。
+              e.preventDefault()
+              save()
+            }
           }}
         />
       </div>

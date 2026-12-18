@@ -41,6 +41,9 @@ export function silhouettePalette(ink: string): IsoPalette {
   }
 }
 
+// 叠绘多个块会累积不透明度，整幅计划图沿用墨色的透明度上限。
+const PLAN_INK_ALPHA = 0.14
+
 /** 建造中的「计划轮廓」：比剪影更淡，用来提示完整蓝图，但不冒充已落块 */
 function ghostPalette(ink: string): IsoPalette {
   return {
@@ -50,7 +53,7 @@ function ghostPalette(ink: string): IsoPalette {
     ghost: withAlpha(ink, 0.04),
     line: withAlpha(ink, 0.12),
     accent: withAlpha(ink, 0.1),
-    ink: withAlpha(ink, 0.14)
+    ink: withAlpha(ink, PLAN_INK_ALPHA)
   }
 }
 
@@ -119,6 +122,8 @@ export function BlueprintThumb({
         width,
         height,
         maxWidth: '100%',
+        display: 'flex',
+        alignItems: 'center',
         margin: '0 auto',
         overflow: 'hidden',
         borderRadius: 'var(--r-sm)',
@@ -128,11 +133,11 @@ export function BlueprintThumb({
       <canvas
         ref={canvasRef}
         style={{
-          width,
-          height,
+          width: '100%',
+          height: 'auto',
           display: 'block',
           background: 'transparent',
-          opacity: silhouette ? 0.9 : undefined
+          opacity: silhouette ? 0.9 : placedCount === 0 ? PLAN_INK_ALPHA : undefined
         }}
         aria-hidden="true"
       />

@@ -61,8 +61,10 @@ export function StatsChronicleView({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
+            aria-label={t.reflections.searchPlaceholder}
             placeholder={t.reflections.searchPlaceholder}
             style={{
+              minWidth: 0,
               flex: 1,
               padding: '7px 12px',
               borderRadius: 'var(--r-sm)',
@@ -108,6 +110,7 @@ export function StatsChronicleView({
             <button
               type="button"
               className={`micro-mood-chip${filterMood === 'all' ? ' active' : ''}`}
+              aria-pressed={filterMood === 'all'}
               onClick={() => onFilterMoodChange('all')}
             >
               {t.stats.allMoods}
@@ -117,6 +120,7 @@ export function StatsChronicleView({
                 key={m}
                 type="button"
                 className={`micro-mood-chip${filterMood === m ? ' active' : ''}`}
+                aria-pressed={filterMood === m}
                 onClick={() => onFilterMoodChange(filterMood === m ? 'all' : m)}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
               >
@@ -124,10 +128,21 @@ export function StatsChronicleView({
                 <span>{t.microMood[m]}</span>
               </button>
             ))}
+            <button
+              type="button"
+              className={`micro-mood-chip${filterMood === 'custom' ? ' active' : ''}`}
+              aria-pressed={filterMood === 'custom'}
+              onClick={() => onFilterMoodChange(filterMood === 'custom' ? 'all' : 'custom')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            >
+              <IconMoodCustom size={13} style={{ flexShrink: 0 }} />
+              <span>{t.moodDialog.customTitle}</span>
+            </button>
           </div>
 
           <button
             type="button"
+            aria-pressed={onlyStarred}
             className={`pill-action${onlyStarred ? ' active' : ''}`}
             style={{
               fontSize: 'var(--fs-small)',
@@ -240,15 +255,17 @@ export function StatsChronicleView({
                     </div>
                   </div>
 
-                  <div
-                    style={{
-                      fontSize: 'var(--fs-body)',
-                      color: 'var(--ink)',
-                      lineHeight: 1.55
-                    }}
-                  >
-                    “{item.note}”
-                  </div>
+                  {item.note?.trim() && (
+                    <div
+                      style={{
+                        fontSize: 'var(--fs-body)',
+                        color: 'var(--ink)',
+                        lineHeight: 1.55
+                      }}
+                    >
+                      “{item.note}”
+                    </div>
+                  )}
                 </div>
               )
             })}

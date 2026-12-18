@@ -66,3 +66,25 @@ export function startOfDay(d: Date): Date {
   r.setHours(0, 0, 0, 0)
   return r
 }
+
+// 仅用于同步冲突和积木排序。旧 ISO 时间无区时，按 UTC 排序以免设备时区改变胜者。
+// 展示与打卡归属日仍由 parseTimestamp 和 dateKey 处理。
+const NO_ZONE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/
+
+function eventMillis(value: string): number {
+  if (typeof value !== 'string') return NaN
+  return Date.parse(NO_ZONE.test(value) ? value + 'Z' : value)
+}
+
+/** 每个值独立确定排序键：无效旧值早于有效值；两者均无效时按文本稳定排序。 */
+export function compareTimestamps(a: string, b: string): number {
+  if (a === b) return 0
+  const left = eventMillis(a)
+  const right = eventMillis(b)
+  if (Number.isNaN(left)) {
+    if (!Number.isNaN(right)) return -1
+    return a < b ? -1 : 1
+  }
+  if (Number.isNaN(right)) return 1
+  return left - right
+}

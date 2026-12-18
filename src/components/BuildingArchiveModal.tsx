@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useInlineEditorFocus } from './useInlineEditorFocus'
 import { useTransient } from '../platform/useTransient'
 import { useAppStore } from '../store/appStore'
 import { getBlueprint } from '../logic/blueprints'
@@ -8,7 +9,7 @@ import { triggerHaptic, usePlatform } from '../platform'
 import { isImeComposing } from '../platform/ime'
 import { useDialogA11y } from './useDialogA11y'
 import { BottomSheet } from './BottomSheet'
-import { IconClose, IconEdit, IconMood, IconNote, IconStar } from './Icons'
+import { IconClose, IconEdit, IconMood, IconMoodCustom, IconNote, IconStar } from './Icons'
 import { PolaroidModal } from './PolaroidModal'
 import {
   archiveMilestoneHabitName,
@@ -52,6 +53,7 @@ export function BuildingArchiveModal({ blueprintId, onClose }: Props) {
 
   const [toast, showToast] = useTransient<string>(2200)
   const [selectedMilestone, setSelectedMilestone] = useState<number | null>(null)
+  const noteFocus = useInlineEditorFocus()
   const [editingNote, setEditingNote] = useState(false)
   const [noteDraft, setNoteDraft] = useState(archive.foundationNote ?? '')
   const [polaroidOpen, setPolaroidOpen] = useState(false)
@@ -101,9 +103,14 @@ export function BuildingArchiveModal({ blueprintId, onClose }: Props) {
     }
   }
 
+  function finishNoteEdit() {
+    noteFocus.requestReturn()
+    setEditingNote(false)
+  }
+
   function handleSaveNote() {
     setFoundationNote(blueprintId, noteDraft)
-    setEditingNote(false)
+    finishNoteEdit()
     showToast(t.reflections.foundationSavedToast, 2200)
   }
 
@@ -322,7 +329,7 @@ export function BuildingArchiveModal({ blueprintId, onClose }: Props) {
                         style={{ color: 'var(--accent)', flexShrink: 0 }}
                       />
                     )}
-                    {milestone.mood && (
+                    {(milestone.moodNote || milestone.mood) && (
                       <span
                         style={{
                           fontSize: 'var(--fs-caption)',
@@ -336,8 +343,19 @@ export function BuildingArchiveModal({ blueprintId, onClose }: Props) {
                           gap: 3
                         }}
                       >
-                        <IconMood mood={milestone.mood} size={11} style={{ flexShrink: 0 }} />
-                        <span>{t.microMood[milestone.mood]}</span>
+                        {milestone.moodNote ? (
+                          <>
+                            <IconMoodCustom size={11} style={{ flexShrink: 0 }} />
+                            <span>{milestone.moodNote}</span>
+                          </>
+                        ) : (
+                          milestone.mood && (
+                            <>
+                              <IconMood mood={milestone.mood} size={11} style={{ flexShrink: 0 }} />
+                              <span>{t.microMood[milestone.mood]}</span>
+                            </>
+                          )
+                        )}
                       </span>
                     )}
                   </span>
@@ -380,6 +398,7 @@ export function BuildingArchiveModal({ blueprintId, onClose }: Props) {
               </span>
               {!editingNote && (
                 <button
+                  ref={noteFocus.triggerRef}
                   className="btn ghost"
                   style={{
                     padding: '2px 10px',
@@ -424,7 +443,7 @@ export function BuildingArchiveModal({ blueprintId, onClose }: Props) {
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') {
                       e.stopPropagation()
-                      setEditingNote(false)
+                      finishNoteEdit()
                       return
                     }
                     if (isImeComposing(e)) return
@@ -442,7 +461,7 @@ export function BuildingArchiveModal({ blueprintId, onClose }: Props) {
                       fontSize: 'var(--fs-small)',
                       borderRadius: 'var(--r-sm)'
                     }}
-                    onClick={() => setEditingNote(false)}
+                    onClick={finishNoteEdit}
                   >
                     {t.common.cancel}
                   </button>

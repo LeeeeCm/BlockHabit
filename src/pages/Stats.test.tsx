@@ -147,3 +147,25 @@ describe('Stats 拆分后的两种视图', () => {
     expect(scroll?.style.overflowY).toBe('auto')
   })
 })
+
+it('手账允许独立筛选自定义心境，切回后显示其它随笔', () => {
+  useAppStore.setState({
+    checkIns: [
+      checkIn,
+      { ...checkIn, id: 'custom', note: undefined, moodNote: '松一口气' },
+      { ...checkIn, id: 'gone', moodNote: '已撤销', deletedAt: checkIn.at }
+    ]
+  })
+  const view = renderStats()
+  clickByText(view, '手账')
+  clickByText(view, '自定义心境')
+  expect(view.textContent).toContain('松一口气')
+  expect(view.textContent).not.toContain('“”')
+  expect(view.textContent).not.toContain('读完一章')
+  expect(view.textContent).not.toContain('已撤销')
+  expect(view.querySelector('.micro-mood-group [aria-pressed="true"]')?.textContent).toBe(
+    '自定义心境'
+  )
+  clickByText(view, '自定义心境')
+  expect(view.textContent).toContain('读完一章')
+})

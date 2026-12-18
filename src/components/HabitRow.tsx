@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, memo } from 'react'
+import { useInlineEditorFocus } from './useInlineEditorFocus'
 import { usePlatform, triggerHaptic } from '../platform'
 import { isImeComposing } from '../platform/ime'
 import type { CheckInResult, Habit, MicroMood } from '../types'
@@ -87,6 +88,7 @@ export const HabitRow = memo(function HabitRow({
   const [moodNoteVal, setMoodNoteVal] = useState<string | undefined>(todayCheckIn?.moodNote)
   const [starVal, setStarVal] = useState<boolean>(todayCheckIn?.starred ?? false)
   /** 随笔编辑模块的 DOM 边界：只有点击它外面才取消编辑 */
+  const noteFocus = useInlineEditorFocus()
   const reflectionRef = useRef<HTMLDivElement>(null)
   /** 心境选择弹窗（D-20261126-118） */
   const [moodPickerOpen, setMoodPickerOpen] = useState(false)
@@ -120,6 +122,7 @@ export const HabitRow = memo(function HabitRow({
   }, [editingNote, moodPickerOpen, cancelNoteEdit])
 
   function commitNote() {
+    noteFocus.requestReturn()
     if (todayCheckIn) {
       recordCheckInNote(
         todayCheckIn.id,
@@ -355,8 +358,10 @@ export const HabitRow = memo(function HabitRow({
   function handleNoteKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (isImeComposing(e)) return
     if (e.key === 'Enter') {
+      e.preventDefault()
       commitNote()
     } else if (e.key === 'Escape') {
+      noteFocus.requestReturn()
       cancelNoteEdit()
     }
   }
@@ -408,7 +413,7 @@ export const HabitRow = memo(function HabitRow({
     : running || ended
       ? 'var(--progress-blue)'
       : 'var(--ink-2)'
-  const remainingMs = session ? session.startedAt + sessionTargetMs - now : 0
+  const remainingMs = session ? Math.max(0, sessionTargetMs - elapsed) : 0
 
   return (
     <div
@@ -571,6 +576,7 @@ export const HabitRow = memo(function HabitRow({
             moodVal={moodVal}
             moodNoteVal={moodNoteVal}
             starVal={starVal}
+            summaryRef={noteFocus.triggerRef}
             onStartEdit={handleStartEditNote}
             onToggleMood={handleToggleMood}
             onToggleStar={handleToggleStar}
@@ -592,6 +598,7 @@ export const HabitRow = memo(function HabitRow({
         showFocusStart={!session && !running && !ended && isFocus && !done}
         showEarlyConfirm={showEarlyConfirm}
         remainingMs={remainingMs}
+        elapsedMinutes={Math.floor(elapsed / 60_000)}
         actualMinutes={actualMinutes}
         progressRatio={progressRatio}
         targetMinutes={habit.targetMinutes ?? 25}

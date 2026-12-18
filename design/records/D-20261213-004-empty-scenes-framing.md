@@ -2,13 +2,13 @@
 id: D-20261213-004
 date: 2026-12-13
 title: 空场景取景与提示：建造页零积木按地基取景，展台无建筑时只给一个去今日的入口、有建筑可放时才提示拖动
-status: proposed
+status: approved
 owner: devin
 surface: [build, showcase]
 axioms: [A3, A4]
 files: [src/render/buildscene/cameraGesture.ts, src/render/framing.ts, src/pages/Showcase.tsx, src/App.tsx, src/i18n/types.ts, src/i18n/locales/zh/build.ts, src/i18n/locales/en/build.ts]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -45,3 +45,7 @@ G-003 实测 900×600：
 ## 变更履历
 
 - 2026-12-13 created (devin)
+
+## 维护者决定
+
+2026-12-14，维护者 LeeCM 在 Orca 任务 6（e48 提问、e50 原答）明确决定「保留全部八项设计」。由组长转达，按原决定登记 D-20261213-001 至 008 为 approved。实机体验另行验收。

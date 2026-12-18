@@ -105,9 +105,17 @@ export const settings = {
   habitImportError: '没有识别到可导入的习惯，请检查表头或 JSON 格式。',
   importSuccess: '导入成功',
   importFail: '导入失败：文件格式不正确',
+  backupsEmptyRecovery: '还没有可用的备份。',
+  importSaving: '正在备份…',
+  importRetry: '重试',
+  importBackupFailed: '备份失败，未覆盖当前数据。请检查可用空间和写入权限后重试，或取消导入。',
+  importChanged: '备份期间数据已变化，未导入。请重试以备份最新数据。',
+  importRecovery:
+    '无法从原存档创建可恢复的备份。导入将覆盖原存档和本次会话的更改，无法撤销。仍要导入吗？',
+  importWithoutBackup: '当前环境不支持备份。导入会覆盖当前数据，无法撤销。仍要导入吗？',
   importConfirmTitle: '导入并覆盖当前数据',
   importConfirmMsg: (habits: number, checkIns: number) =>
-    `将覆盖现有的 ${habits} 条习惯 / ${checkIns} 条打卡记录，当前数据会自动备份。`,
+    `将覆盖现有的 ${habits} 条习惯 / ${checkIns} 条打卡记录，覆盖前会先备份，备份失败则停止导入。`,
   saveFailedToast: '存档保存失败，请检查磁盘空间；可在设置中先导出备份。',
   needsUpgradeToast:
     '存档由更新版本的应用创建，请升级 BlockHabit 后再使用；本次会话中的变更不会被保存。',

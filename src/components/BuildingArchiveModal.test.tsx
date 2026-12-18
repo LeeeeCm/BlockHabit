@@ -172,3 +172,72 @@ describe('移动端 BottomSheet', () => {
     view.unmount()
   })
 })
+
+it('展开首块时显示与长廊一致的自定义心境', () => {
+  const block = useAppStore.getState().builds[0]
+  useAppStore.setState({
+    checkIns: [
+      {
+        id: 'entry',
+        habitId: 'h1',
+        date: '2026-03-01',
+        at: block.placedAt,
+        placedBlockId: block.id,
+        blueprintId: 'plant',
+        moodNote: '细雨新晴',
+        note: '今天'
+      }
+    ]
+  })
+  const view = renderModal(() => {})
+  try {
+    act(() => view.query('button.pill-action[aria-pressed]')!.click())
+    expect(view.text()).toContain('细雨新晴')
+  } finally {
+    view.unmount()
+  }
+})
+
+it.each(['ctrlKey', 'metaKey'])(
+  '档案铭言 %s 加回车时仅保存一次并还焦到弹窗内的编辑按钮',
+  (modifier) => {
+    const close = vi.fn()
+    const view = renderModal(close)
+    try {
+      const edit = () =>
+        view.queryAll('button').find((b) => b.textContent?.trim() === zh.common.edit)!
+      act(() => edit().click())
+      const field = view.query('textarea') as HTMLTextAreaElement
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(
+          field,
+          '积木铭言'
+        )
+        field.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      const enter = (isComposing: boolean) => {
+        const e = new KeyboardEvent('keydown', {
+          key: 'Enter',
+          [modifier]: true,
+          bubbles: true,
+          cancelable: true,
+          isComposing
+        })
+        act(() => {
+          field.dispatchEvent(e)
+        })
+        return e.defaultPrevented
+      }
+      expect(enter(true)).toBe(false)
+      expect(document.activeElement).toBe(field)
+      expect(enter(false)).toBe(true)
+      expect(view.query('textarea')).toBeNull()
+      expect(document.activeElement).toBe(edit())
+      expect(useAppStore.getState().foundationNotes?.plant).toBe('积木铭言')
+      expect(useAppStore.getState().checkIns).toHaveLength(0)
+      expect(close).not.toHaveBeenCalled()
+    } finally {
+      view.unmount()
+    }
+  }
+)

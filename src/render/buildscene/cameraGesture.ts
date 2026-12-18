@@ -118,6 +118,7 @@ export function buildHoveredBlock(
     date: ci?.date || '',
     note: ci?.note,
     mood: ci?.mood,
+    moodNote: ci?.moodNote?.trim() || undefined,
     starred: ci?.starred
   }
 }

@@ -66,6 +66,7 @@ export interface HoveredBlock {
   date: string
   note?: string
   mood?: MicroMood
+  moodNote?: string
   starred?: boolean
 }
 

@@ -170,6 +170,11 @@ export async function initPersistence(
 
     store.subscribe((state) => {
       if (!state.hydrated) return
+      // 损坏原文已单独保留。空态首次发生变更后，即使还在等待写盘也要保护新数据。
+      if (state.dataCorrupt) {
+        store.setState({ dataCorrupt: false })
+        return // 标志变更触发同一订阅，按正常路径排队一次
+      }
       pendingState = state
       clearTimeout(timer)
       timer = setTimeout(() => {

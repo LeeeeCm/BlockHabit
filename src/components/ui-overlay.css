@@ -316,6 +316,12 @@ body:has(.drop-overlay) .content {
   transition: transform var(--dur-lg) var(--ease-standard);
 }
 
+/* 减动下直接显示目标面。全局短时长兜底仍可能创建过渡。 */
+@media (prefers-reduced-motion: reduce) {
+  .polaroid-flip-inner {
+    transition-property: none;
+  }
+}
 .polaroid-flip-inner.is-flipped {
   transform: rotateY(180deg);
 }

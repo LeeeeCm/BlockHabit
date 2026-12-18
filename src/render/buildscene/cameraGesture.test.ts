@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sceneBounds } from './cameraGesture'
+import { sceneBounds, buildHoveredBlock } from './cameraGesture'
 import { measureBounds } from '../framing'
 import { getBlueprint } from '../../logic/blueprints'
 import { blueprintCenter } from './sceneGeometry'
@@ -55,4 +55,17 @@ describe('sceneBounds 零积木地基取景（D-20261213-004）', () => {
     expect(one.bounds.minY).toBeCloseTo(placed.minY, 5)
     expect(one.bounds).not.toEqual(zero.bounds)
   })
+})
+
+it('读砖时保留有效的自定义心境', () => {
+  const ci = {
+    id: 'entry',
+    habitId: 'h1',
+    date: '2026-03-01',
+    at: '2026-03-01T02:00:00Z',
+    moodNote: '细雨新晴'
+  }
+  expect(
+    buildHoveredBlock(0, { x: 10, y: 10 }, { ci }, { deletedHabit: '无', bonusHabit: '全勤' })
+  ).toMatchObject({ moodNote: '细雨新晴' })
 })

@@ -38,6 +38,46 @@ afterEach(() => {
 })
 
 describe('MoodPickerDialog（D-20261126-118）', () => {
+  it('切换语言时更新全部心境标签，保留选择与自定义原文', () => {
+    const { unmount } = render(
+      <MoodPickerDialog
+        mood={undefined}
+        moodNote="雨后 Rain"
+        onClose={vi.fn()}
+        onPickMood={vi.fn()}
+        onPickNote={vi.fn()}
+      />
+    )
+    const labels = () =>
+      Array.from(document.querySelectorAll('.mood-option span'), (el) => el.textContent)
+    const switchTo = (language: 'zh' | 'en') =>
+      act(() => {
+        useAppStore.setState({ settings: { ...useAppStore.getState().settings, language } })
+      })
+    try {
+      const zh = ['充实', '硬啃', '灵感', '平静', '感恩', '专注', '疲惫', '自豪']
+      expect(labels()).toEqual(zh)
+      switchTo('en')
+      expect(labels()).toEqual([
+        'Energy',
+        'Grit',
+        'Spark',
+        'Calm',
+        'Grateful',
+        'Focused',
+        'Drained',
+        'Proud'
+      ])
+      expect(document.querySelector('input')?.value).toBe('雨后 Rain')
+      expect(document.body.textContent).toContain('Your own mood')
+      switchTo('zh')
+      expect(labels()).toEqual(zh)
+      expect(document.querySelector('input')?.value).toBe('雨后 Rain')
+    } finally {
+      unmount()
+    }
+  })
+
   it('渲染 8 个预设心境（原有 4 个 + 新增 4 个）', () => {
     const { unmount } = render(
       <MoodPickerDialog

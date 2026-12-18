@@ -2,13 +2,13 @@
 id: D-20261213-007
 date: 2026-12-13
 title: 性能与资源收口：统计屏外热图延后渲染、选择器缓存瘦身、窗口入口分包、本地字体子集化、音频生命周期、桌宠静止与隐藏暂停
-status: proposed
+status: approved
 owner: devin
 surface: [stats, global]
 axioms: [A2, A4, A5]
 files: [src/pages/stats/DeferredHeatmap.tsx, src/pages/stats/StatsMetricsView.tsx, src/pages/Stats.tsx, src/pages/Today.tsx, src/logic/useTodayKey.ts, src/store/habitSelectors.ts, src/platform/usePlatform.ts, src/main.tsx, src/app/MainWindow.tsx, src/rubik.css, src/audio/sound.ts, src/logic/checkin.ts, src/pet/PetWindow.tsx, src/components/habitrow/CardBlockDrop.tsx, src/components/habitrow/HabitReflectionSection.tsx, src/components/ui-misc.css]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -67,3 +67,7 @@ G-004 性能实测（`.tmp-g004/perf/*-before.json`）：
 
 - 2026-12-13 created (devin)
 - 2026-12-13 复核更正：路径/测量口径/冷启动回归与音频并发 (devin)
+
+## 维护者决定
+
+2026-12-14，维护者 LeeCM 在 Orca 任务 6（e48 提问、e50 原答）明确决定「保留全部八项设计」。由组长转达，按原决定登记 D-20261213-001 至 008 为 approved。实机体验另行验收。

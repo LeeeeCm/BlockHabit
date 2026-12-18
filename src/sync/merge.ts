@@ -7,6 +7,7 @@ import type {
   ShowcasePlacement,
   ShowcaseSandbox
 } from '../types'
+import { compareTimestamps } from '../logic/dates'
 import { blueprints } from '../logic/blueprints'
 import { CONTENT_VERSION } from '../logic/blueprints/manifest'
 import { rebuildBuilds, liveCheckInsView, BLUEPRINT_CAPACITY } from '../logic/builds'
@@ -38,8 +39,7 @@ function blueprintBlockCount(id: string): number | null {
 /** 新者胜：updatedAt 缺失的一方视为旧（兼容旧档，保持本地优先的旧行为） */
 function isNewerHabit(local: Habit, remote: Habit): boolean {
   if (local.updatedAt && remote.updatedAt) {
-    if (local.updatedAt !== remote.updatedAt) return local.updatedAt > remote.updatedAt
-    return true // 同刻本地胜
+    return compareTimestamps(local.updatedAt, remote.updatedAt) >= 0 // 同刻本地胜
   }
   if (local.updatedAt) return true
   if (remote.updatedAt) return false
@@ -77,6 +77,19 @@ function mergeHabits(localHabits: Habit[], remoteHabits: Habit[]): Habit[] {
     }
   }
   return Array.from(habitMap.values())
+}
+
+// 仅用于同类时间平局选一种已存在的写法，不参与活记录与撤销的胜负。
+function compareEventText(a: string, b: string) {
+  return compareTimestamps(a, b) || (a < b ? -1 : a > b ? 1 : 0)
+}
+
+function pickReward(a: CheckIn, b: CheckIn): CheckIn {
+  if (!a.placedBlockId || !a.blueprintId) return b.placedBlockId && b.blueprintId ? b : a
+  if (!b.placedBlockId || !b.blueprintId) return a
+  if (a.placedBlockId !== b.placedBlockId) return a.placedBlockId > b.placedBlockId ? a : b
+  if (a.blueprintId !== b.blueprintId) return a.blueprintId > b.blueprintId ? a : b
+  return a.bonus ? a : b
 }
 
 /**
@@ -120,29 +133,40 @@ function mergeCheckIns(
         // 旧实现 deletedAt 任一非空即胜出，会把撤销后同日重新打卡的 live 记录吞掉。
         const existingEvent = existing.deletedAt ?? existing.at
         const incomingEvent = c.deletedAt ?? c.at
-        const winner = incomingEvent > existingEvent ? c : existing
+        const order = compareTimestamps(incomingEvent, existingEvent)
+        const winner = order > 0 || (order === 0 && incomingDeleted) ? c : existing
         combined = { ...winner, deletedAt: winner.deletedAt }
       } else if (existingDeleted && incomingDeleted) {
         // 两边都是墓碑：保留更晚的撤销时间
-        const winner = (c.deletedAt ?? '') > (existing.deletedAt ?? '') ? c : existing
+        const order =
+          compareEventText(c.deletedAt!, existing.deletedAt!) || compareEventText(c.at, existing.at)
+        const winner = order > 0 || (order === 0 && c.id > existing.id) ? c : existing
         combined = { ...winner }
       } else {
-        // 两边都是 live：沿用原有的本地优先 + 元数据并集
-        const base = isRemote ? existing : c
-        const other = isRemote ? c : existing
+        // 同一事实的笔记仍本地优先。不同 ID 的同日记录保留较晚的身份，
+        // 否则先合并新旧打卡再收到中间撤销，可能把较晚重打的奖励一起吞掉。
+        const order = compareTimestamps(c.at, existing.at)
+        const chooseIncoming =
+          order !== 0 ? order > 0 : c.id === existing.id ? !isRemote : c.id > existing.id
+        const base = chooseIncoming ? c : existing
+        const other = chooseIncoming ? existing : c
+        // 奖励与发放事件绑定；不同时间的重打不能从旧事件借回块。
+        const reward = order !== 0 ? base : pickReward(base, other)
+        const moodNote = base.moodNote?.trim() || other.moodNote?.trim() || undefined
         combined = {
           ...other,
           ...base,
+          at: order === 0 && other.at > base.at ? other.at : base.at,
           note: base.note && base.note.trim() ? base.note : other.note,
-          mood: base.mood || other.mood,
+          mood: moodNote ? undefined : base.mood || other.mood,
           // D-20261126-118：自定义心境文本按「笔记」同口径合并（非空胜出）
-          moodNote: base.moodNote && base.moodNote.trim() ? base.moodNote : other.moodNote,
+          moodNote,
           starred: Boolean(base.starred || other.starred),
-          placedBlockId: base.placedBlockId || other.placedBlockId,
-          blueprintId: base.blueprintId || other.blueprintId,
+          placedBlockId: reward.placedBlockId,
+          blueprintId: reward.blueprintId,
           actualMinutes: base.actualMinutes ?? other.actualMinutes,
           value: base.value ?? other.value,
-          bonus: base.bonus ?? other.bonus,
+          bonus: reward.bonus,
           deletedAt: undefined
         }
       }
@@ -170,7 +194,12 @@ function mergeCheckIns(
     addOrMerge(c, false)
   }
 
-  return merged.sort((a, b) => a.date.localeCompare(b.date) || a.at.localeCompare(b.at))
+  return merged.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      compareTimestamps(a.at, b.at) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  )
 }
 
 /**
@@ -185,51 +214,47 @@ function mergeDayClaims(
   remoteDeleted: { date: string; deletedAt: string }[]
 ): { claims: DayClaim[]; deleted: { date: string; deletedAt: string }[] } {
   const claimByDate = new Map<string, DayClaim>()
-  for (const c of remoteClaims || []) {
-    if (!claimByDate.has(c.date)) claimByDate.set(c.date, { ...c })
+  // 同一天可能有多条导入记录。双方均走同一规则，避免把不同奖励拼在一起。
+  function preferClaim(a: DayClaim, b: DayClaim): boolean {
+    const order = compareTimestamps(a.claimedAt, b.claimedAt)
+    if (order !== 0) return order > 0
+    const complete = !!(a.blockId && a.blueprintId)
+    if (complete !== !!(b.blockId && b.blueprintId)) return complete
+    if (a.blockId !== b.blockId) return a.blockId > b.blockId
+    if (a.blueprintId !== b.blueprintId) return (a.blueprintId ?? '') > (b.blueprintId ?? '')
+    return a.claimedAt > b.claimedAt
   }
-  for (const c of localClaims || []) {
-    const existing = claimByDate.get(c.date)
-    if (!existing) {
-      claimByDate.set(c.date, { ...c })
-    } else if (c.claimedAt > existing.claimedAt) {
-      claimByDate.set(c.date, { ...c })
-    } else if (c.claimedAt === existing.claimedAt) {
-      // 同刻：合并双方字段，blockId/blueprintId 取非空者
-      claimByDate.set(c.date, {
-        date: c.date,
-        claimedAt: c.claimedAt,
-        blockId: c.blockId || existing.blockId,
-        blueprintId: c.blueprintId || existing.blueprintId
-      })
+  for (const claims of [remoteClaims, localClaims]) {
+    for (const c of claims || []) {
+      const existing = claimByDate.get(c.date)
+      if (!existing || preferClaim(c, existing)) claimByDate.set(c.date, { ...c })
     }
   }
 
   const deletedByDate = new Map<string, string>()
-  for (const d of remoteDeleted || []) {
-    if (!deletedByDate.has(d.date) || d.deletedAt > deletedByDate.get(d.date)!) {
-      deletedByDate.set(d.date, d.deletedAt)
-    }
-  }
-  for (const d of localDeleted || []) {
-    if (!deletedByDate.has(d.date) || d.deletedAt > deletedByDate.get(d.date)!) {
-      deletedByDate.set(d.date, d.deletedAt)
+  for (const tombstones of [remoteDeleted, localDeleted]) {
+    for (const d of tombstones || []) {
+      const previous = deletedByDate.get(d.date)
+      if (!previous || compareEventText(d.deletedAt, previous) > 0)
+        deletedByDate.set(d.date, d.deletedAt)
     }
   }
 
   const claims: DayClaim[] = []
   for (const c of claimByDate.values()) {
     const deletedAt = deletedByDate.get(c.date)
-    if (deletedAt && deletedAt >= c.claimedAt) continue // 撤销晚于领取：该日未领取
+    if (deletedAt && compareTimestamps(deletedAt, c.claimedAt) >= 0) continue // 撤销晚于领取：该日未领取
     claims.push(c)
   }
   // 已被更晚的重新领取覆盖的墓碑不再需要保留
   const deleted: { date: string; deletedAt: string }[] = []
   for (const [date, deletedAt] of deletedByDate) {
     const c = claimByDate.get(date)
-    if (c && c.claimedAt > deletedAt) continue
+    if (c && compareTimestamps(c.claimedAt, deletedAt) > 0) continue
     deleted.push({ date, deletedAt })
   }
+  claims.sort((a, b) => a.date.localeCompare(b.date))
+  deleted.sort((a, b) => a.date.localeCompare(b.date))
   return { claims, deleted }
 }
 
@@ -248,7 +273,8 @@ function mergeFoundationNotes(local: AppState, remote: AppState): Record<string,
     const localAt = local.foundationNoteUpdatedAt?.[id]
     const remoteAt = remote.foundationNoteUpdatedAt?.[id]
     if (localAt || remoteAt)
-      merged[id] = remoteAt && (!localAt || remoteAt > localAt) ? remoteNote : note
+      merged[id] =
+        remoteAt && (!localAt || compareTimestamps(remoteAt, localAt) > 0) ? remoteNote : note
     else merged[id] = note
   }
   return merged

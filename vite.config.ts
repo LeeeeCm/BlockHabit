@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
+import { windowPreload } from './scripts/windowPreload'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -32,7 +33,7 @@ function updaterConfigured(): boolean {
 
 // https://vite.dev/config/
 export default defineConfig(async () => ({
-  plugins: [react()],
+  plugins: [react(), windowPreload()],
 
   define: {
     __BH_UPDATER_CONFIGURED__: JSON.stringify(updaterConfigured())
@@ -47,6 +48,10 @@ export default defineConfig(async () => ({
       thresholds: { statements: 74, branches: 66, functions: 66, lines: 75.5 }
     },
     environment: 'jsdom',
+    // Node 的同名全局属性会阻止 Vitest 注入各自窗口的 Web Storage。
+    execArgv: process.allowedNodeEnvironmentFlags.has('--no-experimental-webstorage')
+      ? ['--no-experimental-webstorage']
+      : [],
     setupFiles: ['./src/testSupport/canvasSetup.ts'],
     // 历轮验证脚本放在本地 .tmp-* 证据目录（已被 .gitignore 忽略），不是源码测试。
     // Vitest 默认 include 会把它们扫进来（曾使 npm test 混入 2 个非源码文件），

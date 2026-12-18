@@ -39,6 +39,7 @@ vi.mock('@tauri-apps/api/window', () => ({
     minimize: vi.fn(),
     toggleMaximize: vi.fn(),
     close: vi.fn(),
+    onCloseRequested: vi.fn().mockResolvedValue(() => {}),
     onResized: vi.fn().mockResolvedValue(() => {})
   }),
   LogicalSize: class {
@@ -54,6 +55,16 @@ vi.mock('@tauri-apps/api/event', () => ({
   emit: vi.fn()
 }))
 
+const shortcut = vi.hoisted(() => ({ desktop: false, register: vi.fn(), unregister: vi.fn() }))
+vi.mock('./app/inTauri', () => ({
+  get inTauri() {
+    return shortcut.desktop
+  }
+}))
+vi.mock('./platform/globalShortcut', () => ({
+  registerQuickCheckIn: shortcut.register,
+  unregisterQuickCheckIn: shortcut.unregister
+}))
 import App from './App'
 
 describe('App keyboard shortcuts and modal guard', () => {
@@ -81,6 +92,40 @@ describe('App keyboard shortcuts and modal guard', () => {
       document.body.removeChild(container)
     }
     document.querySelectorAll('[role="dialog"]').forEach((el) => el.remove())
+  })
+
+  it('快捷键冲突时实际回滚设置并显示失败提示', async () => {
+    const original = useAppStore.getState().settings
+    const root = createRoot(container)
+    vi.stubGlobal('__TAURI_INTERNALS__', { invoke: vi.fn().mockResolvedValue(undefined) })
+    shortcut.desktop = true
+    shortcut.register.mockResolvedValueOnce(false)
+    try {
+      useAppStore.setState({
+        settings: { ...original, enablePet: false, quickCheckInEnabled: true }
+      })
+      await act(async () => {
+        root.render(<App />)
+        await flushLazy()
+      })
+      await act(async () => {
+        await flushLazy()
+      })
+      // 桌面语言广播和托盘刷新使用动态导入，异步入口全部落定后才拆除模拟桥。
+      await act(async () => {
+        await vi.dynamicImportSettled()
+      })
+      expect(shortcut.register).toHaveBeenCalledOnce()
+      expect(useAppStore.getState().settings.quickCheckInEnabled).toBe(false)
+      expect(container.textContent).toMatch(/快捷键注册失败|shortcut registration failed/i)
+      expect(shortcut.unregister).toHaveBeenCalledOnce()
+    } finally {
+      act(() => root.unmount())
+      await vi.dynamicImportSettled()
+      vi.unstubAllGlobals()
+      shortcut.desktop = false
+      useAppStore.setState({ settings: original })
+    }
   })
 
   it('switches tabs with number keys 1-4 when no dialog is open', async () => {

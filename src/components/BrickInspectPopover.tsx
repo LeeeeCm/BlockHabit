@@ -1,6 +1,6 @@
 import type { MicroMood } from '../types'
 import { useI18n } from '../i18n'
-import { IconMood, IconStar } from './Icons'
+import { IconMood, IconMoodCustom, IconStar } from './Icons'
 
 /**
  * 积木悬浮读砖气泡（E5 拆分自 BuildScene.tsx）。
@@ -15,6 +15,7 @@ export interface BrickInspectInfo {
   date: string
   note?: string
   mood?: MicroMood
+  moodNote?: string
   starred?: boolean
 }
 
@@ -52,7 +53,7 @@ export function BrickInspectPopover({ block, containerWidth, containerHeight }: 
           {block.starred && (
             <IconStar size={12} filled style={{ color: 'var(--accent)', flexShrink: 0 }} />
           )}
-          {block.mood && (
+          {(block.moodNote || block.mood) && (
             <span
               style={{
                 fontSize: 'var(--fs-caption)',
@@ -66,8 +67,19 @@ export function BrickInspectPopover({ block, containerWidth, containerHeight }: 
                 gap: 3
               }}
             >
-              <IconMood mood={block.mood} size={11} style={{ flexShrink: 0 }} />
-              <span>{t.microMood[block.mood]}</span>
+              {block.moodNote ? (
+                <>
+                  <IconMoodCustom size={11} style={{ flexShrink: 0 }} />
+                  <span>{block.moodNote}</span>
+                </>
+              ) : (
+                block.mood && (
+                  <>
+                    <IconMood mood={block.mood} size={11} style={{ flexShrink: 0 }} />
+                    <span>{t.microMood[block.mood]}</span>
+                  </>
+                )
+              )}
             </span>
           )}
         </div>

@@ -68,6 +68,7 @@ export function ArchiveDataPanel({ onImportFile }: DataPanelProps) {
 }
 
 interface BackupsPanelProps {
+  recovery?: boolean
   onToast: Toast
   /** 读取并严格校验后，复用「导入确认」流程（覆盖前同样会自动留档） */
   onRestoreCandidate: (state: AppState) => void
@@ -77,7 +78,7 @@ interface BackupsPanelProps {
  * F3 备份与恢复（桌面端）：手动备份 / 打开数据目录 / 备份列表与恢复。
  * 桌面端才有磁盘备份；浏览器下父级不渲染本组件。
  */
-export function ArchiveBackupsPanel({ onToast, onRestoreCandidate }: BackupsPanelProps) {
+export function ArchiveBackupsPanel({ onToast, onRestoreCandidate, recovery }: BackupsPanelProps) {
   const { t } = useI18n()
   const [backups, setBackups] = useState<BackupEntry[]>([])
 
@@ -125,7 +126,7 @@ export function ArchiveBackupsPanel({ onToast, onRestoreCandidate }: BackupsPane
         <label>{t.settings.restoreLabel}</label>
         {backups.length === 0 ? (
           <div style={{ fontSize: 'var(--fs-small)', color: 'var(--ink-2)' }}>
-            {t.settings.backupsEmpty}
+            {recovery ? t.settings.backupsEmptyRecovery : t.settings.backupsEmpty}
           </div>
         ) : (
           <ul

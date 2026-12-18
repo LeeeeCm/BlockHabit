@@ -58,6 +58,7 @@
 - **中文按字重路由**（无显式声明，靠 @font-face 的 600–700 区间实现）：`font-weight ≥600` → 数黑体；`400/500` → MiSans。**改字重等于改字族**，这是全仓库最容易踩的坑。
 - 标题族：`h1,h2,h3,.brand,.big-num` 用 `--font-display` + 600 + letter-spacing .01em（theme.css:127–135）；en 收紧到 -0.025em（theme.css:141–149）；`.brand` 强制 Rubik 700 16.5px / -0.015em（ui.css:21–30）。
 - **字体依赖现状（2026-11-30 复核）**：`package.json` 仅声明实际使用的 `@fontsource/rubik`、`@fontpkg/alimama-shu-hei-ti`、`misans`；fredoka / plus-jakarta-sans / zcool-qingke-huangyou / alimama-fang-yuan-ti-vf 已由 D-20261110-081 清理，不得再按旧文档认为它们仍在依赖里。
+> 2026-12-14 核对补注：上述字体清理的实际记录为 D-20261124-081，旧编号按历史原文保留。
 
 ## 4. 字号阶梯 / 字重（D7，2026-11-10 收口）
 

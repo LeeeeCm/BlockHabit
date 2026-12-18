@@ -70,6 +70,10 @@ export default function Stats() {
     () => (echoEntry ? echoDaysAgoFor(echoEntry.date, today) : 0),
     [echoEntry, today]
   )
+  const filteringChronicle =
+    viewMode === 'chronicle' &&
+    (filterHabitId !== 'all' || filterMood !== 'all' || onlyStarred || !!searchQuery.trim())
+
   // 手账长廊项目过滤
   const chronicleItems = useMemo(() => {
     if (viewMode !== 'chronicle') return []
@@ -79,7 +83,9 @@ export default function Stats() {
       list = list.filter((c) => c.habitId === filterHabitId)
     }
     if (filterMood !== 'all') {
-      list = list.filter((c) => c.mood === filterMood)
+      list = list.filter((c) =>
+        c.moodNote?.trim() ? filterMood === 'custom' : c.mood === filterMood
+      )
     }
     if (onlyStarred) {
       list = list.filter((c) => c.starred)
@@ -201,7 +207,9 @@ export default function Stats() {
           </button>
         </div>
 
-        <StatsEchoCapsule echoEntry={echoEntry} echoDaysAgo={echoDaysAgo} habits={habits} />
+        {!filteringChronicle && (
+          <StatsEchoCapsule echoEntry={echoEntry} echoDaysAgo={echoDaysAgo} habits={habits} />
+        )}
 
         {/* D-20261110-054：首次进入说明热图灰阶与点击行为 */}
         {guideTipVisible && (
