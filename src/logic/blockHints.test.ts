@@ -23,10 +23,13 @@ describe('noBlockReason', () => {
     )
   })
 
-  it('12 座全部落成 → all-blueprints-complete', () => {
-    expect(noBlockReason({ ...base, completedBlueprints: 12, placedCount: 24 })).toBe(
-      'all-blueprints-complete'
-    )
+  it('追加蓝图后，完成旧目录的全部建筑仍可继续掉块', () => {
+    const expanded = {
+      ...base,
+      completedBlueprints: base.blueprintTotal,
+      blueprintTotal: base.blueprintTotal + 1
+    }
+    expect(noBlockReason(expanded)).toBe('normal')
   })
 
   it('全部落成优先于「当前蓝图已满」（用户需要知道没有下一座了）', () => {

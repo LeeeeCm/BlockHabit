@@ -8,7 +8,6 @@ import type { BlockDef } from '../../types'
  * D-20261213-005：卡内落块生命周期 —— 兜底卸载、减少动态效果的有界停留、中断清理。
  * jsdom 无 canvas 2d 上下文与 CSS 动画事件：绘制静默跳过，生命周期由计时器兜底。
  */
-;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const block: BlockDef = { x: 0, y: 0, z: 0, type: 'basic' }
 

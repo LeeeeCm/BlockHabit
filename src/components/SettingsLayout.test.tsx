@@ -6,12 +6,10 @@ import { HabitImportPanel } from './HabitImportPanel'
 import { ArchiveDataPanel, DiagnosticsExportPanel } from './ArchiveDataPanel'
 import { useAppStore } from '../store/appStore'
 import { zh } from '../i18n/locales/zh'
-import { REPAIR_MAX } from '../logic/repairBricks'
 import { PET_COLORS } from '../pet/types'
 
 /**
  * D-20261126-114 设置页布局回归：
- * - 修复积木上限与统计页同源（REPAIR_MAX = 4），不再写死 2；
  * - 单个/多个动作按钮都占满行宽（.settings-actions 等分），说明文字在按钮下方独立成行；
  * - 桌宠色板铺满行宽且材质色数量够排满网格。
  */
@@ -92,10 +90,6 @@ describe('设置尾部精简（D-20261213-003）', () => {
     )
     expect(container.textContent).not.toContain('右键桌宠可随时回到这个分组。')
     unmount()
-  })
-
-  it('REPAIR_MAX 上限常量保持与统计页同源（= 4）', () => {
-    expect(REPAIR_MAX).toBe(4)
   })
 })
 

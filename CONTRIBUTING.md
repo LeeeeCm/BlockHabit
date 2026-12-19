@@ -71,12 +71,13 @@ CI（`.github/workflows/ci.yml`）还运行 `npx tsc -p tsconfig.node.json --noE
 ## 6. 发布相关
 
 - 发布由 `.github/workflows/release.yml` **手动触发**：需要三处版本号一致、`plugins.updater` 的签名公钥与端点已配置、`TAURI_SIGNING_PRIVATE_KEY` 等 secrets 就绪。流程见 `docs/release/release-runbook.md`。
-- 发布后自检（需要已发布的 Release、可访问公网、已登录的 `gh` CLI）：
+- 发布后自检需要公网和已登录的 `gh` CLI。在已发布的 Windows 正式版对应提交上运行，期望版本应与当前更新通道一致。
 
-```bash
-npm run release:check -- --version 0.2.2
-# 额外下载安装包并核对 sha256（较慢）
-npm run release:check -- --version 0.2.2 --download
+```powershell
+$ver = node -p "require('./package.json').version"
+npm run release:check -- --version $ver
+# 额外下载安装包，核对 SHA-256 并验证签名
+npm run release:check -- --version $ver --download
 ```
 
 ## 7. 提交规范

@@ -14,8 +14,6 @@ import { getTranslation } from '../i18n'
  */
 const zh = getTranslation('zh')
 
-;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-
 const habit: Habit = {
   id: 'h-note',
   name: '读书',

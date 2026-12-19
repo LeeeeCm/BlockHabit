@@ -16,12 +16,10 @@ afterEach(() => {
   clean?.()
   useAppStore.setState(initial, true)
   vi.restoreAllMocks()
-  vi.unstubAllGlobals()
 })
 const modal = () => document.querySelector<HTMLElement>('[aria-labelledby="confirm-dialog-title"]')!
 const button = (i = 1) => modal().querySelectorAll<HTMLButtonElement>('.dialog-footer button')[i]
 async function open(backup?: () => Promise<void>) {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const importData = vi.fn(() => true)
   useAppStore.setState({
     settings: { ...initial.settings, language: 'zh' },

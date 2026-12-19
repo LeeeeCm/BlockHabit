@@ -21,9 +21,9 @@ vi.mock('../platform/diagnostics', () => ({ exportDiagnosticsPackage: vi.fn(asyn
 
 /**
  * B3 面板拆分回归测试（D-20261110-061 / D-20261110-062）：
- * - WebdavPanel：服务商预设 / 端点联动 / 自检浏览器拦截 / 自动同步 / 状态与 toast 转发；
+ * - WebdavPanel：通用地址输入与旧端点保留 / 自检浏览器拦截 / 自动同步 / 状态与 toast 转发；
  * - ArchiveDataPanel / DiagnosticsExportPanel / ArchiveBackupsPanel：拆分后入口与回调不变；
- * - SettingsDialog：组合引用与分组外壳保持（WebDAV 默认展开、数据安全默认折叠）。
+ * - SettingsDialog：「数据与同步」默认折叠，展开后挂载备份与 WebDAV。
  */
 
 function button(container: HTMLElement, label: string): HTMLButtonElement {

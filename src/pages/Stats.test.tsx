@@ -20,8 +20,6 @@ vi.mock('../components/MemorabiliaDialog', () => ({
   MemorabiliaDialog: () => <div data-testid="memorabilia" />
 }))
 
-;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-
 const habit: Habit = {
   id: 'h1',
   name: '阅读',

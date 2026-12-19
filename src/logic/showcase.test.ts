@@ -124,7 +124,7 @@ describe('showcase collision & layout logic', () => {
   })
 })
 
-/* ---------------- D-20261111-068 自由装饰模式：纯逻辑 ---------------- */
+/* ---------------- D-20261127-127 沙盘旋转与碰撞 ---------------- */
 
 const block = (x: number, y: number, z = 0): BlockDef => ({ x, y, z, type: 'basic' })
 const synth = (id: string, blocks: BlockDef[]): Blueprint => ({ id, blocks })
@@ -304,7 +304,7 @@ describe('canRotatePlacement（旋转前校验：越界 / 邻居 AABB）', () =>
     expect(canRotatePlacement('wide5', 0, y, 1, atBottom, mapBottom, {})).toBe(false)
   })
 
-  it('与邻居 AABB 重叠则拒绝；邻居按自己的当前会话旋转计算', () => {
+  it('与邻居 AABB 重叠则拒绝，邻居的占地按旋转表计算', () => {
     // wide(3×1) 在 (2,2)，邻居 tall(1×3) 在 (0,2)：互不接触
     const existing: ShowcasePlacement[] = [
       { blueprintId: 'wide', gridX: 2, gridY: 2 },
@@ -321,8 +321,8 @@ describe('canRotatePlacement（旋转前校验：越界 / 邻居 AABB）', () =>
   })
 })
 
-describe('canPlaceModel 的会话旋转参数（拖拽校验复用）', () => {
-  it('其它模型按当前会话旋转计算 AABB', () => {
+describe('canPlaceModel 的显式旋转表（拖拽校验复用）', () => {
+  it('其它模型按旋转表计算 AABB', () => {
     const existing: ShowcasePlacement[] = [{ blueprintId: 'tall', gridX: 0, gridY: 2 }]
     // tall 0°：占 x=0 一列，与 wide 在 x=2 不冲突
     expect(

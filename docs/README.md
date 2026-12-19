@@ -1,21 +1,27 @@
 # BlockHabit 文档索引
 
-## 当前协作与方案
+## 现行规则
 
 - [工程规则](../AGENTS.md)
 - [目标与任务台账](../GOAL.md)及[完成日志](../DONE.md)
-- [设计入口](../design/README.md)及[设计记录](../design/RECORDS.md)
-- [技术方案重评估](superpowers/specs/2026-12-07-blockhabit-architecture-review.md)
+- [设计入口](../design/README.md)及[设计记录](../design/RECORDS.md)。按记录状态判断适用范围，`superseded` 表示已有后续设计取代，`proposed` 仍待审核。旧的 [审核清单](../design/REVIEW-QUEUE.md) 仅供回溯。
 
 ## 发布与验收
 
 - [发布手册](release/release-runbook.md)
 - [Windows 真机验收清单](release/real-device-acceptance.md)
-- [发布候选报告](release/release-candidate-report.md)
-- [更新与凭据管理评估](release/updater-and-keyring-assessment.md)
-- [内容包 v3 评估](release/content-pack-v3-assessment.md)及[历史验收存档](release/fixtures/all-blueprints-complete.json)
+- [0.2.6 发布说明](release/notes-v0.2.6.md)及[双平台交付记录](superpowers/plans/goal-G-005.md)
+- [内容版本 v3 的合成存档](release/fixtures/all-blueprints-complete.json)用于[升级回归](../src/storage/contentVersion.test.ts)。其中 23 座建筑在 v3 已全部落成，导入 v6 后还有后续建筑可建。
+
+## 历史发布与技术评估
+
+- [0.2.5 发布说明](release/notes-v0.2.5.md)及[旧版兼容性验证](superpowers/plans/goal-G-002.md)
+- [早期发布候选报告](release/release-candidate-report.md)、[更新与凭据管理评估](release/updater-and-keyring-assessment.md)及[内容包 v3 评估](release/content-pack-v3-assessment.md)
+- [0.2.5 架构评估](superpowers/specs/2026-12-07-blockhabit-architecture-review.md)、[体验评估](superpowers/plans/goal-G-003.md)及[精修与验收记录](superpowers/plans/goal-G-004.md)
 
 ## 历史设计、计划与研究
+
+以下文件保留当时的设计、命令和验证结果。新任务从[目标台账](../GOAL.md)开始，界面决策以[设计中枢](../design/README.md)为准。
 
 - 产品初版的[设计](superpowers/specs/2026-08-22-blockhabit-design.md)与[实施计划](superpowers/plans/2026-08-22-blockhabit.md)
 - [积木渲染](superpowers/specs/2026-08-23-block-rendering-design.md)

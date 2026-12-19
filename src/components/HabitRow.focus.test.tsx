@@ -1,3 +1,4 @@
+import { act } from 'react'
 import { renderReact } from '../testSupport/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HabitRow } from './HabitRow'
@@ -7,9 +8,8 @@ import { useTimerStore } from '../store/timerStore'
 import { getTranslation } from '../i18n'
 
 /**
- * B4 回归（D-20261110-064 收尾）：摆件可把会话「再等 5 分钟」延长，
- * 今日页 HabitRow 必须用含延长的有效目标判断 running/ended ——
- * 否则会在原目标提前显示确认态（用户看到「到点」但摆件还在倒计时）。
+ * B4 回归（D-20261110-064）：计时存档可能包含延长记录。
+ * 今日页应按有效目标判断到点时间并入账，不能在原目标提前显示确认态。
  * 用 fake timers 固定 now，不真实等待。
  */
 const MINUTE = 60_000
@@ -173,7 +173,7 @@ describe('专注三入口统一开始计时（D-20261213-001）', () => {
   function clickStatus(container: HTMLElement) {
     const btn = container.querySelector<HTMLButtonElement>('.status-btn')
     expect(btn).toBeTruthy()
-    btn!.click()
+    act(() => btn!.click())
   }
 
   it('未计时专注卡：点状态按钮只开始计时，不写记录、不掉块', () => {
@@ -184,6 +184,7 @@ describe('专注三入口统一开始计时（D-20261213-001）', () => {
     expect(useAppStore.getState().checkIns.length).toBe(checkInsBefore)
     expect(useAppStore.getState().builds.length).toBe(buildsBefore)
     expect(useTimerStore.getState().sessions[focusHabit.id]).toBeTruthy()
+    expect(container.textContent).toContain(zh.today.focusedMinutes(0))
     unmount()
   })
 
@@ -192,13 +193,13 @@ describe('专注三入口统一开始计时（D-20261213-001）', () => {
     const btn = container.querySelector<HTMLButtonElement>('.status-btn')!
     btn.focus()
     expect(document.activeElement).toBe(btn)
-    btn.click()
+    act(() => btn.click())
     expect(useAppStore.getState().checkIns.length).toBe(0)
     expect(useTimerStore.getState().sessions[focusHabit.id]).toBeTruthy()
     unmount()
   })
 
-  it('到点会话：点状态按钮按有效目标（含摆件延长）入账', () => {
+  it('到点会话：点状态按钮按含延长时间的有效目标入账', () => {
     useTimerStore.getState().start(focusHabit.id, TARGET_MINUTES * MINUTE)
     expect(useTimerStore.getState().extend(focusHabit.id)).toBe(true) // 有效 30 分钟
     vi.setSystemTime(BASE_MS + 30 * MINUTE)

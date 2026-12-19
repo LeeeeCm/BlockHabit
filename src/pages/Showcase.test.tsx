@@ -14,8 +14,6 @@ const { sceneProps } = vi.hoisted(() => ({
   sceneProps: [] as Array<Record<string, unknown>>
 }))
 
-;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-
 vi.mock('../render/ShowcaseScene', () => ({
   ShowcaseScene: (props: Record<string, unknown>) => {
     sceneProps.push(props)

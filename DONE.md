@@ -659,3 +659,16 @@
 
 - 【实测】8ddc4ea 已推送。Tauri release 与窗口预加载通过，快捷方式启动 0.2.6，进程与产物 SHA-256 一致，主存档未变。删除旧版 0.2.5 exe，复核 local-builds 仅一份应用程序。
 - 【实测】版本提交 CI、CodeQL、Windows 和 macOS 发布成功。npm run release:check -- --version 0.2.6 --download 14 项通过，包含公开下载、SHA-256 及 minisign。已下载并核验 8 个资产，MSI ProductVersion 0.2.6、DMG 尾标正确。删除 4 个旧发布后仅剩 2 个 0.2.6 发布，旧标签 4 个均未改变。见 docs/superpowers/plans/goal-G-005.md、.tmp-t107/activated.json、verify1.log、deleted.log。
+
+## 2026-12-19 · G-006 / T-110、111 本机清理与测试整理（Codex）
+
+- T-110【实测】按授权删除 4 个临时编译目录，共 20885 文件、20415807498 字节，复查剩余 0。F 盘可用空间净增约 17.12 GiB。桌面 0.2.6、存档与备份等 93 个文件的 SHA-256 全部一致。保留 0.2.6 临时构建和主项目 target。详见[清理清单与保留项](docs/superpowers/plans/goal-G-006.md)。
+- T-110【复核】分开现行文档和历史评估，更新发布与真机测试步骤。去除重复断言，区分目录扩充与全部落成，保留旧档迁移与未来版本保护。【实测】9 文件 174 例通过，v3 合成存档导入后保留全部 2485 块积木、23 座落成建筑和 15 个陈列位置。
+- T-111【实测】新增共享渲染用例先复现 3 次 React 环境错误。统一 jsdom 设置后 26 文件 191 例通过，再修正专注卡点击的 act 边界。最终详细报告中环境提示 565 → 0，未包裹的更新警告 14 → 0。
+- 【门禁】`npx tsc --noEmit`、`npm test`（default 与 JSON 报告，165 文件 1650 例，失败、跳过、待办及临时目录测试均为 0）、`npm run design:check`（170 条）、`npm run format:check`、`npm run check:versions`（0.2.6）、`npx tsc -p tsconfig.node.json --noEmit`、`npm run lint` 和 `git diff --check` 均退出 0。沙箱内子进程与临时目录受限，测试与设计校验在沙箱外复核。未执行系统安装、真机验收或远端操作。
+
+## 2026-12-19 · G-007 / T-112 本机旧工作树与历史测试清理（Codex）
+
+- 【实测】按授权清理两处临时目录、474 份测试、49 份旧日志和 7 个失效快捷方式，共 45353 个文件、19297533464 字节。F 盘可用空间净增 15936958464 字节。清单复查剩余 0。详见[清单与保留项](docs/superpowers/plans/goal-G-007.md)。
+- 【实测】桌面入口及程序、12 份存档与备份 JSON、8 个下载文件、193 个设计文件、8 份验收压缩包及保留的升级测试材料哈希一致。主项目 target 的 37459 个文件路径、大小和修改时间未变。旧源码目录的 909 份剩余文件与 tar 一致。未启动桌面应用或操作远端。
+- 【门禁】清理前后 `npx tsc --noEmit`、`npm test`（165 文件 1650 例，失败、跳过、待办均为 0）、`npm run design:check`（170 条）、`npm run format:check`、`npm run check:versions`（0.2.6）均退出 0。移除测试副本后，另以 `.tmp-v025-compat/vitest.config.mts` 复测跨版本存档和模拟 WebDAV，7 例通过。

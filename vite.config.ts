@@ -52,7 +52,7 @@ export default defineConfig(async () => ({
     execArgv: process.allowedNodeEnvironmentFlags.has('--no-experimental-webstorage')
       ? ['--no-experimental-webstorage']
       : [],
-    setupFiles: ['./src/testSupport/canvasSetup.ts'],
+    setupFiles: ['./src/testSupport/canvasSetup.ts', './src/testSupport/reactSetup.ts'],
     // 历轮验证脚本放在本地 .tmp-* 证据目录（已被 .gitignore 忽略），不是源码测试。
     // Vitest 默认 include 会把它们扫进来（曾使 npm test 混入 2 个非源码文件），
     // 这里在默认 exclude 之外整体排除本地临时目录，保证 npm test 只跑源码测试。

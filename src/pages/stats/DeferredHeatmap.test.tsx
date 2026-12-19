@@ -11,7 +11,6 @@ import type { CheckIn, Habit } from '../../types'
  * 前 3 行立即渲染（保留 128px 占位槽），其余进入视口 1 槽内才挂载；
  * 一旦挂载不驱逐；占位可聚焦、聚焦即挂载并还焦点给当日格；无 IO 回退立即渲染。
  */
-;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const zh = getTranslation('zh')
 

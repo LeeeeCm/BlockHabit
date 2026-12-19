@@ -12,7 +12,6 @@ vi.mock('../render/petCanvas', async (importOriginal) => ({
 let root: Root | undefined
 
 beforeEach(() => {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.useFakeTimers({
     toFake: [
       'performance',
@@ -41,7 +40,6 @@ afterEach(() => {
   root = undefined
   vi.useRealTimers()
   vi.restoreAllMocks()
-  vi.unstubAllGlobals()
 })
 
 it('paints the resting pixels once and wakes at both ends of the first blink', () => {

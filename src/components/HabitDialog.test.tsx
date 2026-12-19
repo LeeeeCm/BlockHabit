@@ -26,7 +26,6 @@ let saved: ReturnType<typeof useAppStore.getState>
 
 beforeEach(() => {
   saved = useAppStore.getState()
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   useAppStore.setState({
     habits: [],
     settings: { ...saved.settings, language: 'zh' }
@@ -40,7 +39,6 @@ afterEach(() => {
   act(() => root.unmount())
   host.remove()
   useAppStore.setState(saved)
-  vi.unstubAllGlobals()
 })
 
 function mount(editing?: Habit) {

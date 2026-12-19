@@ -11,7 +11,6 @@ beforeEach(() => {
   useAppStore.setState({
     settings: { ...useAppStore.getState().settings, language: 'zh' }
   })
-  ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)

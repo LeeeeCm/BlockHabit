@@ -13,7 +13,6 @@ import { todayKey } from '../logic/dates'
  * - 首次跨过目标：才走完成反馈，且只掉一块；
  * - 被规则拒绝的点击（快速双击第二击）：无任何成功反馈。
  */
-;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const counterHabit: Habit = {
   id: 'h-water',

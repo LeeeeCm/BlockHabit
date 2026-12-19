@@ -8,7 +8,6 @@ function Day() {
 }
 
 it('shares one date timer across consumers and refreshes all of them on window focus', () => {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.useFakeTimers()
   vi.setSystemTime(new Date(2026, 11, 7, 23, 59))
   const element = document.createElement('div')
@@ -34,12 +33,10 @@ it('shares one date timer across consumers and refreshes all of them on window f
     act(() => root.unmount())
     expect(vi.getTimerCount()).toBe(0)
     vi.useRealTimers()
-    vi.unstubAllGlobals()
   }
 })
 
 it('本地午夜超时翻转日期（不依赖 focus 事件），卸载后计时器清理', () => {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.useFakeTimers()
   vi.setSystemTime(new Date(2026, 11, 7, 23, 59, 30))
   const element = document.createElement('div')
@@ -61,6 +58,5 @@ it('本地午夜超时翻转日期（不依赖 focus 事件），卸载后计时
     act(() => root.unmount())
     expect(vi.getTimerCount()).toBe(0)
     vi.useRealTimers()
-    vi.unstubAllGlobals()
   }
 })

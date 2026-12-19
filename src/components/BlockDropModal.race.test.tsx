@@ -16,8 +16,6 @@ vi.mock('../render/BuildScene', () => ({
   BuildScene: () => <div data-testid="build-scene-stub" />
 }))
 
-;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-
 const blueprint = getBlueprint('plant')
 const DAY = todayKey()
 

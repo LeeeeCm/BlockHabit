@@ -9,8 +9,6 @@ import { Collapse } from './Collapse'
  * jsdom 下 matchMedia 默认不存在 → prefersReducedMotion() 返回 false，走动画分支。
  */
 
-;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-
 let mounted: ReturnType<typeof renderReact> | undefined
 
 function render(ui: React.ReactElement) {

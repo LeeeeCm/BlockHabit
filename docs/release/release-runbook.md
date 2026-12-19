@@ -1,9 +1,6 @@
 # 发布链路 Runbook（C4 / D-20261111-069）
 
-> **状态：2026-11-14 起已配置完毕，可重复发布。** 一次性配置（§1）已全部完成，
-> 0.2.1 由 `.github/workflows/release.yml` 出签名包并上传 `latest.json`。
-> 0.2.4 起增加 macOS 实验性构建（§2.2）：以 pre-release 发布，不影响 Windows `latest.json`。
-> 本文件从「待人类配置的手册」转为「每次都照做的发布流程 + 故障排查」。
+> Windows 正式版由 `.github/workflows/release.yml` 生成签名安装包和 `latest.json`。macOS 实验版单独预发布（§2.2）。发布前核对目标提交、版本和授权范围。历史交付结果见 [0.2.5](../superpowers/plans/goal-G-002.md) 和 [0.2.6](../superpowers/plans/goal-G-005.md)。
 >
 > 已完成的一次性配置（留档）：
 > - 密钥对在本机 `%USERPROFILE%\blockhabit-keys\`（`blockhabit.key` 私钥、`blockhabit.key.pub` 公钥、
@@ -12,7 +9,7 @@
 > - `plugins.updater.endpoints` = `https://github.com/LeeeeCm/BlockHabit/releases/latest/download/latest.json`。
 > - Actions secrets：`TAURI_SIGNING_PRIVATE_KEY`（私钥**全文**）、`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。
 > - 仓库已转 **public**（私有仓库的 Release 资产需要 token，updater 不带 token 会 404）。
-> - Windows Authenticode 代码签名仍为**可选未做**（见 §4）。
+> - Windows Authenticode 代码签名仍为**可选未做**（见 §5）。
 
 ## 0. 前置检查（缺一不可）
 
@@ -92,9 +89,9 @@ npx tauri signer generate -w <仓库外路径>/blockhabit.key
 ### 2.1 命令行触发（推荐，可复现）
 
 ```powershell
-$ver = '0.2.2'
-# 先把多行发布说明写成 UTF-8 文本文件（路径随意，用临时文件即可），再读入变量
-$notes = Get-Content -Raw -Encoding UTF8 .tmp-notes-vX.Y.Z.md
+# 在与远端 main 一致的待发布提交上运行
+$ver = node -p "require('./package.json').version"
+$notes = Get-Content -Raw -Encoding UTF8 -LiteralPath "docs/release/notes-v$ver.md" -ErrorAction Stop
 gh workflow run Release --ref main -f version=$ver -f "notes=$notes"
 # 等待并查看结果（也可以用网页）
 $runId = (gh run list --workflow Release -L 1 --json databaseId | ConvertFrom-Json)[0].databaseId
@@ -104,14 +101,16 @@ gh run watch $runId --exit-status
 - 发布说明建议先写成 `docs/release/notes-vX.Y.Z.md`（UTF-8）再读入，避免 shell 转义问题；
   也可以在发布后 `gh release edit vX.Y.Z --notes-file <file>` 修正正文（不影响签名/资产）。
 - tag 由 workflow 钉在**触发时的提交**上，发布期间继续 push 不会造成 tag 漂移。
-- 发布后自检：`npm run release:check -- --version $ver --download`（13 项，含 .sha256 资产与 sha256 实测）。
+- 发布后运行 `npm run release:check -- --version $ver --download`，核对更新清单、下载文件的 SHA-256 与 minisign 签名。
 
 ### 2.2 macOS 实验性构建（0.2.4 起）
 
 macOS 构建独立于 Windows 签名链路，输出 universal 未签名 DMG：
 
 ```powershell
-gh workflow run release-macos.yml --ref main -f version=0.2.4 -f "notes=..."
+$ver = node -p "require('./package.json').version"
+$notes = Get-Content -Raw -Encoding UTF8 -LiteralPath "docs/release/notes-v$ver.md" -ErrorAction Stop
+gh workflow run release-macos.yml --ref main -f version=$ver -f "notes=$notes"
 $runId = (gh run list --workflow 'Release (macOS)' -L 1 --json databaseId | ConvertFrom-Json)[0].databaseId
 gh run watch $runId --exit-status
 ```
@@ -119,11 +118,11 @@ gh run watch $runId --exit-status
 - 运行在 `macos-latest`，构建 `universal-apple-darwin` 的 `.dmg` 与 `.sha256`。macOS 预发布包通过该 Release 下载，Windows 正式版更新清单由 Windows 流水线生成。桌面按钮的启用以构建配置为准。
 - Release tag 为 `vX.Y.Z-macos`，**标记为 pre-release**，因此 `/releases/latest/download/latest.json` 仍指向 Windows 正式 release，不会被 macOS 条目顶掉。
 - 未签名 / 未公证：首次打开需在 Finder 中右键 → 打开；尚未经过与 Windows 同等的真机验收。
-- 发布后整理：只保留最新 Windows（latest）与 macOS（pre-release）各一条；旧 release 用 `gh release delete <tag> --yes` 删除，`git tag` 保留以维持版本历史。
+- 如需清理历史 Release，先核验新版本的双平台资产并取得明确授权。按授权清单逐项处理，保留 Git 标签。
 
 ## 3. 回滚与故障
 
-- **不自动降级**：回滚只能发布更高版本（例如 0.2.2）修复；旧版本不会自动回退。
+- **不自动降级**。修复问题时发布更高版本。
 - 签名校验失败：确认公钥与私钥配对、latest.json 的 signature 与产物 .sig 一致。
 - 404：确认仓库公开、端点 URL、Release 资产名与 latest.json 的 url 完全一致。
 - 版本不一致：workflow 的 `Verify version input` 会失败；先改三处版本并跑 `npm run check:versions`。
@@ -136,7 +135,9 @@ gh run watch $runId --exit-status
 - 私钥只存 GitHub Actions secrets 与离线备份，不进仓库、不写日志。
 - 发布端点仅用于下载签名清单与安装包，不携带账号/设备信息。
 
-## 5. 待人类完成项（2026-11-14 更新）
+## 5. 早期发布记录及人工验收项（截至 2026-11-25）
+
+以下记录反映当时的发布与验收状态。后续交付见[目标台账](../../GOAL.md)，真机验收使用[当前清单](real-device-acceptance.md)。
 
 | # | 项 | 状态 |
 | --- | --- | --- |
@@ -144,7 +145,7 @@ gh run watch $runId --exit-status
 | 2 | 填 `plugins.updater.pubkey` 与 `endpoints` | ✅ 已完成 |
 | 3 | 配置 Actions secrets | ✅ 已完成（两个 secret 均存在） |
 | 4 | Windows Authenticode 代码签名 | ⬜ **可选、未做**：需购买证书；不做的后果是安装时 SmartScreen 提示「未知发布者」 |
-| 5 | Rust `on_before_exit` 存档握手 | ✅ 代码已落地并有单测；**真机验证**见 `real-device-acceptance.md` §8 全局壳检查（退出握手），不是 T7（T7 是自由装饰） |
+| 5 | Rust `on_before_exit` 存档握手 | ✅ 代码已落地并有单测。真机验证见 `real-device-acceptance.md` §8 全局壳检查（退出握手）。 |
 | 6 | 是否允许启动自动检查 | ⬜ 维持 D-069 的手动检查（不做启动自动检查、不做后台轮询） |
 | 7 | T6 真机自动更新全流程 | ⬜ 需人工执行，载荷与步骤见 `real-device-acceptance.md` §6 / §12 |
 | 8 | T8 keyring 真机验收 | ⬜ 需人工执行，见 `real-device-acceptance.md` §7.5 |

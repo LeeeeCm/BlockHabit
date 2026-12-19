@@ -1,4 +1,5 @@
 import { emptyArchive } from '../testSupport/fixtures'
+import { CONTENT_VERSION } from '../logic/blueprints/manifest'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import {
   createLocalStorageAdapter,
@@ -72,7 +73,7 @@ describe('localStorage adapter', () => {
     expect(loaded!.activeBlueprintId).toBe('castle')
   })
 
-  it('0.2.3 存档在 0.2.4 升级后原样保留（schemaVersion/contentVersion 未变）', async () => {
+  it('加载内容版本 v4 的旧存档时升级内容版本，保留原有数据和设置', async () => {
     const legacy: AppState = {
       ...validState(),
       contentVersion: 4,
@@ -95,6 +96,8 @@ describe('localStorage adapter', () => {
 
     const loaded = (await createLocalStorageAdapter().load()).state
     expect(loaded).not.toBeNull()
+    expect(loaded!.schemaVersion).toBe(legacy.schemaVersion)
+    expect(loaded!.contentVersion).toBe(CONTENT_VERSION)
     expect(loaded!.habits).toEqual(legacy.habits)
     expect(loaded!.checkIns).toEqual(legacy.checkIns)
     expect(loaded!.builds).toEqual(legacy.builds)

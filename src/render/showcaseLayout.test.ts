@@ -126,7 +126,7 @@ describe('buildFootprintMap', () => {
   })
 })
 
-/* ---------------- D-20261111-068 自由装饰模式：布局派生 ---------------- */
+/* ---------------- D-20261127-127 沙盘旋转与布局 ---------------- */
 
 describe('rotateBlocksForRender（90° 象限旋转渲染派生）', () => {
   it('rotation=0 / 4 / -4 原样返回（引用稳定，旧输出逐字节不变）', () => {
@@ -165,7 +165,7 @@ describe('rotateBlocksForRender（90° 象限旋转渲染派生）', () => {
   })
 })
 
-describe('buildRotatedFootprintMap（会话旋转足迹表）', () => {
+describe('buildRotatedFootprintMap（旋转后的占地表）', () => {
   it('空旋转时与旧 buildFootprintMap 完全一致', () => {
     const base = buildFootprintMap(map)
     const rotated = buildRotatedFootprintMap(map)

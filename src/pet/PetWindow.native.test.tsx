@@ -35,7 +35,6 @@ vi.mock('../render/petCanvas', async (original) => ({
 
 let root: Root
 beforeEach(() => {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.useFakeTimers({
     toFake: [
       'performance',
@@ -69,7 +68,6 @@ afterEach(async () => {
   native.events.clear()
   vi.useRealTimers()
   vi.restoreAllMocks()
-  vi.unstubAllGlobals()
 })
 
 const send = (visible: boolean) => native.events.get('pet-visibility')?.({ payload: visible })

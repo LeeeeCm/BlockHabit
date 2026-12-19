@@ -3,8 +3,6 @@ import { renderReact } from '../testSupport/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SelectMenu } from './SelectMenu'
 
-;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-
 const options = [
   { value: 'a', label: '灰岩城堡' },
   { value: 'b', label: '绿意盆栽' }

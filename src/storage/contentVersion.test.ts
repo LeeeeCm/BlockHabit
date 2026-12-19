@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { emptyArchive as baseState } from '../testSupport/fixtures'
 import { describe, expect, it } from 'vitest'
 import {
@@ -10,9 +11,11 @@ import {
 } from './adapter'
 import { serializeState } from '../store/serializeState'
 import { mergeAppState } from '../sync/merge'
+import { currentBuildBlueprintId } from '../logic/blueprint'
 import {
   CONTENT_PACKS,
   CONTENT_PACK_V3_IDS,
+  CONTENT_PACK_V6_IDS,
   CONTENT_VERSION,
   isFutureContentVersion,
   normalizeContentVersion
@@ -45,12 +48,31 @@ describe('内容版本 v6 与 manifest 一致性（D-20261128-131）', () => {
   })
 })
 
-describe('内容版本门（B1 兼容矩阵，v4 → v6）', () => {
-  it('旧存档无 contentVersion：按 1 加载，保存后补写当前版本 6', () => {
+describe('内容版本门（B1 兼容矩阵）', () => {
+  it('旧存档无 contentVersion 时加载并保存为当前内容版本', () => {
     const loaded = loadAndMigrate(baseState())
-    expect(loaded.state?.contentVersion).toBe(6)
+    expect(loaded.state?.contentVersion).toBe(CONTENT_VERSION)
     const saved = serializeState(loaded.state!)
-    expect(saved.contentVersion).toBe(6)
+    expect(saved.contentVersion).toBe(CONTENT_VERSION)
+  })
+
+  it('导入 v3 全落成验收存档后保留积木与展台，继续建造 v6 首座建筑', () => {
+    const legacy = JSON.parse(
+      readFileSync('docs/release/fixtures/all-blueprints-complete.json', 'utf8')
+    )
+    expect(legacy.contentVersion).toBe(3)
+    expect(legacy.completedBlueprintIds).toHaveLength(23)
+    expect(legacy.builds).toHaveLength(2485)
+    expect(legacy.showcasePlacements).toHaveLength(15)
+
+    const imported = prepareImport(legacy)
+    expect(imported).not.toBeNull()
+    const saved = serializeState(imported!)
+    expect(saved.contentVersion).toBe(CONTENT_VERSION)
+    expect(saved.builds).toEqual(legacy.builds)
+    expect(saved.completedBlueprintIds).toEqual(legacy.completedBlueprintIds)
+    expect(saved.showcaseSandboxes?.[0].placements).toEqual(legacy.showcasePlacements)
+    expect(currentBuildBlueprintId(saved.completedBlueprintIds)).toBe(CONTENT_PACK_V6_IDS[0])
   })
 
   it('旧 v3 档（显式 contentVersion=3）：正常读入并升到 6，保存写 6', () => {

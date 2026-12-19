@@ -8,7 +8,6 @@ import * as detectModule from './detect'
  * D-20261213-007 / T-067：usePlatform 共享单一 resize 监听。
  * 多个消费者只挂一个 window resize listener；最后一个卸载时才移除。
  */
-;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 function Probe({ tag }: { tag: string }) {
   const { platform } = usePlatform()

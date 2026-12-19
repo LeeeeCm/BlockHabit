@@ -11,7 +11,6 @@ import { todayKey } from '../../logic/dates'
  * Enter/空格打开聚焦首项；↑↓ 循环；Home/End 跳首尾；Esc 关闭焦点还回按钮；
  * 激活菜单项不得穿透成卡片打卡。
  */
-;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const habit: Habit = {
   id: 'h-menu',

@@ -18,7 +18,6 @@ function mount(watcher: ReactNode) {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.useFakeTimers()
   vi.setSystemTime(new Date(2026, 11, 8, 8))
 })
@@ -31,7 +30,6 @@ afterEach(() => {
   useTimerStore.setState(useTimerStore.getInitialState(), true)
   localStorage.removeItem(FOCUS_SESSIONS_STORAGE_KEY)
   vi.useRealTimers()
-  vi.unstubAllGlobals()
 })
 
 it('shows the current reminder when an unread one from yesterday is still queued', () => {
