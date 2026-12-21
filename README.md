@@ -94,14 +94,15 @@ BlockHabit is a **local-first, account-free, telemetry-free** desktop habit app 
 
 ### 3. Desktop pet
 
-The pet is a separate transparent, always-on-top window (**96×128**) tightened to the character's silhouette, with room for hops and bubbles, so it does not cover the apps below with a large transparent area:
+The pet uses a transparent, always-on-top **96×128** window. On Windows, clicks more than about 10 logical pixels above the resting pet go through to the app underneath. The clickable area expands for hops and progress bubbles.
 
 - **Brick character**: A single rounded brick with one top stud and a simple face. Pet blueprints and the cat / robot forms were removed; old pet-blueprint bricks migrate into your current unfinished building.
 - **DIY colors**: Follow the theme, or choose from 11 approved material colors drawn from the D-067 palette. Arbitrary hex values are not accepted, preserving theme discipline.
 - **Free movement**: Mostly idle, with occasional looks around, stretches, and small hops. When roaming, it hops in its facing direction and turns at screen edges. The cadence is intentionally slow, so it does not pace back and forth constantly.
 - **Size switching**: Small / medium / large scale only the character; the **feet stay anchored**.
 - **Independent right-click panel**: Opens a separate transparent `pet-menu` window (236×252) beside the pet, preferring the right side and flipping to the left when out of bounds. The pet pauses while the panel is open and resumes when it closes. The panel and the settings page share the same size / roaming state.
-- **Interaction**: Drag to move; double-click to open the main window; right-click for the panel. Clicks do not make it jump, avoiding accidental triggers.
+- **Interaction**: Click for today's progress or the remaining focus time. Drag to move, double-click to open the main window, or right-click for the panel.
+- **Companion modes**. Quiet stays put and responds to clicks. Companion (default) reacts to scheduled reminders and pauses during focus. Lively adds double hops and daytime nudges for unscheduled habits, at most twice per day and at least an hour apart. Turn off reminders to mute proactive bubbles.
 - **Check-in sync**: The main window syncs today's completion count via `pet-config`. When the count increases, the pet hops once and shows a brief bubble; it never writes a check-in automatically.
 - **Position**: Stored only on the local device and clamped to the current monitor's work area; never enters the synced save.
 
@@ -357,3 +358,9 @@ Pet blueprints were removed so the gallery only contains buildings. Any bricks y
 ## License
 
 [MIT](LICENSE)
+
+### Interval habits and reviews
+
+Choose **Interval** when creating or editing a habit. Set the first date and a cycle of 2–365 calendar days. For example, start on December 31 and choose 2 days to schedule December 31, January 2 and January 4. A missed day leaves future dates unchanged. Off days do not consume repair blocks. The Today list shows the next date for resting interval habits.
+
+For CSV imports, use the columns `name,frequency,interval_days,start_date` and a row such as `Running,interval,2,2026-12-31`. Older builds treat interval habits as daily, so use an updated build on each synced device.

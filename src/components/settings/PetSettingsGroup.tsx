@@ -12,6 +12,7 @@ interface Props {
 
 /** 桌宠设置分组（D-20261124-091/094/098；D-20261127-125 只保留积木桌宠）。 */
 export function PetSettingsGroup({ settings, t, onUpdateSettings }: Props) {
+  const mode = settings.petMode ?? 'companion'
   return (
     <div id="pet-settings">
       <Group title={t.settings.petGroupTitle} collapsible defaultOpen>
@@ -19,20 +20,41 @@ export function PetSettingsGroup({ settings, t, onUpdateSettings }: Props) {
           <label>{t.settings.petLabel}</label>
           <SelectionGroup>
             <button
-              className={settings.enablePet === true ? 'active' : ''}
+              className={settings.enablePet !== false ? 'active' : ''}
               onClick={() => onUpdateSettings({ enablePet: true })}
             >
               {t.settings.petOn}
             </button>
             <button
-              className={settings.enablePet !== true ? 'active' : ''}
+              className={settings.enablePet === false ? 'active' : ''}
               onClick={() => onUpdateSettings({ enablePet: false })}
             >
               {t.settings.petOff}
             </button>
           </SelectionGroup>
           <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)', marginTop: 3 }}>
-            {t.settings.petHint}
+            {t.pet.hint}
+          </div>
+        </div>
+
+        <div className="field" style={{ marginBottom: 12 }}>
+          <label>{t.pet.mode}</label>
+          <SelectionGroup>
+            {(['quiet', 'companion', 'lively'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={mode === value}
+                className={mode === value ? 'active' : ''}
+                onClick={() => onUpdateSettings({ petMode: value })}
+              >
+                {t.pet[value]}
+              </button>
+            ))}
+          </SelectionGroup>
+          <div role="status" style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)' }}>
+            {t.pet[`${mode}Hint`]}
+            {mode !== 'quiet' && settings.remindersEnabled === false && <div>{t.pet.muted}</div>}
           </div>
         </div>
 

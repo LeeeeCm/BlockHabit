@@ -177,6 +177,22 @@ describe('HabitRow Mobile interaction & touch feedback', () => {
     unmount()
   })
 
+  it('完成卡片的撤销确认面板脱离卡片层叠上下文，取消后正常关闭', () => {
+    const { container, unmount } = render(
+      <HabitRow habit={standardHabit} done streak={1} day={todayKey()} />
+    )
+    try {
+      act(() => container.querySelector<HTMLButtonElement>('.status-btn')!.click())
+      const panel = container.querySelector('.sheet-panel')!
+      expect(panel).not.toBeNull()
+      expect(panel.closest('.habit-card')).toBeNull()
+      act(() => panel.querySelector<HTMLButtonElement>('.btn.ghost')!.click())
+      expect(container.querySelector('.sheet-panel')).toBeNull()
+    } finally {
+      unmount()
+    }
+  })
+
   it('verifies active press animation or CSS class', () => {
     const { container, unmount } = render(
       <HabitRow habit={standardHabit} done={false} streak={1} day={todayKey()} />

@@ -42,4 +42,5 @@ serde_json = "1"
 # default-features = false + windows-native，只额外拉 windows-sys 与 byteorder，不引入 Linux/Apple 后端。
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Graphics_Gdi"] }
 

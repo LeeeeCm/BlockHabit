@@ -59,7 +59,7 @@ export function HabitRowHeader({
               : missed
                 ? t.today.weekMissed
                 : running
-                  ? t.today.timingTooltip
+                  ? t.growth.counting
                   : ended
                     ? t.today.checkInTooltip
                     : isFocus

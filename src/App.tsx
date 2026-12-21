@@ -1,3 +1,4 @@
+import { FocusRest } from './app/FocusRest'
 import { SelectionGroup } from './components/SelectionGroup'
 import { usePageTab } from './app/usePageTab'
 import { clearCubeSpriteCache } from './render/isoCube'
@@ -8,9 +9,9 @@ import { TimerWatcher } from './app/TimerWatcher'
 import { TitleBar } from './app/TitleBar'
 import { TraySync } from './app/TraySync'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { listen, emitTo } from '@tauri-apps/api/event'
+import { listen } from '@tauri-apps/api/event'
 import { setPetVisible } from './platform/petWindow'
-import type { PetConfig } from './pet/types'
+import { PetSync } from './app/PetSync'
 import { normalizePetColor } from './pet/types'
 import { initPersistence, useAppStore, forceFlush, isDemoMode } from './store/appStore'
 import { cacheAppearance } from './platform/appearance'
@@ -64,11 +65,11 @@ export default function App() {
   const day = useTodayKey()
   // 桌宠完成度口径 = 今日应做（D-20261213-007：休息日不计入分母）
   const activeHabits = useMemo(() => dueHabits(habits, day), [habits, day])
-  const petDone = useMemo(
-    () => activeHabits.filter((h) => habitMetOnDay(h, checkIns, day)).length,
+  const unfinished = useMemo(
+    () => activeHabits.filter((h) => !habitMetOnDay(h, checkIns, day)),
     [activeHabits, checkIns, day]
   )
-  const hasUnfinishedToday = petDone < activeHabits.length
+  const hasUnfinishedToday = unfinished.length > 0
 
   const bp = getBlueprint(activeBlueprintId)
   const placedCount = useMemo(
@@ -98,9 +99,6 @@ export default function App() {
 
   // D-20261124-091：桌宠可见性与配置由主窗驱动；pet 窗口只负责绘制与交互。
   const enablePet = useAppStore((s) => s.settings.enablePet !== false)
-  const petSize = useAppStore((s) => s.settings.petSize ?? 'medium')
-  const petRoam = useAppStore((s) => s.settings.petRoam !== false)
-  const petColor = useAppStore((s) => s.settings.petColor)
   useEffect(() => {
     if (!inTauri) return
     // 窗口由 Tauri 配置创建；个别启动时序下首个 invoke 可能早于 pet 窗口就绪，补一次重试。
@@ -108,23 +106,6 @@ export default function App() {
     const retry = window.setTimeout(() => void setPetVisible(enablePet), 800)
     return () => window.clearTimeout(retry)
   }, [enablePet])
-  useEffect(() => {
-    if (!inTauri || !enablePet) return
-    const config: PetConfig = {
-      size: petSize,
-      roam: petRoam,
-      color: petColor,
-      done: petDone,
-      total: activeHabits.length
-    }
-    const send = () => {
-      void emitTo('pet', 'pet-config', config).catch(() => {})
-      void emitTo('pet-menu', 'pet-config', config).catch(() => {})
-    }
-    send()
-    const late = window.setTimeout(send, 600)
-    return () => window.clearTimeout(late)
-  }, [enablePet, petSize, petRoam, petColor, petDone, activeHabits.length])
   useEffect(() => {
     if (!inTauri) return
     let disposed = false
@@ -301,7 +282,7 @@ export default function App() {
   ]
   // 水合门（D-20261110-056）：读档完成前不渲染空态，避免「空态一闪 → 真实习惯」的闪变
   if (!ready) {
-    return <div className="app" aria-busy="true" />
+    return <div className="app" aria-busy="true" role="status" aria-label="BlockHabit" />
   }
 
   return (
@@ -360,7 +341,11 @@ export default function App() {
         />
       )}
       {inTauri && <TraySync />}
+      {inTauri && enablePet && (
+        <PetSync day={day} total={activeHabits.length} unfinished={unfinished} />
+      )}
       <TimerWatcher />
+      <FocusRest />
       <ReminderWatcher />
       <main
         data-page-enter={enter || undefined}
@@ -440,7 +425,11 @@ export default function App() {
           showReminderToast(text, 2400)
         }}
       />
-      {reminderToast && <div className="toast">{reminderToast}</div>}
+      {reminderToast && (
+        <div key={reminderToast} className="toast" role="status">
+          {reminderToast}
+        </div>
+      )}
     </div>
   )
 }

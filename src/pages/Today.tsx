@@ -1,3 +1,4 @@
+import { UpcomingIntervals } from './today/UpcomingIntervals'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTransient } from '../platform/useTransient'
 import type { CheckInResult, Habit, HabitPeriod } from '../types'
@@ -412,6 +413,12 @@ export default memo(function Today({
           />
         )}
 
+        <UpcomingIntervals
+          habits={active}
+          day={day}
+          running={runningHabitIds}
+          onEdit={handleEdit}
+        />
         {archived.length > 0 && (
           <TodayArchiveSection
             archived={archived}

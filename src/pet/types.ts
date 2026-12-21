@@ -1,5 +1,6 @@
 /** 桌宠角色尺寸与材质色（D-20261127-125：只保留积木桌宠一种形态） */
 export type PetSize = 'small' | 'medium' | 'large'
+export type PetMode = 'quiet' | 'companion' | 'lively'
 
 /**
  * 可用材质色（全部来自 D-067 已批准的蓝图调色板，不新增色相）。
@@ -39,6 +40,13 @@ export interface PetConfig {
   color?: string
   done: number
   total: number
+  mode?: PetMode
+  language?: 'zh' | 'en'
+  day?: string
+  reminders?: boolean
+  due?: { count: number; firedAt: number }
+  focus?: { endsAt: number; ready: boolean; restUntil?: number }
+  nudgeAt?: number
 }
 
 export const DEFAULT_PET_CONFIG: PetConfig = {

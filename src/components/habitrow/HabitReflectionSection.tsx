@@ -135,6 +135,7 @@ export function HabitReflectionSection({
         <button
           type="button"
           ref={summaryRef}
+          className="habit-reflection-summary"
           onClick={onStartEdit}
           style={{
             fontSize: 'var(--fs-small)',
@@ -183,7 +184,10 @@ export function HabitReflectionSection({
             </span>
           )}
           <IconNote size={13} style={{ color: 'var(--ink-2)', flexShrink: 0 }} />
-          <span style={{ fontStyle: todayCheckIn?.note ? 'normal' : 'italic' }}>
+          <span
+            title={todayCheckIn?.note}
+            style={{ fontStyle: todayCheckIn?.note ? 'normal' : 'italic' }}
+          >
             {todayCheckIn?.note || t.today.addReflectionPlaceholder}
           </span>
         </button>

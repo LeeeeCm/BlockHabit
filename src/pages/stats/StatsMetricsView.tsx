@@ -113,7 +113,9 @@ export const StatsMetricsView = memo(function StatsMetricsView({
               </div>
               <div style={{ fontSize: 'var(--fs-small)', color: 'var(--ink-2)' }}>
                 {habit.frequency.type === 'daily'
-                  ? t.today.freqDaily
+                  ? habit.frequency.interval
+                    ? t.growth.cadence(habit.frequency.interval.days)
+                    : t.today.freqDaily
                   : habit.frequency.type === 'weekly'
                     ? t.today.freqWeekly(habit.frequency.times)
                     : t.today.freqCustom(

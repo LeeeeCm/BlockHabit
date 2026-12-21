@@ -17,6 +17,7 @@ export function EveningNudgeConsent({
   const { t } = useI18n()
   return (
     <div
+      className="nudge-consent"
       style={{
         margin: '10px 0 6px',
         padding: '12px 16px',

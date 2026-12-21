@@ -30,6 +30,7 @@
 
 .habit-card {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   padding: 15px 15px 14px;
   cursor: pointer;
@@ -44,6 +45,41 @@
 /* D-20261213-006：悬停不再位移、不叠阴影，只加深描边 */
 .habit-card:hover {
   border-color: color-mix(in srgb, var(--ink) 18%, var(--line));
+}
+
+/* D-20261221-008：按完成态的实际行盒预留空间，标题换行与主动编辑仍可增高。 */
+.habit-details {
+  --small-line: calc(var(--fs-small) * 1.55);
+  --meta-row: calc(4px + var(--small-line));
+  --action-row: calc(8px + var(--small-line) + 8px);
+  --note-row: 0px;
+  --counter-row: 0px;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(var(--meta-row) + var(--note-row) + var(--action-row) + var(--counter-row));
+}
+.habit-details[data-note] {
+  --note-row: var(--meta-row);
+}
+.habit-details[data-kind='counter'] {
+  /* 数值行、进度条及上下间距 */
+  --counter-row: calc(8px + var(--small-line) + 6px + 5px + 6px);
+}
+.habit-card.mobile .habit-details[data-kind='focus'] {
+  --action-row: calc(6px + 44px);
+}
+.habit-meta {
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+  margin-top: 4px;
+}
+.habit-meta,
+.habit-reflection-summary > span > span,
+.habit-reflection-summary > span:last-child {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 菜单打开时卡片抬升叠放上下文，避免被后续卡片盖住菜单（D-20261213-002 补充） */

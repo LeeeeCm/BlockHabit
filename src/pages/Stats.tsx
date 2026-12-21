@@ -1,3 +1,4 @@
+import { PeriodReview } from './stats/PeriodReview'
 import { SelectionGroup } from '../components/SelectionGroup'
 import { useEffect, useMemo, useState } from 'react'
 import { useTransient } from '../platform/useTransient'
@@ -7,7 +8,7 @@ import { useTodayKey } from '../logic/useTodayKey'
 import { parseKey, todayKey } from '../logic/dates'
 import { GuideTip } from '../components/GuideTip'
 import { MemorabiliaDialog } from '../components/MemorabiliaDialog'
-import { IconNote, IconStats } from '../components/Icons'
+import { IconEcho, IconNote, IconStats } from '../components/Icons'
 import { useI18n } from '../i18n'
 import { triggerHaptic } from '../platform'
 import { downloadBlob } from '../platform/download'
@@ -28,7 +29,7 @@ export default function Stats() {
   const applyRepairBrick = useAppStore((s) => s.useRepairBrick)
   const toggleCheckInStar = useAppStore((s) => s.toggleCheckInStar)
 
-  const [selectedView, setViewMode] = useState<'metrics' | 'chronicle'>()
+  const [selectedView, setViewMode] = useState<'metrics' | 'chronicle' | 'review'>()
   const viewMode = selectedView ?? 'metrics'
   const [searchQuery, setSearchQuery] = useState('')
   const [filterHabitId, setFilterHabitId] = useState<string>('all')
@@ -207,9 +208,21 @@ export default function Stats() {
             <IconNote size={14} />
             <span>{t.stats.tabChronicle}</span>
           </button>
+          <button
+            type="button"
+            aria-pressed={viewMode === 'review'}
+            className={'apple-segmented-item' + (viewMode === 'review' ? ' active' : '')}
+            onClick={() => {
+              triggerHaptic('selection')
+              setViewMode('review')
+            }}
+          >
+            <IconEcho size={14} />
+            <span>{t.growth.review}</span>
+          </button>
         </SelectionGroup>
 
-        {!filteringChronicle && (
+        {viewMode !== 'review' && !filteringChronicle && (
           <StatsEchoCapsule echoEntry={echoEntry} echoDaysAgo={echoDaysAgo} habits={habits} />
         )}
 
@@ -225,7 +238,9 @@ export default function Stats() {
         )}
 
         <div key={viewMode} className={selectedView ? 'motion-section' : undefined}>
-          {viewMode === 'metrics' ? (
+          {viewMode === 'review' ? (
+            <PeriodReview habits={habits} checks={checkIns} today={today} />
+          ) : viewMode === 'metrics' ? (
             <StatsMetricsView
               t={t}
               habits={habits}
@@ -271,6 +286,7 @@ export default function Stats() {
                 showToast(t.stats.repairSuccessToast(repairTarget.habitName), 2500)
               } else {
                 const reasonToast: Record<string, string> = {
+                  'rest-day': t.today.restDay,
                   'no-bricks': t.stats.repairNoBricksToast,
                   already: t.stats.repairAlreadyToast,
                   'no-habit': t.stats.repairNoHabitToast,

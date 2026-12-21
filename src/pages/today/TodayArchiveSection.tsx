@@ -48,7 +48,9 @@ export function TodayArchiveSection({
                 <div style={{ fontSize: 'var(--fs-subhead)', color: 'var(--ink-2)' }}>{h.name}</div>
                 <div style={{ fontSize: 'var(--fs-small)', color: 'var(--ink-2)', opacity: 0.7 }}>
                   {h.frequency.type === 'daily'
-                    ? t.today.freqDaily
+                    ? h.frequency.interval
+                      ? t.growth.cadence(h.frequency.interval.days)
+                      : t.today.freqDaily
                     : h.frequency.type === 'weekly'
                       ? t.today.freqWeekly(h.frequency.times)
                       : t.today.freqCustom(

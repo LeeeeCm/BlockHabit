@@ -1,3 +1,4 @@
+import { nextIntervalDay, intervalDue, intervalOf, type Interval } from './habitFrequency'
 import type { CheckIn, Habit } from '../types'
 import { dateKey } from './dates'
 import {
@@ -40,6 +41,8 @@ function hasDay(days: HabitDays, dayNo: number): boolean {
 
 /** 该日是否应执行（daily / weekly 恒为是；custom 看星期） */
 function dueOn(habit: Habit, dayNo: number): boolean {
+  const interval = intervalOf(habit.frequency)
+  if (interval) return intervalDue(interval, dayNo)
   return habit.frequency.type !== 'custom' || habit.frequency.days.includes(weekdayOf(dayNo))
 }
 
@@ -118,8 +121,33 @@ function weeklyCurrent(days: HabitDays, times: number, todayNo: number): number 
   return streak
 }
 
+// 仅遍历有记录的日序号，跳过计划外记录。今天还没结束，不算漏打。
+function intervalRun(days: HabitDays, interval: Interval, todayNo: number, best = false) {
+  const start = dayNumberOf(interval.start)
+  const step = interval.days
+  let expected = start + Math.floor((todayNo - start) / step) * step
+  if (expected === todayNo && !hasDay(days, todayNo)) expected -= step
+  let run = 0,
+    longest = 0
+  for (let i = lastAtOrBefore(days.numbers, todayNo); i >= 0; i--) {
+    const n = days.numbers[i]
+    if (n < start) break
+    if ((n - start) % step !== 0) continue
+    if (n !== expected) {
+      if (!best) break
+      run = 0
+    }
+    run++
+    longest = Math.max(longest, run)
+    expected = n - step
+  }
+  return longest
+}
+
 function streakAt(habit: Habit, days: HabitDays, todayNo: number): number {
   if (days.keys.length === 0) return 0
+  const interval = intervalOf(habit.frequency)
+  if (interval) return intervalRun(days, interval, todayNo)
   if (habit.frequency.type === 'daily') return dailyCurrent(days, todayNo)
   if (habit.frequency.type === 'custom') {
     const due = dueCounterOf(habit.frequency.days)
@@ -171,10 +199,13 @@ export function currentStreakWithResilience(
   if (!enableGentleDecay) return classic()
   if (days.keys.length === 0) return { streak: 0, inRestPeriod: false, missedDays: 0 }
 
-  // 按"昨日是否应执行日"判定（daily 恒为应执行；custom 休息日不算遗漏）
-  const yesterdayNo = todayNo - 1
-  const dayBeforeNo = todayNo - 2
-  const doneToday = hasDay(days, todayNo)
+  // 按上一次应执行日判定。间隔习惯按周期回溯，休息日不算遗漏。
+  const interval = intervalOf(habit.frequency)
+  const step = interval?.days ?? 1
+  const nextDue = interval ? nextIntervalDay(interval, todayNo) : todayNo
+  const yesterdayNo = nextDue - step
+  const dayBeforeNo = yesterdayNo - step
+  const doneToday = nextDue === todayNo && hasDay(days, todayNo)
   const missedYesterday = dueOn(habit, yesterdayNo) && !hasDay(days, yesterdayNo)
   const doneDayBefore = !dueOn(habit, dayBeforeNo) || hasDay(days, dayBeforeNo)
 
@@ -214,6 +245,8 @@ export function bestStreak(habit: Habit, checkIns: CheckIn[]): number {
   const days = streakDaysOf(checkIns, habit)
   const nos = days.numbers
   if (nos.length === 0) return 0
+  const interval = intervalOf(habit.frequency)
+  if (interval) return intervalRun(days, interval, nos[nos.length - 1], true)
 
   if (habit.frequency.type === 'custom') {
     const due = dueCounterOf(habit.frequency.days)

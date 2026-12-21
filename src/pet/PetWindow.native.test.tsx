@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { paintPet } from '../render/petCanvas'
 import { PetWindow } from './PetWindow'
+import * as petWindow from '../platform/petWindow'
 
 const native = vi.hoisted(() => ({
   visible: vi.fn<() => Promise<boolean>>(),
@@ -71,6 +72,31 @@ afterEach(async () => {
 })
 
 const send = (visible: boolean) => native.events.get('pet-visibility')?.({ payload: visible })
+
+it('头顶区域随尺寸和气泡切换，气泡到期收回，连续帧不重复设置', async () => {
+  const setTop = vi.spyOn(petWindow, 'setPetHitTop').mockResolvedValue(undefined)
+  await act(async () => root.render(<PetWindow />))
+  const advance = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms)
+    })
+  advance(100)
+  const medium = setTop.mock.calls[0][0]
+  expect(medium).toBeGreaterThan(0)
+  const update = (done: number) =>
+    native.events.get('pet-config')?.({
+      payload: { done, total: 5, roam: false, size: 'small' }
+    })
+  update(0)
+  advance(100)
+  const small = setTop.mock.calls[1][0]
+  expect(small).toBeGreaterThan(medium)
+  update(1)
+  advance(2500)
+  expect(setTop.mock.calls).toEqual([[medium], [small], [0]])
+  advance(200)
+  expect(setTop.mock.calls).toEqual([[medium], [small], [0], [small]])
+})
 
 it('WebView2 页面未报告隐藏时，原生隐藏仍取消绘制与唤醒，显示后恢复', async () => {
   expect(document.hidden).toBe(false)
@@ -154,4 +180,68 @@ it('进度增加只跳一次，2.6 秒气泡到期后重绘清除，同一进度
   advance(100)
   expect(vi.mocked(ctx.fillText).mock.calls.length).toBe(bubbleCount)
   expect(vi.mocked(paintPet).mock.calls.at(-1)?.[1].mood).toBe('idle')
+})
+
+it('提醒时保留睁眼表情，关闭再打开同一条待办不重复打扰', async () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0)
+  await act(async () => root.render(<PetWindow />))
+  const ctx = document.createElement('canvas').getContext('2d')!
+  const due = { count: 1, firedAt: Date.now() }
+  const config = (visible: boolean) =>
+    native.events.get('pet-config')?.({
+      payload: { done: 0, total: 1, roam: false, size: 'medium', due: visible ? due : undefined }
+    })
+  act(() => {
+    config(true)
+    vi.advanceTimersByTime(2500)
+  })
+  const frames = vi.mocked(paintPet).mock.calls.map(([, frame]) => frame)
+  expect(frames.some((f) => f.mood === 'ready')).toBe(true)
+  expect(frames.some((f) => f.mood === 'ready' && f.blinking)).toBe(false)
+  act(() => {
+    config(false)
+    vi.advanceTimersByTime(100)
+  })
+  vi.mocked(ctx.fillText).mockClear()
+  act(() => {
+    config(true)
+    vi.advanceTimersByTime(300)
+  })
+  expect(ctx.fillText).not.toHaveBeenCalled()
+})
+
+it('拖动和点按分开，安静模式点按也回应，双击仍打开主窗', async () => {
+  const open = vi.spyOn(petWindow, 'petOpenMain').mockResolvedValue()
+  await act(async () => root.render(<PetWindow />))
+  const canvas = vi.mocked(HTMLCanvasElement.prototype.getContext).mock
+    .contexts[0] as HTMLCanvasElement
+  const ctx = canvas.getContext('2d')!
+  const fire = (type: string, x = 10) =>
+    canvas.dispatchEvent(new MouseEvent(type, { screenX: x, button: 0 }))
+  act(() => {
+    native.events.get('pet-config')?.({
+      payload: { done: 1, total: 2, roam: true, mode: 'quiet', size: 'medium' }
+    })
+    fire('pointerdown')
+    fire('pointermove', 80)
+    fire('pointerup', 80)
+    vi.advanceTimersByTime(100)
+  })
+  expect(ctx.fillText).not.toHaveBeenCalled()
+  act(() => {
+    fire('pointerdown')
+    fire('pointerup')
+    vi.advanceTimersByTime(100)
+  })
+  expect(ctx.fillText).toHaveBeenCalledWith('1/2', 48, 18)
+  expect(open).not.toHaveBeenCalled()
+  act(() => {
+    fire('pointerdown')
+    fire('pointerup')
+    vi.advanceTimersByTime(15000)
+  })
+  expect(open).toHaveBeenCalledTimes(1)
+  const frames = vi.mocked(paintPet).mock.calls.map(([, frame]) => frame)
+  expect(frames.some((f) => f.blinking)).toBe(true)
+  expect(frames.some((f) => f.pose?.turn)).toBe(false)
 })

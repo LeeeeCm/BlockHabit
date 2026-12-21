@@ -78,7 +78,7 @@ export const today = {
   undoConfirmTitle: '撤销打卡',
   undoConfirmBody: '撤销后今日打卡将被移除，对应积木回收，连击与全勤奖励同步重算。确定撤销吗？',
   undoConfirmAction: '撤销打卡',
-  timingTooltip: '倒计时进行中',
+  timingTooltip: '专注到点，待确认',
   completedPill: '已完成',
   readyToFinish: '已满 80%，可直接完成打卡',
   fullCard: {

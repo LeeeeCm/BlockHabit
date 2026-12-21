@@ -16,7 +16,12 @@ import { useI18n } from '../i18n'
  */
 export function TimerWatcher() {
   const { t } = useI18n()
-  const [toast, showToast] = useTransient<string>(5200)
+  const [toast, showToast] = useTransient<{ habitId: string; notifiedAt: number; msg: string }>(
+    5200
+  )
+  const activeToast = useTimerStore(
+    (s) => !!toast && s.sessions[toast.habitId]?.notifiedAt === toast.notifiedAt
+  )
   const hasSession = useTimerStore((s) => Object.keys(s.sessions).length > 0)
   const canReadHabits = useAppStore((s) => s.hydrated && !s.needsUpgrade && !s.loadFailed)
   // 长生命周期 interval 里读最新引用：语言/习惯变化不需要重建定时器
@@ -42,7 +47,7 @@ export function TimerWatcher() {
         // 先落盘再去弹：即使进程立刻被杀，重开也不会重复通知
         useTimerStore.getState().markNotified(plan.habitId, plan.notifiedAt)
         const msg = tRef.current.focusCompanion.notificationBody(habit.name)
-        toastRef.current(msg, 5200)
+        toastRef.current({ ...plan, msg }, 5200)
         void notify('BlockHabit', msg)
       }
     }
@@ -51,10 +56,12 @@ export function TimerWatcher() {
     return () => window.clearInterval(timer)
   }, [canReadHabits, hasSession])
 
-  if (!toast) return null
+  if (!toast || !activeToast) return null
   return (
     <div
       className="toast"
+      key={toast.habitId + toast.notifiedAt}
+      role="status"
       style={{
         bottom: 150,
         maxWidth: '80vw',
@@ -75,7 +82,7 @@ export function TimerWatcher() {
       >
         <IconCheck size={14} />
       </span>
-      {toast}
+      {toast.msg}
     </div>
   )
 }

@@ -1,3 +1,5 @@
+import { earnedMinutes, restRemaining, type FocusPlan as Plan } from '../logic/focusPlan'
+import { scheduleRest } from '../app/FocusRest'
 import { useCallback, useEffect, useRef, useState, memo } from 'react'
 import { useInlineEditorFocus } from './useInlineEditorFocus'
 import { usePlatform, triggerHaptic } from '../platform'
@@ -173,16 +175,20 @@ export const HabitRow = memo(function HabitRow({
   const running = isFocus && !!session && elapsed < sessionTargetMs
   const ended = isFocus && !!session && elapsed >= sessionTargetMs
   const progressRatio = sessionTargetMs > 0 ? elapsed / sessionTargetMs : 1
-  const actualMinutes = Math.max(1, Math.round(elapsed / 60_000))
+  const actualMinutes = session ? earnedMinutes(session, now) : 1
   /** 到点确认入账时长：含摆件延长的会话有效目标（D-20261213-001） */
-  const endedMinutes = Math.max(1, Math.round(sessionTargetMs / 60_000))
+  const endedMinutes = Math.max(
+    1,
+    Math.round((sessionTargetMs + (session?.plan?.confirmedMs ?? 0)) / 60_000)
+  )
 
   const isDueToday = isHabitDueOnDay(habit, day)
-  const isRestDay = !done && habit.frequency.type === 'custom' && !isDueToday
+  const isRestDay = !done && !isDueToday
   // D-20261213-002：元信息只保留有信息量的项 —— 时段（=分组标题）、专注时长（=开始按钮）、
   // 量化目标（=进度数值）、「瞬时打卡」（=默认）全部不再重复；「每天」也不占行。
   const freqLabel = (() => {
-    if (habit.frequency.type === 'daily') return ''
+    if (habit.frequency.type === 'daily')
+      return habit.frequency.interval ? t.growth.cadence(habit.frequency.interval.days) : ''
     if (habit.frequency.type === 'weekly') {
       return habit.kind === 'counter'
         ? t.today.freqWeekly(habit.frequency.times)
@@ -196,6 +202,10 @@ export const HabitRow = memo(function HabitRow({
     return t.today.freqCustom(days.map((d) => t.common.weekdaysShort[d - 1]))
   })()
   const meta = [
+    ended ? t.today.timingTooltip : '',
+    session?.plan && session.plan.rounds > 1
+      ? t.growth.round(session.plan.round, session.plan.rounds)
+      : '',
     habit.category ? `#${habit.category}` : '',
     freqLabel,
     inRestPeriod && !done ? t.today.inRestPeriod : '',
@@ -206,12 +216,14 @@ export const HabitRow = memo(function HabitRow({
     .filter(Boolean)
     .join(' · ')
   function performCheckIn(actualMins?: number, noteText?: string) {
+    if (isFocus && session && useTimerStore.getState().sessions[habit.id] !== session) return
     const verdict = canCheckInHabit(habit, todayCheckIns, day, weekCount)
     if (!verdict.ok) return
     const res = checkIn(habit.id, actualMins, noteText)
     // 被规则拒绝（如快速双击的第二击）：无震动、无音效、无浮标、不触发成功提示
     if (res.reason) return
     triggerHaptic('medium')
+    if (session?.plan?.finishBreak && res.checkInId) scheduleRest(habit.id, res.checkInId)
     cancelTimer(habit.id)
     setShowEarlyConfirm(false)
     playSnapSound()
@@ -284,12 +296,12 @@ export const HabitRow = memo(function HabitRow({
     }
     performCheckIn()
   }
-  function handleStartFocus() {
+  function handleStartFocus(ms = targetMs, plan?: Plan) {
     const verdict = canCheckInHabit(habit, todayCheckIns, day, weekCount)
     if (!verdict.ok) return
     // 立即对齐时钟：避免首帧用挂载时的旧 now 显示错误的已计时长
     setNow(Date.now())
-    startTimer(habit.id, targetMs)
+    startTimer(habit.id, ms, plan)
     setPulse(true)
     scheduleFeedbackReset(300)
   }
@@ -415,7 +427,7 @@ export const HabitRow = memo(function HabitRow({
       : 'var(--ink-2)'
   const remainingMs = session ? Math.max(0, sessionTargetMs - elapsed) : 0
 
-  return (
+  const card = (
     <div
       id={domId}
       className={`card habit-card${habit.pinned ? ' pinned' : ''}${isMobile ? ' mobile' : ''}`}
@@ -482,136 +494,153 @@ export const HabitRow = memo(function HabitRow({
         )}
         {habit.name}
       </div>
-      {meta && (
-        <div style={{ fontSize: 'var(--fs-small)', color: 'var(--ink-2)', marginTop: 4 }}>
-          {meta}
-        </div>
-      )}
-      {habit.note ? (
-        <div
+      <div
+        className="habit-details"
+        data-kind={habit.kind}
+        data-note={habit.note ? 'true' : undefined}
+      >
+        {meta && (
+          <div className="habit-meta" title={meta}>
+            {meta}
+          </div>
+        )}
+        {habit.note ? (
+          <div
+            style={{
+              fontSize: 'var(--fs-small)',
+              color: 'var(--ink-2)',
+              opacity: 0.75,
+              marginTop: 4,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            {habit.note}
+          </div>
+        ) : null}
+
+        {floatingPill && <div className="checkin-float-pill">{floatingPill}</div>}
+
+        {done && drop?.placed && (
+          <CardBlockDrop
+            key={drop.checkInId}
+            block={drop.placed}
+            bonus={drop.bonus}
+            onFinish={clearDrop}
+          />
+        )}
+        {/* 常驻 polite 朗读区：卡内落块时朗读「+1 积木」（画布本身 aria-hidden） */}
+        <span
+          aria-live="polite"
           style={{
-            fontSize: 'var(--fs-small)',
-            color: 'var(--ink-2)',
-            opacity: 0.75,
-            marginTop: 4,
+            position: 'absolute',
+            width: 1,
+            height: 1,
+            padding: 0,
+            margin: -1,
             overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap'
+            clip: 'rect(0, 0, 0, 0)',
+            whiteSpace: 'nowrap',
+            border: 0
           }}
         >
-          {habit.note}
-        </div>
-      ) : null}
+          {drop?.placed ? t.blockDrop.plusOne : ''}
+        </span>
 
-      {floatingPill && <div className="checkin-float-pill">{floatingPill}</div>}
-
-      {done && drop?.placed && (
-        <CardBlockDrop
-          key={drop.checkInId}
-          block={drop.placed}
-          bonus={drop.bonus}
-          onFinish={clearDrop}
-        />
-      )}
-      {/* 常驻 polite 朗读区：卡内落块时朗读「+1 积木」（画布本身 aria-hidden） */}
-      <span
-        aria-live="polite"
-        style={{
-          position: 'absolute',
-          width: 1,
-          height: 1,
-          padding: 0,
-          margin: -1,
-          overflow: 'hidden',
-          clip: 'rect(0, 0, 0, 0)',
-          whiteSpace: 'nowrap',
-          border: 0
-        }}
-      >
-        {drop?.placed ? t.blockDrop.plusOne : ''}
-      </span>
-
-      {moodPickerOpen && (
-        <MoodPickerDialog
-          mood={moodVal}
-          moodNote={moodNoteVal}
-          onClose={() => setMoodPickerOpen(false)}
-          onPickMood={(next) => {
-            setMoodNoteVal(undefined)
-            setMoodVal(next ?? undefined)
-          }}
-          onPickNote={(note) => {
-            if (!note.trim()) {
+        {moodPickerOpen && (
+          <MoodPickerDialog
+            mood={moodVal}
+            moodNote={moodNoteVal}
+            onClose={() => setMoodPickerOpen(false)}
+            onPickMood={(next) => {
               setMoodNoteVal(undefined)
-              return
-            }
-            setMoodVal(undefined)
-            setMoodNoteVal(note.trim())
-          }}
-        />
-      )}
+              setMoodVal(next ?? undefined)
+            }}
+            onPickNote={(note) => {
+              if (!note.trim()) {
+                setMoodNoteVal(undefined)
+                return
+              }
+              setMoodVal(undefined)
+              setMoodNoteVal(note.trim())
+            }}
+          />
+        )}
 
-      {isCounter && (
-        <HabitCounterSection
-          counterVal={counterVal}
-          targetVal={targetVal}
-          counterRatio={counterRatio}
-          done={done}
-          stepVal={stepVal}
-          unit={habit.unit}
-          isMobile={isMobile}
-          onStepDown={handleStepDown}
-          onStepUp={handleStepUp}
-          onStopCardClick={stopCardClick}
-        />
-      )}
-
-      {done && todayCheckIn && (
-        <div ref={reflectionRef}>
-          <HabitReflectionSection
-            t={t}
-            todayCheckIn={todayCheckIn}
-            editingNote={editingNote}
-            noteVal={noteVal}
-            moodVal={moodVal}
-            moodNoteVal={moodNoteVal}
-            starVal={starVal}
-            summaryRef={noteFocus.triggerRef}
-            onStartEdit={handleStartEditNote}
-            onToggleMood={handleToggleMood}
-            onToggleStar={handleToggleStar}
-            onOpenMoodPicker={() => setMoodPickerOpen(true)}
-            onNoteChange={handleNoteChange}
-            onNoteKeyDown={handleNoteKeyDown}
-            onCommit={commitNote}
+        {isCounter && (
+          <HabitCounterSection
+            counterVal={counterVal}
+            targetVal={targetVal}
+            counterRatio={counterRatio}
+            done={done}
+            stepVal={stepVal}
+            unit={habit.unit}
+            isMobile={isMobile}
+            onStepDown={handleStepDown}
+            onStepUp={handleStepUp}
             onStopCardClick={stopCardClick}
           />
-        </div>
-      )}
+        )}
 
-      <HabitFocusSection
-        t={t}
-        isMobile={isMobile}
-        done={done}
-        running={running}
-        ended={ended}
-        showFocusStart={!session && !running && !ended && isFocus && !done}
-        showEarlyConfirm={showEarlyConfirm}
-        remainingMs={remainingMs}
-        elapsedMinutes={Math.floor(elapsed / 60_000)}
-        actualMinutes={actualMinutes}
-        progressRatio={progressRatio}
-        targetMinutes={habit.targetMinutes ?? 25}
-        onCompleteEarly={handleCompleteEarly}
-        onToggleEarlyConfirm={handleToggleEarlyConfirm}
-        onCancelTimer={handleCancelTimer}
-        onConfirmEarly={handleConfirmEarly}
-        onCancelEarlyConfirm={handleCancelEarlyConfirm}
-        onEndedComplete={handleEndedComplete}
-        onStartFocus={handleStartFocusClick}
-        onStopCardClick={stopCardClick}
-      />
+        {done && todayCheckIn && (
+          <div ref={reflectionRef}>
+            <HabitReflectionSection
+              t={t}
+              todayCheckIn={todayCheckIn}
+              editingNote={editingNote}
+              noteVal={noteVal}
+              moodVal={moodVal}
+              moodNoteVal={moodNoteVal}
+              starVal={starVal}
+              summaryRef={noteFocus.triggerRef}
+              onStartEdit={handleStartEditNote}
+              onToggleMood={handleToggleMood}
+              onToggleStar={handleToggleStar}
+              onOpenMoodPicker={() => setMoodPickerOpen(true)}
+              onNoteChange={handleNoteChange}
+              onNoteKeyDown={handleNoteKeyDown}
+              onCommit={commitNote}
+              onStopCardClick={stopCardClick}
+            />
+          </div>
+        )}
 
+        <HabitFocusSection
+          habitId={habit.id}
+          day={day}
+          session={session}
+          breakMs={session ? restRemaining(session, now) : 0}
+          onPlan={handleStartFocus}
+          t={t}
+          isMobile={isMobile}
+          done={done}
+          running={running}
+          ended={ended}
+          showFocusStart={!session && !running && !ended && isFocus && !done}
+          showEarlyConfirm={showEarlyConfirm}
+          remainingMs={remainingMs}
+          elapsedMinutes={Math.floor(elapsed / 60_000)}
+          actualMinutes={actualMinutes}
+          progressRatio={progressRatio}
+          targetMinutes={habit.targetMinutes ?? 25}
+          onCompleteEarly={handleCompleteEarly}
+          onToggleEarlyConfirm={handleToggleEarlyConfirm}
+          onCancelTimer={handleCancelTimer}
+          onConfirmEarly={handleConfirmEarly}
+          onCancelEarlyConfirm={handleCancelEarlyConfirm}
+          onEndedComplete={handleEndedComplete}
+          onStartFocus={handleStartFocusClick}
+          onStopCardClick={stopCardClick}
+        />
+      </div>
+    </div>
+  )
+
+  // 完成态的 opacity 会把移动确认面板压在底栏下，面板与卡片保持同级。
+  return (
+    <>
+      {card}
       <HabitRowDialogs
         t={t}
         habitName={habit.name}
@@ -622,6 +651,6 @@ export const HabitRow = memo(function HabitRow({
         onCancelUndo={() => setShowUndoConfirm(false)}
         onConfirmUndo={handleConfirmUndo}
       />
-    </div>
+    </>
   )
 })

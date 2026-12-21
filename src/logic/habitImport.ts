@@ -1,3 +1,4 @@
+import { validInterval } from './habitFrequency'
 import type { HabitExtra, HabitFrequency, HabitPeriod } from '../types'
 
 /**
@@ -62,6 +63,8 @@ const PERIOD_ALIASES: Record<string, HabitPeriod> = {
 const HEADER_ALIASES: Record<string, string[]> = {
   name: ['name', 'habit', 'title', '习惯', '名称'],
   frequency: ['frequency', 'repeat', 'freq', '频率'],
+  intervalDays: ['interval_days', '间隔天数'],
+  startDate: ['start_date', '起始日期'],
   days: ['days', 'weekdays', '星期'],
   times: ['times', 'per_week', 'perweek', 'weekly_times', '次数'],
   period: ['period', 'time_of_day', '时段'],
@@ -169,7 +172,17 @@ function normalizeFrequency(raw: RawHabit): HabitFrequency | null {
   const input = raw.frequency
   if (input == null || (typeof input === 'string' && !input.trim())) return { type: 'daily' }
   const fields = typeof input === 'object' && !Array.isArray(input) ? (input as RawHabit) : null
-  const type = frequencyAlias(fields ? fields.type : input)
+  const mode = fields ? fields.type : input
+  if (typeof mode === 'string' && ['interval', '按间隔'].includes(normalizeKey(mode))) {
+    const interval = {
+      days: toInt(fields?.days ?? raw.intervalDays),
+      start: fields?.start ?? raw.startDate
+    }
+    return validInterval(interval) ? { type: 'daily', interval } : null
+  }
+  const type = frequencyAlias(mode)
+  if (type === 'daily' && fields?.interval !== undefined)
+    return validInterval(fields.interval) ? { type: 'daily', interval: fields.interval } : null
   if (!type) return null
 
   if (type === 'daily') return { type: 'daily' }
@@ -284,6 +297,8 @@ export function parseHabitsJson(text: string): HabitImportParseResult {
     const normalized: RawHabit = {
       name: raw.name,
       frequency: raw.frequency,
+      intervalDays: raw.intervalDays ?? raw.interval_days,
+      startDate: raw.startDate ?? raw.start_date,
       days: raw.days,
       times: raw.times,
       period: raw.period,

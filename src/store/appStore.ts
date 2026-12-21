@@ -7,7 +7,14 @@ import type {
   Habit,
   ShowcasePlacement
 } from '../types'
-import { canCheckIn, canClaimDay, dayCheckInsFor, habitMetOnDay } from '../logic/checkin'
+import { intervalOf } from '../logic/habitFrequency'
+import {
+  isHabitDueOnDay,
+  canCheckIn,
+  canClaimDay,
+  dayCheckInsFor,
+  habitMetOnDay
+} from '../logic/checkin'
 import { checkInIndexOf } from '../logic/checkInIndex'
 import {
   isWithinRepairWindow,
@@ -401,6 +408,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     if (!Number.isNaN(createdMs) && date < localDateKeyOf(habit.createdAt)) {
       return { ok: false, reason: 'before-creation' }
     }
+    if (intervalOf(habit.frequency) && !isHabitDueOnDay(habit, date))
+      return { ok: false, reason: 'rest-day' }
     // 拒绝 30 天窗口之外的日期：此前只有界面层限制，store 自己不拦（isWithinRepairWindow 没有生产调用方）
     if (!isWithinRepairWindow(date, todayKey())) return { ok: false, reason: 'out-of-window' }
     if (checkIns.some((c) => !c.deletedAt && c.habitId === habitId && c.date === date)) {

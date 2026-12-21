@@ -1,3 +1,4 @@
+import { readPlan, nextRound, restRemaining, type FocusPlan } from '../logic/focusPlan'
 import { create } from 'zustand'
 import {
   MAX_EXTENSIONS,
@@ -21,6 +22,7 @@ export const FOCUS_SESSIONS_STORAGE_KEY = 'blockhabit.focusSessions.v1'
 const STORAGE_VERSION = 1
 
 export interface TimerSession extends FocusSessionLike {
+  plan?: FocusPlan
   startedAt: number
   targetMs: number
   extensions?: number
@@ -29,7 +31,9 @@ export interface TimerSession extends FocusSessionLike {
 
 interface TimerStore {
   sessions: Record<string, TimerSession>
-  start(habitId: string, targetMs: number): void
+  start(habitId: string, targetMs: number, plan?: FocusPlan): void
+  advance(habitId: string): void
+  skipBreak(habitId: string): void
   cancel(habitId: string): void
   /** 延长一次（默认 5 分钟，最多 MAX_EXTENSIONS 次）；达到上限返回 false */
   extend(habitId: string, minutes?: number): boolean
@@ -66,6 +70,8 @@ function normalizeSession(raw: unknown): TimerSession | null {
   ) {
     session.notifiedAt = value.notifiedAt
   }
+  const plan = readPlan(value.plan, targetMs)
+  if (plan) session.plan = plan
   return session
 }
 
@@ -133,15 +139,36 @@ export const useTimerStore = create<TimerStore>()((set, get) => ({
   // 模块加载即恢复（绝对时间，重开直接得到当前相位）
   sessions: readFocusSessions(),
 
-  start(habitId, targetMs) {
+  start(habitId, targetMs, options) {
     if (!habitId || !Number.isFinite(targetMs) || targetMs <= 0) return
     // T-056 / D-20261213-002：幂等 —— 已有会话时直接返回，绝不重置已开始计时
     if (get().sessions[habitId]) return
-    const sessions = { ...get().sessions, [habitId]: { startedAt: Date.now(), targetMs } }
+    const plan = readPlan(options, targetMs)
+    const sessions = {
+      ...get().sessions,
+      [habitId]: { startedAt: Date.now(), targetMs, ...(plan ? { plan } : {}) }
+    }
     writeFocusSessions(sessions)
     set({ sessions })
   },
 
+  advance(habitId) {
+    const current = get().sessions[habitId]
+    if (!current) return
+    const next = nextRound(current, Date.now())
+    if (!next) return
+    const sessions = { ...get().sessions, [habitId]: next }
+    writeFocusSessions(sessions)
+    set({ sessions })
+  },
+  skipBreak(habitId) {
+    const current = get().sessions[habitId]
+    const now = Date.now()
+    if (!current || !restRemaining(current, now)) return
+    const sessions = { ...get().sessions, [habitId]: { ...current, startedAt: now } }
+    writeFocusSessions(sessions)
+    set({ sessions })
+  },
   cancel(habitId) {
     const current = get().sessions
     if (!current[habitId]) return

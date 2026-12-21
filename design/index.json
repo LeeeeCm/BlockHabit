@@ -1576,6 +1576,105 @@
       "owner": "Codex",
       "reviewer": "pending",
       "file": "design/records/D-20261221-005-repair-confirmation.md"
+    },
+    {
+      "id": "D-20261221-006",
+      "date": "2026-12-21",
+      "title": "Windows 桌宠按姿态收短头顶的透明点击区域",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-006-pet-hit-top.md"
+    },
+    {
+      "id": "D-20261221-007",
+      "date": "2026-12-21",
+      "title": "桌宠按可见头顶贴近工作区上缘",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-007-pet-screen-edge.md"
+    },
+    {
+      "id": "D-20261221-008",
+      "date": "2026-12-21",
+      "title": "今日习惯卡按打卡成功时的内容高度预留空间",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-008-habit-size.md"
+    },
+    {
+      "id": "D-20261221-009",
+      "date": "2026-12-21",
+      "title": "主窗加载和应用内提醒沿用轻量积木入场",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-009-launch-reminders.md"
+    },
+    {
+      "id": "D-20261221-010",
+      "date": "2026-12-21",
+      "title": "今日页确认面板脱离完成卡片的层叠范围",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-010-card-confirmation-layer.md"
+    },
+    {
+      "id": "D-20261221-011",
+      "date": "2026-12-21",
+      "title": "积木桌宠的三档陪伴、点按回应与到点提醒",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-011-pet-companion.md"
+    },
+    {
+      "id": "D-20261221-012",
+      "date": "2026-12-21",
+      "title": "专注习惯的单次计划和轮间休息",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-012-focus-rhythm.md"
+    },
+    {
+      "id": "D-20261221-013",
+      "date": "2026-12-21",
+      "title": "统计页的周月复盘和逐日核实",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-013-review.md"
+    },
+    {
+      "id": "D-20261221-014",
+      "date": "2026-12-21",
+      "title": "展台建筑落成时间线与年度回放",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-014-replay.md"
+    },
+    {
+      "id": "D-20261221-015",
+      "date": "2026-12-21",
+      "title": "习惯复盘分段对齐与按日间隔排期",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-015-interval.md"
+    },
+    {
+      "id": "D-20261221-016",
+      "date": "2026-12-21",
+      "title": "习惯复盘的提醒建议复用晚间收尾时间滚轮",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-016-review-time-wheel.md"
     }
   ]
 }

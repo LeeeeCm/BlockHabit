@@ -17,12 +17,13 @@ export interface PetWorkArea {
 
 /** 宠物窗口逻辑尺寸（与 tauri.conf.json 的 pet 窗口保持一致） */
 export const PET_SIZE = { w: 96, h: 128 } as const
+export const PET_EDGE_MARGIN = 8
 
 export function clampPetPosition(
   pos: PetPoint,
   area: PetWorkArea,
   size = PET_SIZE,
-  margin = 8
+  margin = PET_EDGE_MARGIN
 ): PetPoint {
   const minX = area.x + margin
   const minY = area.y + margin
@@ -49,7 +50,7 @@ export function stepPetWalk(
   distance: number,
   area: PetWorkArea,
   size = PET_SIZE,
-  margin = 8
+  margin = PET_EDGE_MARGIN
 ): { pos: PetPoint; direction: -1 | 1 } {
   const minX = area.x + margin
   const maxX = area.x + area.width - size.w - margin

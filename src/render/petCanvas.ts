@@ -272,6 +272,32 @@ export function petLayout(width: number, height: number): PetLayout {
   return { floor, scale, artWidth: ART_MAX_WIDTH, artHeight: ART_MAX_HEIGHT }
 }
 
+/** 由投影求出脚底到最上方轮廓（含凸点）的高度，不依赖画布像素读取。 */
+function projectedHeight(turn: number) {
+  const { parts, ground } = projectPet(turn)
+  const tops = parts.flatMap(({ outline, stud }) => {
+    const ys = outline.map(([, y]) => y)
+    if (stud) ys.push(stud.center[1] - stud.height - stud.ry)
+    return ys
+  })
+  return ground - Math.min(...tops)
+}
+
+const REST_HEIGHT = projectedHeight(0)
+const HOP_HEIGHT = projectedHeight(FRONT_TURN_LIMIT) + PEAK_HOP_LIFT
+
+export function petHitTop(
+  width: number,
+  height: number,
+  sizeScale: number,
+  phase: 'rest' | 'hop' | 'bubble'
+): number {
+  if (phase === 'bubble') return 0
+  const layout = petLayout(width, height)
+  const extent = phase === 'hop' ? HOP_HEIGHT : REST_HEIGHT
+  return Math.max(0, Math.floor(layout.floor - extent * layout.scale * sizeScale - BOTTOM_ROOM))
+}
+
 export function paintPet(ctx: CanvasRenderingContext2D, frame: PetFrame): void {
   const { width, height, pose, palette } = frame
   const { floor, scale } = petLayout(width, height)

@@ -47,7 +47,7 @@ export const today: TranslationSchema['today'] = {
   undoConfirmBody:
     "Undoing removes today's check-in, recycles its block, and recalculates streaks & perfect-day rewards. Continue?",
   undoConfirmAction: 'Undo Check-in',
-  timingTooltip: 'Timer in progress',
+  timingTooltip: 'Time’s up · Confirm',
   completedPill: 'Done',
   readyToFinish: 'Over 80% — click again to check in',
   fullCard: {

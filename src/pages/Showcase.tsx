@@ -1,3 +1,4 @@
+import { GrowthReplay } from '../components/showcase/GrowthReplay'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTransient } from '../platform/useTransient'
 import { useAppStore } from '../store/appStore'
@@ -29,6 +30,8 @@ const EMPTY_PLACEMENTS: ShowcasePlacement[] = []
  */
 export default function Showcase({ onGoToday }: { onGoToday?: () => void }) {
   const { t, lang } = useI18n()
+  const [replay, setReplay] = useState(false)
+  const hasHistory = useAppStore((s) => s.builds.length > 0 || s.checkIns.length > 0)
   const sandboxesState = useAppStore((s) => s.showcaseSandboxes)
   const activeSandboxId = useAppStore((s) => s.activeSandboxId)
   const mirrorPlacements = useAppStore((s) => s.showcasePlacements ?? EMPTY_PLACEMENTS)
@@ -109,7 +112,7 @@ export default function Showcase({ onGoToday }: { onGoToday?: () => void }) {
 
   // Esc：先关菜单，再关右抽屉，最后关左抽屉
   useEffect(() => {
-    if (!contextMenu && !sandboxPanelOpen && !yardPanelOpen) return
+    if (replay || (!contextMenu && !sandboxPanelOpen && !yardPanelOpen)) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       if (contextMenu) setContextMenu(null)
@@ -118,7 +121,7 @@ export default function Showcase({ onGoToday }: { onGoToday?: () => void }) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [contextMenu, sandboxPanelOpen, yardPanelOpen])
+  }, [contextMenu, sandboxPanelOpen, yardPanelOpen, replay])
 
   const handleContextMenu = useCallback((blueprintId: string, x: number, y: number) => {
     setSelectedBlueprintId(null)
@@ -168,6 +171,7 @@ export default function Showcase({ onGoToday }: { onGoToday?: () => void }) {
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', position: 'relative' }}>
       {toast && <div className="toast">{toast}</div>}
+      {replay && <GrowthReplay onClose={() => setReplay(false)} />}
       {/* 顶部标题与陈列统计 */}
       <div
         className="showcase-top-bar page-top-bar"
@@ -223,6 +227,11 @@ export default function Showcase({ onGoToday }: { onGoToday?: () => void }) {
             {t.showcase.sandboxName(activeIndex + 1)}
           </span>
 
+          {hasHistory && (
+            <button className="btn ghost block-action" onClick={() => setReplay(true)}>
+              {t.growth.replay}
+            </button>
+          )}
           {activePlacements.length > 0 && (
             <button
               className="btn ghost block-action"

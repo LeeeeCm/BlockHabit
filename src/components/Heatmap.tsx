@@ -9,7 +9,12 @@ import {
 } from 'react'
 import type { CheckIn, Habit } from '../types'
 import { addDays, dateKey, parseKey, weekStart } from '../logic/dates'
-import { dayCompletionRatio, habitActiveOnDay, habitMetOnDay } from '../logic/checkin'
+import {
+  dayCompletionRatio,
+  habitActiveOnDay,
+  habitMetOnDay,
+  isHabitDueOnDay
+} from '../logic/checkin'
 import { useTodayKey } from '../logic/useTodayKey'
 import { useI18n } from '../i18n'
 
@@ -172,7 +177,11 @@ export const Heatmap = memo(function Heatmap({
               {col.month}
             </div>
             {col.days.map((d) => {
-              const clickable = !d.future && d.ratio < 1 && Boolean(onDayClick)
+              const intervalRest =
+                habit?.frequency.type === 'daily' &&
+                habit.frequency.interval &&
+                !isHabitDueOnDay(habit, d.key)
+              const clickable = !d.future && !intervalRest && d.ratio < 1 && Boolean(onDayClick)
               const ratio = inspectedRatios?.get(d.key) ?? d.ratio
               const label = `${d.key}${ratio >= 0 ? (habitId ? (ratio >= 1 ? ` · ${t.stats.heatmapDone}` : ` · ${t.stats.heatmapRepair}`) : ` · ${Math.round(ratio * 100)}%`) : ''}`
               return (

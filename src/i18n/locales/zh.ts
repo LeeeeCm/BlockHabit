@@ -1,3 +1,4 @@
+import { growth } from './zh/growth'
 import {
   a11y,
   common,
@@ -47,5 +48,24 @@ export const zh = {
   archive,
   buildingArchive,
   focusCompanion,
-  pet: { hint: '桌宠：双击打开主窗，右键打开桌宠设置，拖动可移动' }
+  growth,
+  pet: {
+    breakTime: (time: string) => '休息 ' + time,
+    hint: '单击看进度，双击打开主窗，右键设置，拖动可移动',
+    mode: '陪伴方式',
+    quiet: '安静',
+    companion: '陪伴',
+    lively: '活泼',
+    quietHint: '原地眨眼，点按时回应。桌宠不主动提醒，原有系统提醒照常。',
+    companionHint: '偶尔活动，提醒到点的习惯。专注时安静等候，结束时提醒你确认。',
+    livelyHint:
+      '动作更丰富。每天 9 至 21 点，也会提醒没有设时间的待办，至少间隔一小时，每天最多两次。',
+    due: (n: number) => n + ' 项到点',
+    left: (n: number) => '还剩 ' + n + ' 项',
+    ready: '专注到点',
+    focusing: '陪你专注',
+    complete: '今日已完成',
+    rest: '今天休息',
+    muted: '免打扰已开启，桌宠不会主动提醒。'
+  }
 }

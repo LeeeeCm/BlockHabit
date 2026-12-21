@@ -16,6 +16,12 @@ export async function setPetVisible(visible: boolean): Promise<boolean> {
   }
 }
 
+/** 只在角色占用范围变化时通知原生窗，不轮询鼠标。 */
+export async function setPetHitTop(top: number, bottom = 0): Promise<void> {
+  if (!isTauriRuntime()) return
+  await invoke('set_pet_hit_top', { top, bottom })
+}
+
 export async function petOpenMain(): Promise<void> {
   if (!isTauriRuntime()) return
   try {

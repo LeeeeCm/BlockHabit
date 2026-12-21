@@ -193,5 +193,16 @@
 | D-20261221-003 | 2026-12-21 | 四个主页面仅在内容区做短距离交叉过渡 | proposed | global, today, build, showcase, stats | pending |
 | D-20261221-004 | 2026-12-21 | 主页面与底栏切换同步放慢到 300ms | proposed | global, today, build, showcase, stats | pending |
 | D-20261221-005 | 2026-12-21 | 补签确认后关闭弹窗并在统计页提示实际结果 | proposed | stats | pending |
+| D-20261221-006 | 2026-12-21 | Windows 桌宠按姿态收短头顶的透明点击区域 | proposed | mini-widget | pending |
+| D-20261221-007 | 2026-12-21 | 桌宠按可见头顶贴近工作区上缘 | proposed | mini-widget | pending |
+| D-20261221-008 | 2026-12-21 | 今日习惯卡按打卡成功时的内容高度预留空间 | proposed | today | pending |
+| D-20261221-009 | 2026-12-21 | 主窗加载和应用内提醒沿用轻量积木入场 | proposed | global, today, reminder | pending |
+| D-20261221-010 | 2026-12-21 | 今日页确认面板脱离完成卡片的层叠范围 | proposed | today | pending |
+| D-20261221-011 | 2026-12-21 | 积木桌宠的三档陪伴、点按回应与到点提醒 | proposed | mini-widget, settings, today | pending |
+| D-20261221-012 | 2026-12-21 | 专注习惯的单次计划和轮间休息 | proposed | today, mini-widget | pending |
+| D-20261221-013 | 2026-12-21 | 统计页的周月复盘和逐日核实 | proposed | stats | pending |
+| D-20261221-014 | 2026-12-21 | 展台建筑落成时间线与年度回放 | proposed | showcase, stats | pending |
+| D-20261221-015 | 2026-12-21 | 习惯复盘分段对齐与按日间隔排期 | proposed | stats, today, habit-dialog | pending |
+| D-20261221-016 | 2026-12-21 | 习惯复盘的提醒建议复用晚间收尾时间滚轮 | proposed | stats | pending |
 
 > 后续设计请按 `README.md` §3 模板新增记录，并在此表追加一行。

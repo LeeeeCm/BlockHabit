@@ -1,3 +1,4 @@
+import { growth } from './en/growth'
 import type { TranslationSchema } from '../types'
 import {
   a11y,
@@ -48,7 +49,26 @@ export const en = {
   archive,
   buildingArchive,
   focusCompanion,
+  growth,
   pet: {
-    hint: 'Pet: double-click to open the app, right-click for pet settings, drag to move'
+    breakTime: (time: string) => 'Rest ' + time,
+    hint: 'Click for progress, double-click to open, right-click for settings, or drag to move',
+    mode: 'Pet behavior',
+    quiet: 'Quiet',
+    companion: 'Companion',
+    lively: 'Playful',
+    quietHint:
+      'Stays put, blinks and responds to clicks. Pet reminders are off. System reminders are unchanged.',
+    companionHint:
+      'Moves occasionally, signals scheduled habits and waits quietly until your focus session ends.',
+    livelyHint:
+      'More playful moves. Also nudges you about unscheduled habits from 9 am to 9 pm, at most twice a day and at least an hour apart.',
+    due: (n) => n + ' due',
+    left: (n) => n + ' left',
+    ready: 'Time’s up',
+    focusing: 'Focus time',
+    complete: 'All done',
+    rest: 'Rest day',
+    muted: 'Do not disturb is on. Pet reminders are paused.'
   }
 } satisfies TranslationSchema

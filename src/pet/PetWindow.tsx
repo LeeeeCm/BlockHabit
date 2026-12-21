@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { currentMonitor, getCurrentWindow, LogicalPosition } from '@tauri-apps/api/window'
 import { listen } from '@tauri-apps/api/event'
-import { useI18n } from '../i18n'
+import { getTranslation, type Language } from '../i18n'
+import {
+  companionMessage,
+  nextPetAction,
+  petActionFrame,
+  PET_BUBBLE_MS,
+  tapMessage,
+  type PetAction
+} from './companion'
 import { paletteFromDocument, deriveShadingForColor } from '../render/isoColor'
 import { paintPet, petStageFloor, type PetMood } from '../render/petCanvas'
-import { PET_REST_POSE, petHopPose, type PetPose } from '../render/petMotion'
+import { PET_REST_POSE, petHopPose } from '../render/petMotion'
 import { DEFAULT_PET_CONFIG, petSizeScale, type PetConfig } from './types'
 import {
+  PET_EDGE_MARGIN,
   PET_SIZE,
   clampPetPosition,
   defaultPetPosition,
@@ -17,13 +26,15 @@ import {
 } from '../platform/petMotion'
 import { loadPetPosition, savePetPosition } from '../platform/windowLayout'
 import { isTauriRuntime } from '../platform/runtime'
-import { petOpenMain, togglePetMenu } from '../platform/petWindow'
+import { petOpenMain, setPetHitTop, togglePetMenu } from '../platform/petWindow'
 import { nextPetFrameAt } from './petFrameTiming'
+import { BUBBLE_HEIGHT, petEdge, petTravelArea, petWindowY, wasPetAtTop } from './petEdge'
 import './petWindow.css'
 
 function drawBubble(
   ctx: CanvasRenderingContext2D,
   width: number,
+  y: number,
   text: string,
   alpha: number,
   palette: { top: string; ink: string }
@@ -32,20 +43,23 @@ function drawBubble(
   ctx.save()
   ctx.globalAlpha = Math.min(1, alpha)
   ctx.font = '600 10px "Rubik", "MiSans", sans-serif'
-  const bubbleWidth = Math.max(30, ctx.measureText(text).width + 16)
+  const bubbleWidth = Math.min(width - 4, Math.max(30, ctx.measureText(text).width + 16))
   const x = width / 2 - bubbleWidth / 2
-  const y = 8
   ctx.fillStyle = palette.top
   ctx.strokeStyle = palette.ink
   ctx.lineWidth = 1
   ctx.beginPath()
-  ctx.roundRect(x, y, bubbleWidth, 20, 10)
+  ctx.roundRect(x, y, bubbleWidth, BUBBLE_HEIGHT, BUBBLE_HEIGHT / 2)
   ctx.fill()
   ctx.stroke()
   ctx.fillStyle = palette.ink
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(text, width / 2, y + 10)
+  if (ctx.measureText(text).width > bubbleWidth - 16) {
+    ctx.fillText(text, width / 2, y + BUBBLE_HEIGHT / 2, bubbleWidth - 16)
+  } else {
+    ctx.fillText(text, width / 2, y + BUBBLE_HEIGHT / 2)
+  }
   ctx.restore()
 }
 
@@ -54,6 +68,7 @@ interface Props {
   preview?: boolean
 }
 
+const BUBBLE_ENTER_MS = 220 // --dur-md
 const HOP_DISTANCE = 16 // 每次自主短跳的窗口位移
 const HOP_INTERVAL_MS = 520
 const PERSIST_EVERY_MS = 8000
@@ -70,14 +85,18 @@ const IDLE_ACTION_MS = 900
  * - 主窗通过 `pet-config` 事件同步大小 / 是否走动 / 今日打卡进度。
  */
 export function PetWindow({ preview = false }: Props) {
-  const { t } = useI18n()
+  const [language, setLanguage] = useState<Language>('zh')
+  const t = getTranslation(language)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const configRef = useRef<PetConfig>(DEFAULT_PET_CONFIG)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuOpenRef = useRef(false)
   menuOpenRef.current = menuOpen
-  const prevDoneRef = useRef(0)
+  const noticeRef = useRef<
+    NonNullable<ReturnType<typeof companionMessage>>['kind'] | 'tap' | undefined
+  >(undefined)
   const bumpUntilRef = useRef(0)
+  const bubbleStartRef = useRef(0)
   const bubbleUntilRef = useRef(0)
   const bubbleTextRef = useRef('')
   const requestPaintRef = useRef<(() => void) | null>(null)
@@ -85,17 +104,43 @@ export function PetWindow({ preview = false }: Props) {
   useEffect(() => {
     if (preview || !isTauriRuntime()) return
     let disposed = false
+    let lastDueAt = -Infinity
     const unlisten = listen<PetConfig>('pet-config', (event) => {
       const config = event.payload
       if (!config || disposed) return
+      const previous = configRef.current
       configRef.current = config
-      if (config.total > 0 && config.done > prevDoneRef.current) {
+      const lang = config.language ?? 'zh'
+      setLanguage(lang)
+      const message = companionMessage(previous, config, getTranslation(lang).pet, Date.now())
+      // 待办条目可能被收起后重新打开。记住已收到的时间，不在重开时再提醒。
+      const repeated = config.due && config.due.firedAt <= lastDueAt
+      if (config.due && config.due.firedAt <= Date.now())
+        lastDueAt = Math.max(lastDueAt, config.due.firedAt)
+      if (message && !(message.kind === 'reminder' && repeated)) {
         const now = performance.now()
-        bumpUntilRef.current = now + 1000
-        bubbleUntilRef.current = now + 2600
-        bubbleTextRef.current = `${config.done}/${config.total}`
+        noticeRef.current = message.kind
+        bumpUntilRef.current = message.kind === 'progress' ? now + 1000 : 0
+        bubbleStartRef.current = now
+        bubbleUntilRef.current =
+          now + (message.kind === 'reminder' ? PET_BUBBLE_MS * 2 : PET_BUBBLE_MS)
+        bubbleTextRef.current = message.text
+      } else if (
+        (config.mode === 'quiet' && previous.mode !== 'quiet') ||
+        config.day !== previous.day ||
+        (config.reminders === false &&
+          noticeRef.current !== 'progress' &&
+          noticeRef.current !== 'tap') ||
+        (noticeRef.current === 'reminder' && !config.due) ||
+        (noticeRef.current === 'focus' &&
+          (!config.focus || config.focus.endsAt !== previous.focus?.endsAt)) ||
+        (noticeRef.current === 'nudge' && !config.nudgeAt) ||
+        (noticeRef.current === 'tap' && config.focus?.endsAt !== previous.focus?.endsAt) ||
+        config.done < previous.done
+      ) {
+        bumpUntilRef.current = 0
+        bubbleUntilRef.current = 0
       }
-      prevDoneRef.current = config.done
       requestPaintRef.current?.()
     })
     return () => {
@@ -119,13 +164,15 @@ export function PetWindow({ preview = false }: Props) {
 
     let area: PetWorkArea = { x: 0, y: 0, width: 1440, height: 900 }
     let pos: PetPoint = loadPetPosition() ?? defaultPetPosition(area)
+    let currentSize = configRef.current.size
+    let travel = petTravelArea(area, currentSize)
     let direction: -1 | 1 = 1
     let mode: 'idle' | 'walk' = 'idle'
     let nextDecision = performance.now() + nextMoveDelay()
     let walkUntil = 0
     let nextIdleAction = performance.now() + 3500 + Math.random() * 4500
     let idleActionStart = 0
-    let idleActionKind: 'look' | 'stretch' | 'hop' = 'look'
+    let idleActionKind: PetAction = 'look'
     let idleActionDirection: -1 | 1 = 1
     let nextBlink = performance.now() + 2200 + Math.random() * 2600
     let blinkUntil = 0
@@ -169,8 +216,13 @@ export function PetWindow({ preview = false }: Props) {
         width: monitor.workArea.size.width / f,
         height: monitor.workArea.size.height / f
       }
-      pos = clampPetPosition(loadPetPosition() ?? defaultPetPosition(area), area)
-      await win.setPosition(new LogicalPosition(pos.x, pos.y)).catch(() => {})
+      travel = petTravelArea(area, currentSize)
+      const saved = loadPetPosition() ?? defaultPetPosition(area)
+      // 旧版正好贴顶的窗口也按新上沿对齐。其余已保存的位置不主动移动。
+      if (wasPetAtTop(area, saved.y)) saved.y = travel.y + PET_EDGE_MARGIN
+      pos = clampPetPosition(saved, travel)
+      requestFrame()
+      await win.setPosition(new LogicalPosition(pos.x, petWindowY(area, pos.y))).catch(() => {})
       await win.setAlwaysOnTop(true).catch(() => {})
     })()
 
@@ -196,7 +248,7 @@ export function PetWindow({ preview = false }: Props) {
     }
     function moveTo(x: number, y: number) {
       if (!win) return
-      pendingMove = { x, y }
+      pendingMove = { x, y: petWindowY(area, y) }
       void flushMove()
     }
 
@@ -211,6 +263,24 @@ export function PetWindow({ preview = false }: Props) {
     // WebView2 的 document.hidden 不一定跟随原生窗口 hide()。
     let nativeVisible = !win
     const paused = () => !nativeVisible || document.hidden
+
+    let lastTop: number | undefined
+    let lastBottom = 0
+    function syncHitArea({ top, bottom }: ReturnType<typeof petEdge>) {
+      if (!win) return
+      if (top === lastTop && bottom === lastBottom) return
+      lastTop = top
+      lastBottom = bottom
+      const update = bottom ? setPetHitTop(top, bottom) : setPetHitTop(top)
+      void update.catch(() => {
+        if (lastTop === top && lastBottom === bottom) lastTop = undefined
+      })
+    }
+
+    const unlistenScale = win?.onScaleChanged?.(() => {
+      lastTop = undefined
+      requestFrame()
+    })
 
     function requestFrame() {
       if (disposed || paused()) return
@@ -232,7 +302,19 @@ export function PetWindow({ preview = false }: Props) {
       lastDraw = now
 
       const config = configRef.current
-      const roam = config.roam !== false && !reduced
+      if (currentSize !== config.size) {
+        const pinned = pos.y === Math.round(travel.y + PET_EDGE_MARGIN)
+        currentSize = config.size
+        travel = petTravelArea(area, currentSize)
+        if (pinned) pos.y = travel.y + PET_EDGE_MARGIN
+        pos = clampPetPosition(pos, travel)
+        moveTo(pos.x, pos.y)
+      }
+      const alert = now < bubbleUntilRef.current && noticeRef.current === 'reminder'
+      const calm = config.mode === 'quiet' || !!config.focus || now < bubbleUntilRef.current
+      const roam = config.roam !== false && !reduced && !calm
+      const restingMood: PetMood =
+        alert || config.focus?.ready ? 'ready' : config.focus ? 'focus' : 'idle'
 
       if (reduced) {
         // 静止姿态：不眨眼、不走动、不 idle 小动作、不 bump；
@@ -249,19 +331,21 @@ export function PetWindow({ preview = false }: Props) {
           now < bubbleUntilRef.current && bubbleTextRef.current
             ? { text: bubbleTextRef.current, alpha: 1 }
             : undefined
+        const edge = petEdge(area, pos.y, currentSize, bubbleNow ? 'bubble' : 'rest')
+        syncHitArea(edge)
         const rendererStatic = ctx as CanvasRenderingContext2D
         rendererStatic.setTransform(dpr, 0, 0, dpr, 0, 0)
         rendererStatic.clearRect(0, 0, PET_SIZE.w, PET_SIZE.h)
         rendererStatic.save()
         const sizeScaleStatic = petSizeScale(config.size)
         const floorStatic = petStageFloor(PET_SIZE.w, PET_SIZE.h)
-        rendererStatic.translate(PET_SIZE.w / 2, floorStatic)
+        rendererStatic.translate(PET_SIZE.w / 2, floorStatic - edge.shift)
         rendererStatic.scale(sizeScaleStatic, sizeScaleStatic)
         rendererStatic.translate(-PET_SIZE.w / 2, -floorStatic)
         paintPet(rendererStatic, {
           width: PET_SIZE.w,
           height: PET_SIZE.h,
-          mood: 'idle',
+          mood: restingMood,
           palette,
           shading: config.color ? deriveShadingForColor(config.color) : undefined,
           pose: { ...PET_REST_POSE, x: 0 },
@@ -269,7 +353,14 @@ export function PetWindow({ preview = false }: Props) {
         })
         rendererStatic.restore()
         if (bubbleNow)
-          drawBubble(rendererStatic, PET_SIZE.w, bubbleNow.text, bubbleNow.alpha, palette)
+          drawBubble(
+            rendererStatic,
+            PET_SIZE.w,
+            edge.bubbleY,
+            bubbleNow.text,
+            bubbleNow.alpha,
+            palette
+          )
         if (now < bubbleUntilRef.current) {
           wakeTimer = window.setTimeout(
             requestFrame,
@@ -279,21 +370,23 @@ export function PetWindow({ preview = false }: Props) {
         return
       }
 
+      // 气泡出现时保持表情，眨眼推迟到提示结束，静止气泡也无需反复重绘。
+      if (now < bubbleUntilRef.current) {
+        blinkUntil = 0
+        nextBlink = Math.max(nextBlink, bubbleUntilRef.current)
+      }
       if (now >= nextBlink) {
         blinkUntil = now + 120
         nextBlink = now + 2400 + Math.random() * 3000
       }
       const blink = now < blinkUntil ? 0 : 1
 
-      if (menuOpenRef.current) {
+      if (menuOpenRef.current || !roam) {
         if (mode === 'walk') {
           mode = 'idle'
           walkHopStart = 0
           nextDecision = now + nextMoveDelay()
         }
-      } else if (!roam && mode === 'walk') {
-        mode = 'idle'
-        nextDecision = now + nextMoveDelay()
       }
       if (!menuOpenRef.current && roam && mode === 'idle' && now >= nextDecision) {
         mode = 'walk'
@@ -309,7 +402,7 @@ export function PetWindow({ preview = false }: Props) {
 
       if (!menuOpenRef.current && mode === 'walk' && roam && !drag.active) {
         if (now >= nextWalkHopAt) {
-          const step = stepPetWalk(pos, direction, HOP_DISTANCE, area)
+          const step = stepPetWalk(pos, direction, HOP_DISTANCE, travel)
           walkFromX = pos.x
           walkToX = step.pos.x
           walkHopDirection = direction
@@ -333,35 +426,28 @@ export function PetWindow({ preview = false }: Props) {
         }
       }
 
-      if (menuOpenRef.current || mode === 'walk' || drag.active) {
+      if (calm || menuOpenRef.current || mode === 'walk' || drag.active) {
         idleActionStart = 0
       } else {
         if (idleActionStart > 0 && now - idleActionStart >= IDLE_ACTION_MS) idleActionStart = 0
         if (idleActionStart === 0 && now >= nextIdleAction) {
-          const kinds: Array<'look' | 'stretch' | 'hop'> = ['look', 'stretch', 'hop']
-          idleActionKind = kinds[Math.floor(Math.random() * kinds.length)]
+          const lively = config.mode === 'lively'
+          idleActionKind = nextPetAction(idleActionKind, lively)
           idleActionDirection = Math.random() < 0.5 ? -1 : 1
           idleActionStart = now
-          nextIdleAction = now + 7000 + Math.random() * 6000
+          nextIdleAction =
+            now + (lively ? 3500 + Math.random() * 4500 : 7000 + Math.random() * 6000)
         }
       }
 
-      let idlePose: Readonly<PetPose> | null = null
-      if (idleActionStart > 0 && now - idleActionStart < IDLE_ACTION_MS) {
-        const t = (now - idleActionStart) / IDLE_ACTION_MS
-        const arc = Math.sin(Math.PI * t)
-        idlePose =
-          idleActionKind === 'look'
-            ? { ...PET_REST_POSE, turn: idleActionDirection * arc * 0.35 }
-            : idleActionKind === 'stretch'
-              ? {
-                  ...PET_REST_POSE,
-                  lift: arc * 2,
-                  scaleX: 1 - arc * 0.04,
-                  scaleY: 1 + arc * 0.07
-                }
-              : { ...PET_REST_POSE, lift: arc * 7 }
-      }
+      const idle =
+        idleActionStart > 0
+          ? petActionFrame(
+              idleActionKind,
+              (now - idleActionStart) / IDLE_ACTION_MS,
+              idleActionDirection
+            )
+          : undefined
 
       const bumpHop =
         now < bumpUntilRef.current
@@ -369,7 +455,7 @@ export function PetWindow({ preview = false }: Props) {
           : 0
       const bubble =
         now < bubbleUntilRef.current && bubbleTextRef.current
-          ? { text: bubbleTextRef.current, alpha: 1 }
+          ? { text: bubbleTextRef.current, alpha: (now - bubbleStartRef.current) / BUBBLE_ENTER_MS }
           : undefined
 
       const paletteNow = palette
@@ -377,22 +463,20 @@ export function PetWindow({ preview = false }: Props) {
       // 每帧重置变换：走动时窗口与角色同时在动，残留的 dt 缩放会在边缘留下 1px 细线
       renderer.setTransform(dpr, 0, 0, dpr, 0, 0)
       renderer.clearRect(0, 0, PET_SIZE.w, PET_SIZE.h)
-      const pose = (walkHopStart > 0 && now - walkHopStart < HOP_MS
-        ? petHopPose(now - walkHopStart, walkHopDirection)
-        : null) ??
-        idlePose ?? { ...PET_REST_POSE, lift: bumpHop }
-      const visualPose = { ...pose, x: 0 }
-      const mood: PetMood =
-        now < bumpUntilRef.current ||
-        (idleActionStart > 0 &&
-          idleActionKind === 'stretch' &&
-          now - idleActionStart < IDLE_ACTION_MS)
-          ? 'happy'
-          : 'idle'
+      const walkPose =
+        walkHopStart > 0 && now - walkHopStart < HOP_MS
+          ? petHopPose(now - walkHopStart, walkHopDirection)
+          : null
+      const pose = walkPose ?? idle?.pose ?? { ...PET_REST_POSE, lift: bumpHop }
+      const hopping = mode === 'walk' || walkPose || idle?.hopping
+      const edge = petEdge(area, pos.y, currentSize, bubble ? 'bubble' : hopping ? 'hop' : 'rest')
+      syncHitArea(edge)
+      const visualPose = { ...pose, x: 0, lift: Math.min(pose.lift, edge.maxLift) }
+      const mood: PetMood = now < bumpUntilRef.current ? 'happy' : (idle?.mood ?? restingMood)
       renderer.save()
       const sizeScale = petSizeScale(config.size)
       const floor = petStageFloor(PET_SIZE.w, PET_SIZE.h)
-      renderer.translate(PET_SIZE.w / 2, floor)
+      renderer.translate(PET_SIZE.w / 2, floor - edge.shift)
       renderer.scale(sizeScale, sizeScale)
       renderer.translate(-PET_SIZE.w / 2, -floor)
       paintPet(renderer, {
@@ -405,11 +489,13 @@ export function PetWindow({ preview = false }: Props) {
         blinking: blink === 0
       })
       renderer.restore()
-      if (bubble) drawBubble(renderer, PET_SIZE.w, bubble.text, bubble.alpha, paletteNow)
+      if (bubble)
+        drawBubble(renderer, PET_SIZE.w, edge.bubbleY, bubble.text, bubble.alpha, paletteNow)
 
       const menuOpen = menuOpenRef.current
       const wakeAt = nextPetFrameAt(now, {
         animationEndsAt: Math.max(
+          bubble ? bubbleStartRef.current + BUBBLE_ENTER_MS : 0,
           walkHopStart > 0 ? walkHopStart + HOP_MS : 0,
           idleActionStart > 0 ? idleActionStart + IDLE_ACTION_MS : 0,
           bumpUntilRef.current
@@ -417,7 +503,7 @@ export function PetWindow({ preview = false }: Props) {
         nextEvents: [
           nextBlink,
           !menuOpen && mode === 'idle' && roam ? nextDecision : Infinity,
-          !menuOpen && mode === 'idle' && !drag.active ? nextIdleAction : Infinity,
+          !calm && !menuOpen && mode === 'idle' && !drag.active ? nextIdleAction : Infinity,
           mode === 'walk' && walkHopStart === 0 ? walkUntil : Infinity,
           !menuOpen && mode === 'walk' && roam && !drag.active
             ? Math.min(nextWalkHopAt, lastPersist + PERSIST_EVERY_MS)
@@ -442,21 +528,12 @@ export function PetWindow({ preview = false }: Props) {
         drag.scale = window.devicePixelRatio || 1
         drag.startWin = { x: pos.x, y: pos.y }
         requestFrame()
-        void (async () => {
-          if (!inTauri || !win) return
-          const outer = await win.outerPosition().catch(() => null)
-          const scale = (await win.scaleFactor().catch(() => drag.scale)) || drag.scale
-          drag.scale = scale
-          drag.startWin = outer
-            ? { x: outer.x / scale, y: outer.y / scale }
-            : { x: pos.x, y: pos.y }
-        })()
         ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
       },
       listenerOpts
     )
 
-    let lastClickAt = 0
+    let lastClickAt = -Infinity
     canvas.addEventListener(
       'pointermove',
       (event: PointerEvent) => {
@@ -465,7 +542,8 @@ export function PetWindow({ preview = false }: Props) {
         const dy = (event.screenY - drag.startScreenY) / drag.scale
         if (!drag.moved && Math.hypot(dx, dy) < 4) return
         drag.moved = true
-        const next = clampPetPosition({ x: drag.startWin.x + dx, y: drag.startWin.y + dy }, area)
+        const next = clampPetPosition({ x: drag.startWin.x + dx, y: drag.startWin.y + dy }, travel)
+        if (next.y !== pos.y) requestFrame()
         pos = next
         if (inTauri) moveTo(pos.x, pos.y)
       },
@@ -481,15 +559,25 @@ export function PetWindow({ preview = false }: Props) {
         ;(event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId)
         if (drag.moved) {
           void persist()
-          lastClickAt = 0
+          lastClickAt = -Infinity
           return
         }
         const now = performance.now()
         if (now - lastClickAt < 320) {
-          lastClickAt = 0
+          lastClickAt = -Infinity
           void petOpenMain()
         } else {
           lastClickAt = now
+          const config = configRef.current
+          noticeRef.current = 'tap'
+          bubbleTextRef.current = tapMessage(
+            config,
+            getTranslation(config.language).pet,
+            Date.now()
+          )
+          bubbleStartRef.current = now
+          bubbleUntilRef.current = now + PET_BUBBLE_MS
+          bumpUntilRef.current = config.focus ? 0 : now + 1000
         }
       },
       listenerOpts
@@ -502,7 +590,7 @@ export function PetWindow({ preview = false }: Props) {
         if (!drag.active) return
         drag.active = false
         drag.moved = false
-        lastClickAt = 0
+        lastClickAt = -Infinity
       },
       listenerOpts
     )
@@ -578,6 +666,7 @@ export function PetWindow({ preview = false }: Props) {
     return () => {
       disposed = true
       void unlisten?.then((fn) => fn()).catch(() => {})
+      void unlistenScale?.then((fn) => fn()).catch(() => {})
       requestPaintRef.current = null
       themeObserver.disconnect()
       document.removeEventListener('visibilitychange', onVisibilityChange)

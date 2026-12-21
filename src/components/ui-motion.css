@@ -1,3 +1,54 @@
+/* D-20261221-009。主窗入口加载和读档共用同一标记，快速启动无需等待计时器。 */
+#root.main-root::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  background: var(--bg) url('../assets/logo-mark.svg') center / 48px 48px no-repeat;
+}
+#root.main-root:is(:empty, :has(> .app[aria-busy='true']))::before {
+  visibility: visible;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #root.main-root::before {
+    transition:
+      opacity var(--dur-md) var(--ease-standard),
+      visibility var(--dur-md);
+  }
+  #root.main-root:is(:empty, :has(> .app[aria-busy='true']))::before {
+    transition: none;
+    animation: section-enter var(--dur-lg) var(--ease-standard);
+  }
+  #root.main-root > .app:not([aria-busy]) {
+    animation: overlay-fade-in var(--dur-lg) var(--ease-standard);
+  }
+  .dialog.reminder-dialog,
+  .reminder-banner,
+  .nudge-consent {
+    animation: section-enter var(--dur-lg) var(--ease-standard);
+  }
+  .reminder-item {
+    animation: section-enter var(--dur-md) var(--ease-standard);
+  }
+  .toast {
+    animation: toast-in var(--dur-lg) var(--ease-standard);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reminder-dialog,
+  .reminder-banner,
+  .reminder-item,
+  .toast,
+  .reminder-brick {
+    animation: none;
+    opacity: 1;
+  }
+}
+
 /* D-20261221-003。只合成主内容，保留标题栏、底栏和移动安全区的实时绘制。 */
 :root[data-page-motion] {
   view-transition-name: none;

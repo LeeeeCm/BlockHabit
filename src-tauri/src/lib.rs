@@ -4,6 +4,7 @@ use tauri::{AppHandle, Manager, PhysicalPosition};
 use tauri_plugin_autostart::MacosLauncher;
 
 mod credentials;
+mod pet_region;
 
 /// 退出握手等待上限：远小于 Windows 关机的宽限时间（通常 5s），也足够覆盖一次落盘
 const QUIT_HANDSHAKE_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(1500);
@@ -212,6 +213,7 @@ pub fn run() {
             update_tray,
             tray_menu,
             set_pet_visible,
+            pet_region::set_pet_hit_top,
             pet_open_main,
             toggle_pet_menu,
             set_pet_menu_visible,

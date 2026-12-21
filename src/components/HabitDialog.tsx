@@ -1,3 +1,10 @@
+import {
+  intervalOf,
+  validInterval,
+  intervalPreview,
+  MAX_INTERVAL_DAYS
+} from '../logic/habitFrequency'
+import { todayKey } from '../logic/dates'
 import { SelectionGroup } from './SelectionGroup'
 import { useRef, useState } from 'react'
 import type { Habit, HabitFrequency, HabitKind, HabitPeriod } from '../types'
@@ -72,8 +79,12 @@ export function HabitDialog({ habit, onClose }: Props) {
   const [unit, setUnit] = useState(habit?.unit ?? 'ml')
   const [step, setStep] = useState(habit?.step ? String(habit.step) : '250')
   const [category, setCategory] = useState(habit?.category ?? '')
-  const [freqMode, setFreqMode] = useState<'daily' | 'custom' | 'weekly'>(
-    habit?.frequency.type ?? 'daily'
+  const savedInterval = habit && intervalOf(habit.frequency)
+  const [spacing, setSpacing] = useState(String(savedInterval?.days ?? 2))
+  const [anchor, setAnchor] = useState(() => savedInterval?.start ?? todayKey())
+  const interval = { days: Number(spacing), start: anchor }
+  const [freqMode, setFreqMode] = useState<'daily' | 'custom' | 'weekly' | 'interval'>(
+    savedInterval ? 'interval' : (habit?.frequency.type ?? 'daily')
   )
   const [customDays, setCustomDays] = useState<number[]>(
     habit?.frequency.type === 'custom' ? habit.frequency.days : [1, 2, 3, 4, 5]
@@ -108,6 +119,8 @@ export function HabitDialog({ habit, onClose }: Props) {
     step,
     category,
     freqMode,
+    spacing,
+    anchor,
     customDays,
     times,
     period,
@@ -136,7 +149,10 @@ export function HabitDialog({ habit, onClose }: Props) {
   const targetValValid = Number.isFinite(targetValNum) && targetValNum >= 1
   const stepNum = parseInt(step, 10)
   const stepValid = Number.isFinite(stepNum) && stepNum >= 1
-  const freqValid = freqMode !== 'custom' || customDays.length > 0
+  const freqValid =
+    freqMode === 'interval'
+      ? validInterval(interval)
+      : freqMode !== 'custom' || customDays.length > 0
   const reminderValid = !reminderOn || !remEnd || remEnd > remStart
   const canSave =
     Boolean(name.trim()) &&
@@ -158,11 +174,13 @@ export function HabitDialog({ habit, onClose }: Props) {
     const trimmed = name.trim()
     if (!trimmed || !canSave) return
     const frequency: HabitFrequency =
-      freqMode === 'daily'
-        ? { type: 'daily' }
-        : freqMode === 'custom'
-          ? { type: 'custom', days: [...customDays].sort((a, b) => a - b) }
-          : { type: 'weekly', times }
+      freqMode === 'interval'
+        ? { type: 'daily', interval }
+        : freqMode === 'daily'
+          ? { type: 'daily' }
+          : freqMode === 'custom'
+            ? { type: 'custom', days: [...customDays].sort((a, b) => a - b) }
+            : { type: 'weekly', times }
     const extra = {
       kind,
       period,
@@ -269,8 +287,60 @@ export function HabitDialog({ habit, onClose }: Props) {
           >
             {t.habitDialog.freqWeekly}
           </button>
+          <button
+            type="button"
+            className={freqMode === 'interval' ? 'active' : ''}
+            aria-pressed={freqMode === 'interval'}
+            onClick={() => setFreqMode('interval')}
+          >
+            {t.growth.interval}
+          </button>
         </SelectionGroup>
 
+        <Collapse open={freqMode === 'interval'}>
+          <div className="growth-stack interval-fields">
+            <div className="growth-row growth-split">
+              <div className="growth-row">
+                <span>{t.growth.every}</span>
+                <input
+                  type="number"
+                  aria-label={t.growth.spacing}
+                  min={2}
+                  max={MAX_INTERVAL_DAYS}
+                  step={1}
+                  value={spacing}
+                  onChange={(e) => setSpacing(e.target.value)}
+                />
+                <span>{t.growth.daysOnce}</span>
+              </div>
+              <label className="growth-row">
+                {t.growth.anchor}
+                <input
+                  type="date"
+                  value={anchor}
+                  aria-label={t.growth.anchor}
+                  onChange={(e) => setAnchor(e.target.value)}
+                />
+              </label>
+            </div>
+            <div className="growth-sub" role="status">
+              {validInterval(interval) ? (
+                <>
+                  {t.growth.cadence(interval.days)} · {t.growth.nextDates}
+                  <div className="growth-row">
+                    {intervalPreview(interval, todayKey()).map((d) => (
+                      <time key={d} dateTime={d}>
+                        {d}
+                      </time>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                t.growth.invalidSpacing
+              )}
+            </div>
+          </div>
+        </Collapse>
         <Collapse open={freqMode === 'custom'}>
           <div style={{ marginTop: 8 }}>
             <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>

@@ -42,6 +42,7 @@ if (isTrayMenu) {
 } else if (isPetMenu) {
   document.documentElement.dataset.win = 'pet-menu'
 } else {
+  document.getElementById('root')?.classList.add('main-root')
   initSmoothScroll()
 }
 

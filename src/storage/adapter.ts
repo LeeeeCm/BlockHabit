@@ -20,7 +20,7 @@ import {
   normalizeSandboxDesign
 } from '../logic/showcase'
 import { normalizePetColor } from '../pet/types'
-import { isValidWeekday, repairFrequency } from '../logic/habitFrequency'
+import { isValidWeekday, repairFrequency, validInterval } from '../logic/habitFrequency'
 import { normalizeAppearance } from '../platform/appearance'
 import { LEGACY_PET_BLUEPRINT_IDS, migrateLegacyPetBlueprints } from './petBlueprintMigration'
 
@@ -119,7 +119,7 @@ function isValidHabitElement(h: unknown): boolean {
   if (!isParseableDate(h.createdAt)) return false
   const f = h.frequency
   if (!isRecord(f)) return false
-  if (f.type === 'daily') return true
+  if (f.type === 'daily') return f.interval === undefined || validInterval(f.interval)
   if (f.type === 'weekly')
     return typeof f.times === 'number' && Number.isFinite(f.times) && f.times > 0
   if (f.type === 'custom') {
@@ -588,6 +588,10 @@ export function normalizeState(s: AppState): AppState {
           ? s.settings.petSize
           : 'medium',
       petRoam: s.settings?.petRoam !== false,
+      petMode:
+        s.settings?.petMode === 'quiet' || s.settings?.petMode === 'lively'
+          ? s.settings.petMode
+          : 'companion',
       petColor: normalizePetColor(s.settings?.petColor)
     },
     dayClaims: Array.isArray(s.dayClaims)

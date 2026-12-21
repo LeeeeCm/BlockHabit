@@ -1,7 +1,9 @@
 export type HabitPeriod = 'any' | 'morning' | 'afternoon' | 'evening'
 export type HabitKind = 'instant' | 'focus' | 'counter'
 export type HabitFrequency =
-  { type: 'daily' } | { type: 'weekly'; times: number } | { type: 'custom'; days: number[] } // 1=周一, 2=周二 ... 7=周日
+  | { type: 'daily'; interval?: { days: number; start: string } }
+  | { type: 'weekly'; times: number }
+  | { type: 'custom'; days: number[] } // 1=周一, 2=周二 ... 7=周日
 
 /** 提醒窗口："HH:mm"（24 小时制，同一天内，start < end） */
 export interface HabitReminder {
@@ -202,6 +204,7 @@ export interface AppSettings {
   enablePet?: boolean
   petSize?: 'small' | 'medium' | 'large'
   petRoam?: boolean
+  petMode?: 'quiet' | 'companion' | 'lively'
   /** 桌宠材质色；空/缺省跟随主题（值域见 PET_COLORS） */
   petColor?: string
 }

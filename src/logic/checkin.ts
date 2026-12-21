@@ -1,3 +1,4 @@
+import { intervalDue, intervalOf } from './habitFrequency'
 import type { CheckIn, DayClaim, Habit } from '../types'
 import { addDays, parseKey, parseTimestamp, todayKey, dateKey } from './dates'
 import { checkInIndexOf, dayNumberOf, liveCheckInsOn, weekIndexOf, weekdayOf } from './checkInIndex'
@@ -26,6 +27,8 @@ export function weekCountFor(checkIns: CheckIn[], habitId: string, day: string):
 
 /** 判断某习惯在指定日期是否为设定的执行日 */
 export function isHabitDueOnDay(habit: Habit, day: string): boolean {
+  const interval = intervalOf(habit.frequency)
+  if (interval) return intervalDue(interval, dayNumberOf(day))
   if (habit.frequency.type === 'custom') {
     return habit.frequency.days.includes(weekdayOf(dayNumberOf(day)))
   }
@@ -34,7 +37,7 @@ export function isHabitDueOnDay(habit: Habit, day: string): boolean {
 
 /** 某习惯在指定日期是否达标（日频=当天有打卡；周频=当天有打卡或本周配额已满；自定义频次=休息日免战/执行日有打卡；量化型=累计数值达到目标） */
 export function habitMetOnDay(habit: Habit, checkIns: CheckIn[], day: string): boolean {
-  if (habit.frequency.type === 'custom' && !isHabitDueOnDay(habit, day)) {
+  if (!isHabitDueOnDay(habit, day)) {
     return true // 休息日豁免达标
   }
   if (habit.kind === 'counter') {
@@ -55,7 +58,7 @@ export function habitMetOnDay(habit: Habit, checkIns: CheckIn[], day: string): b
  * 自定义休息日只有当天主动打卡才算完成，否则保持「今日免战」。
  */
 export function habitDoneOnDay(habit: Habit, checkIns: CheckIn[], day: string): boolean {
-  if (habit.frequency.type === 'custom' && !isHabitDueOnDay(habit, day)) {
+  if (!isHabitDueOnDay(habit, day)) {
     return dayCheckInsFor(checkIns, habit.id, day).length > 0
   }
   return habitMetOnDay(habit, checkIns, day)
@@ -133,6 +136,7 @@ export function canClaimDay(
 
 /** 某习惯在指定日期是否应计入统计：当天已创建，且当天尚未归档 */
 export function habitActiveOnDay(h: Habit, day: string): boolean {
+  if (intervalOf(h.frequency) && !isHabitDueOnDay(h, day)) return false
   const d = parseKey(day)
   const next = addDays(d, 1)
   if (parseTimestamp(h.createdAt) >= next.getTime()) return false

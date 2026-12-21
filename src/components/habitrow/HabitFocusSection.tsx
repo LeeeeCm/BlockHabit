@@ -1,7 +1,16 @@
+import { FocusPlanButton } from '../FocusPlan'
+import { useTimerStore, type TimerSession } from '../../store/timerStore'
+import { type FocusPlan } from '../../logic/focusPlan'
+import { EXTEND_MINUTES, MAX_EXTENSIONS } from '../../logic/focusSession'
 import type { TranslationSchema } from '../../i18n'
 import { fmtRemaining } from './helpers'
 
 interface Props {
+  habitId: string
+  day: string
+  session?: TimerSession
+  breakMs: number
+  onPlan: (ms: number, plan: FocusPlan) => void
   t: TranslationSchema
   isMobile: boolean
   /** 卡片已达标（如周配额满）：只保留取消计时的入口，不再显示完成按钮 */
@@ -27,6 +36,11 @@ interface Props {
 
 /** 专注习惯的三种展示态：进行中（含提前结束确认）、到点待确认、未开始入口。 */
 export function HabitFocusSection({
+  habitId,
+  day,
+  session,
+  breakMs,
+  onPlan,
   t,
   isMobile,
   done,
@@ -48,15 +62,31 @@ export function HabitFocusSection({
   onStartFocus,
   onStopCardClick
 }: Props) {
+  const plan = session?.plan
+  const timer = useTimerStore.getState
+  const touch = isMobile ? { minWidth: 44, minHeight: 44, padding: '10px 14px' } : undefined
+  if (breakMs > 0)
+    return (
+      <div className="growth-row motion-section">
+        <strong>{t.pet.breakTime(fmtRemaining(breakMs))}</strong>
+        <button className="pill-action" style={touch} onClick={() => timer().skipBreak(habitId)}>
+          {t.common.skip}
+        </button>
+        <button className="pill-action" style={touch} onClick={onCancelTimer}>
+          {t.today.cancelTimer}
+        </button>
+      </div>
+    )
   return (
     <>
       {running && (
-        <div className="motion-section" style={{ marginTop: 10 }}>
+        <div className="motion-section" style={{ marginTop: 6 }}>
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              flexWrap: 'wrap',
               gap: 8
             }}
           >
@@ -159,18 +189,24 @@ export function HabitFocusSection({
         <div
           className="motion-section"
           style={{
-            marginTop: 10,
+            marginTop: 6,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            flexWrap: 'wrap',
             gap: 8
           }}
         >
-          <span
-            style={{ fontSize: 'var(--fs-body)', color: 'var(--progress-blue)', fontWeight: 600 }}
-          >
-            {t.today.timingTooltip}
-          </span>
+          {!done && session && (session.extensions ?? 0) < MAX_EXTENSIONS && (
+            <button className="pill-action" style={touch} onClick={() => timer().extend(habitId)}>
+              +{t.common.timeMinutes(EXTEND_MINUTES)}
+            </button>
+          )}
+          {!done && plan && plan.round < plan.rounds && (
+            <button className="pill-action" style={touch} onClick={() => timer().advance(habitId)}>
+              {t.growth.nextRound}
+            </button>
+          )}
           {done ? (
             <button
               className="pill-action danger"
@@ -198,7 +234,7 @@ export function HabitFocusSection({
       {showFocusStart && (
         <div
           className="motion-section"
-          style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8 }}
+          style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 8 }}
         >
           <button
             className="pill-action"
@@ -207,6 +243,7 @@ export function HabitFocusSection({
           >
             {t.today.focus} ({t.today.targetMinutes(targetMinutes)})
           </button>
+          <FocusPlanButton day={day} minutes={targetMinutes} onStart={onPlan} mobile={isMobile} />
         </div>
       )}
     </>
