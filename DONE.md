@@ -759,3 +759,8 @@
 - 维护者确认当前版本可以，要求提交本轮全部改动。按版本体验认可记录，保留 D-20261221-006 至 016 的独立审核状态。
 - 【实测】核对桌面入口、PID 9220、程序哈希和格式化后源码指纹，均与 0.2.6-reviewwheel-30E63F930707 构建记录一致。相对 f7a52dd 共 84 个项目文件，未包含体验包、存档及临时目录。
 - 【实测】npx tsc --noEmit、npm test -- --maxWorkers=6（179 文件 1708 例）、npm run design:check（186 条）、npm run format:check、npm run check:versions（0.2.6）、npm run lint、Node 类型检查、cargo fmt、Rust release 库测试（8 例）及暂存区差异检查通过。仅本地提交，无推送。
+
+## 2026-12-21 · G-016 / T-137 更新至 0.2.7（Codex）
+
+- 【复核】维护者要求升级版本并推送到 GitHub。以 6878aa1 为基线，更新 package.json、Tauri、Cargo 与两份锁文件中的应用版本，保留依赖版本。CHANGELOG 与 docs/release/notes-v0.2.7.md 说明本次功能及间隔习惯在旧版上的行为。
+- 【实测】npm run check:versions 返回 0.2.7。npx tsc --noEmit、npm test -- --maxWorkers=6（179 文件 1708 例）、设计台账（186 条）、格式、lint、Node 类型、npm run build、npm run ui:build、UI 库和示例类型、cargo fmt 与 Rust release 库测试（8 例）均通过。推送前远端 main 为 e2a7aaa，版本提交连同已有三个本地提交一起推送。GitHub Release 与分支推送分开管理。
