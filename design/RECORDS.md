@@ -204,5 +204,6 @@
 | D-20261221-014 | 2026-12-21 | 展台建筑落成时间线与年度回放 | proposed | showcase, stats | pending |
 | D-20261221-015 | 2026-12-21 | 习惯复盘分段对齐与按日间隔排期 | proposed | stats, today, habit-dialog | pending |
 | D-20261221-016 | 2026-12-21 | 习惯复盘的提醒建议复用晚间收尾时间滚轮 | proposed | stats | pending |
+| D-20261221-017 | 2026-12-21 | 双语项目首页简化与运行画面预览 | proposed | global | pending |
 
 > 后续设计请按 `README.md` §3 模板新增记录，并在此表追加一行。

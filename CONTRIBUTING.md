@@ -41,7 +41,7 @@
 - **Node.js `^22.13.0 || >=24.0.0`、npm >=10**：CI 使用 Node 22；仓库提交了 `package-lock.json`，请用 `npm ci` 安装。
 - **Rust stable + MSVC 生成工具**：构建 Tauri 2 桌面壳需要；仓库未固定 `rust-toolchain` 版本（`src-tauri/Cargo.toml` 为 edition 2021）。
 - **WebView2 Runtime**：Windows 11 自带；Windows 10 若缺失请安装。
-- 在 Git Bash 下跑 cargo 时，将 MSVC `link.exe` 目录放到 `PATH` 最前。[桌面开发](README.zh-CN.md#桌面开发)
+- 在 Git Bash 下跑 cargo 时，将 MSVC `link.exe` 目录放到 `PATH` 最前。[桌面开发](docs/guide.zh-CN.md#桌面开发)
 
 ## 4. 安装与运行
 

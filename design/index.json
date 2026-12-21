@@ -1675,6 +1675,15 @@
       "owner": "Codex",
       "reviewer": "pending",
       "file": "design/records/D-20261221-016-review-time-wheel.md"
+    },
+    {
+      "id": "D-20261221-017",
+      "date": "2026-12-21",
+      "title": "双语项目首页简化与运行画面预览",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-017-readme-preview.md"
     }
   ]
 }

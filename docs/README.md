@@ -1,5 +1,7 @@
 # BlockHabit 文档索引
 
+[使用与开发指南](guide.zh-CN.md) · [English guide](guide.md) · [运行预览](../README.zh-CN.md)
+
 ## 现行规则
 
 - [工程规则](../AGENTS.md)

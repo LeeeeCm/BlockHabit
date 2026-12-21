@@ -764,3 +764,14 @@
 
 - 【复核】维护者要求升级版本并推送到 GitHub。以 6878aa1 为基线，更新 package.json、Tauri、Cargo 与两份锁文件中的应用版本，保留依赖版本。CHANGELOG 与 docs/release/notes-v0.2.7.md 说明本次功能及间隔习惯在旧版上的行为。
 - 【实测】npm run check:versions 返回 0.2.7。npx tsc --noEmit、npm test -- --maxWorkers=6（179 文件 1708 例）、设计台账（186 条）、格式、lint、Node 类型、npm run build、npm run ui:build、UI 库和示例类型、cargo fmt 与 Rust release 库测试（8 例）均通过。推送前远端 main 为 e2a7aaa，版本提交连同已有三个本地提交一起推送。GitHub Release 与分支推送分开管理。
+
+## 2026-12-21 · G-016 / T-138 双平台发布验证（Codex）
+
+- 【实测】源提交 66ecdfb95bf755646b52b95438aa56ef7875e5ee。GitHub [CI](https://github.com/LeeeeCm/BlockHabit/actions/runs/50783163311) 与 [CodeQL](https://github.com/LeeeeCm/BlockHabit/actions/runs/50783163289) 成功。Windows [运行 50784240010](https://github.com/LeeeeCm/BlockHabit/actions/runs/50784240010) 发布 [v0.2.7](https://github.com/LeeeeCm/BlockHabit/releases/tag/v0.2.7)，6 个资产公开。首次本机访问网络失败，重试 npm run release:check -- --version 0.2.7 --download 全部 14 项通过。独立下载后核对 GitHub digest、校验文件、更新公钥签名及公开 latest.json。MSI ProductVersion 为 0.2.7。
+- 【实测】macOS 标准运行 50784251653 因 ARM 容量不足未获分配，第二轮仍排队，经授权改用临时分支并取消等待。Intel 运行 50787671877 的时区用例超时，改为双进程全量测试。50788811793 通过全部用例，挂载验证时附加 lipo 参数顺序错误，未上传。[运行 50791539713](https://github.com/LeeeeCm/BlockHabit/actions/runs/50791539713) 修正参数后通过 1708 例及挂载核验，检出与发布目标保持原提交。 [v0.2.7-macos](https://github.com/LeeeeCm/BlockHabit/releases/tag/v0.2.7-macos) 为未签名通用 DMG 预发布。验证版本、x86_64 与 arm64、下载哈希及 koly 标记。未在 Mac 真机运行，也未在用户设备执行覆盖安装。
+- 【实测】双平台标签均指向 66ecdfb，双语说明一致。Windows 保持 Latest，保留旧发布。已核对并移除授权的临时分支 codex/macos-027-intel-66ecdfb 及其工作树。main 上发布工作流不变。
+
+## 2026-12-21 · G-017 / T-139 项目首页（Codex，待验收）
+
+- 【实测】在 Chromium 中运行 0.2.7 生产前端，用隔离的演示数据截取中英文今日、建造、展台、复盘各 4 张。原 9 座布局占地有效，但树屋、钟楼在等距视角重合。新布局采用 6 座，逐对核查 15 组等距投影，轮廓分离。未改应用的沙盘布局算法。
+- 【实测】Markdown 渲染检查覆盖中英文首页、指南、索引与 3 个原有文档链接入口。950px、390px 两种宽度图标和截图均可读，无横向溢出。npx tsc --noEmit、npm test -- --maxWorkers=6（179 文件 1708 例）、格式、版本 0.2.7、设计检查（187 条）、lint 和 Node 类型检查通过。
