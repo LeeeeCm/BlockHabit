@@ -266,6 +266,7 @@ export default function Stats() {
             onCancel={() => setRepairTarget(null)}
             onConfirm={() => {
               const res = applyRepairBrick(repairTarget.habitId, repairTarget.date)
+              setRepairTarget(null)
               if (res.ok) {
                 showToast(t.stats.repairSuccessToast(repairTarget.habitName), 2500)
               } else {
@@ -284,7 +285,11 @@ export default function Stats() {
           />
         )}
 
-        {toast && <div className="toast">{toast}</div>}
+        {toast && (
+          <div className="toast" role="status">
+            {toast}
+          </div>
+        )}
         {memorabiliaOpen && <MemorabiliaDialog onClose={() => setMemorabiliaOpen(false)} />}
       </div>
     </div>

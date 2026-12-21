@@ -192,5 +192,6 @@
 | D-20261221-002 | 2026-12-21 | 折叠区首次展开保留起始帧，组间距跟随高度收拢 | proposed | global, settings, habit-dialog, today | pending |
 | D-20261221-003 | 2026-12-21 | 四个主页面仅在内容区做短距离交叉过渡 | proposed | global, today, build, showcase, stats | pending |
 | D-20261221-004 | 2026-12-21 | 主页面与底栏切换同步放慢到 300ms | proposed | global, today, build, showcase, stats | pending |
+| D-20261221-005 | 2026-12-21 | 补签确认后关闭弹窗并在统计页提示实际结果 | proposed | stats | pending |
 
 > 后续设计请按 `README.md` §3 模板新增记录，并在此表追加一行。

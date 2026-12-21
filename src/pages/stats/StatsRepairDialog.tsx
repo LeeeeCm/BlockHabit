@@ -10,7 +10,7 @@ interface Props {
   onConfirm: () => void
 }
 
-/** 补签二次确认（行为与拆分前一致：确认后不自动关闭弹窗） */
+/** 补签二次确认，统计页在确认后关闭弹窗并显示操作结果。 */
 export function StatsRepairDialog({ t, target, repairBricks, onCancel, onConfirm }: Props) {
   return (
     <ConfirmDialog

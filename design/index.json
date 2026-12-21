@@ -1567,6 +1567,15 @@
       "owner": "Codex",
       "reviewer": "pending",
       "file": "design/records/D-20261221-004-page-transition-tempo.md"
+    },
+    {
+      "id": "D-20261221-005",
+      "date": "2026-12-21",
+      "title": "补签确认后关闭弹窗并在统计页提示实际结果",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-005-repair-confirmation.md"
     }
   ]
 }
