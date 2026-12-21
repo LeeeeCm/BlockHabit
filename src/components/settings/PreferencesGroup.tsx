@@ -1,3 +1,4 @@
+import { SelectionGroup } from '../SelectionGroup'
 import type { ReactNode } from 'react'
 import type { AppSettings, Language, Theme } from '../../types'
 import type { TranslationSchema } from '../../i18n'
@@ -34,19 +35,19 @@ export function PreferencesGroup({
     <Group title={t.settings.groupPreferences} collapsible defaultOpen>
       <div className="field" style={{ marginBottom: 12 }}>
         <label>{t.settings.languageLabel}</label>
-        <div className="seg">
+        <SelectionGroup>
           <button className={lang === 'zh' ? 'active' : ''} onClick={() => onSetLanguage('zh')}>
             {t.settings.langZh}
           </button>
           <button className={lang === 'en' ? 'active' : ''} onClick={() => onSetLanguage('en')}>
             {t.settings.langEn}
           </button>
-        </div>
+        </SelectionGroup>
       </div>
 
       <div className="field" style={{ marginBottom: 12 }}>
         <label>{t.settings.themeLabel}</label>
-        <div className="seg">
+        <SelectionGroup>
           <button className={theme === 'light' ? 'active' : ''} onClick={() => onSetTheme('light')}>
             {t.settings.themeLight}
           </button>
@@ -59,12 +60,12 @@ export function PreferencesGroup({
           <button className={theme === 'fog' ? 'active' : ''} onClick={() => onSetTheme('fog')}>
             {t.settings.themeFog}
           </button>
-        </div>
+        </SelectionGroup>
       </div>
 
       <div className="field" style={{ marginBottom: 0 }}>
         <label>{t.settings.reminderToggleLabel}</label>
-        <div className="seg">
+        <SelectionGroup>
           <button
             type="button"
             className={settings.remindersEnabled !== false ? 'active' : ''}
@@ -85,7 +86,7 @@ export function PreferencesGroup({
           >
             {t.settings.reminderToggleOff}
           </button>
-        </div>
+        </SelectionGroup>
         <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)', marginTop: 3 }}>
           {t.settings.reminderToggleHint}
         </div>
@@ -97,7 +98,7 @@ export function PreferencesGroup({
         {/* D-20261126-115：开关与时间共同占满整行 —— 分段开关吃掉剩余宽度，
             右侧是 Apple 闹钟式双列循环滚轮（小时 0–23 / 分钟 00–59，首尾相接）。 */}
         <div className="settings-actions" style={{ alignItems: 'center', flexWrap: 'nowrap' }}>
-          <div className="seg" style={{ flex: '1 1 auto', minWidth: 0 }}>
+          <SelectionGroup style={{ flex: '1 1 auto', minWidth: 0 }}>
             <button
               type="button"
               style={{ whiteSpace: 'nowrap' }}
@@ -121,7 +122,7 @@ export function PreferencesGroup({
             >
               {t.settings.reminderToggleOff}
             </button>
-          </div>
+          </SelectionGroup>
           <TimeWheelPicker
             value={settings.eveningNudgeTime ?? '21:00'}
             disabled={settings.eveningNudgeEnabled !== true}

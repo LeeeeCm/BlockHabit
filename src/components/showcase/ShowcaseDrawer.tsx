@@ -36,7 +36,7 @@ export function ShowcaseDrawer({
     if (open) setEverOpened(true)
   }, [open])
 
-  const arrow = side === 'left' ? (open ? '‹' : '›') : open ? '›' : '‹'
+  const arrow = side === 'left' ? '›' : '‹'
   const arrowLabel = open ? collapseLabel : expandLabel
 
   const tab = (

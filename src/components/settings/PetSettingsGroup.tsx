@@ -1,3 +1,4 @@
+import { SelectionGroup } from '../SelectionGroup'
 import type { AppSettings } from '../../types'
 import type { TranslationSchema } from '../../i18n'
 import { PET_COLORS } from '../../pet/types'
@@ -16,7 +17,7 @@ export function PetSettingsGroup({ settings, t, onUpdateSettings }: Props) {
       <Group title={t.settings.petGroupTitle} collapsible defaultOpen>
         <div className="field" style={{ marginBottom: 12 }}>
           <label>{t.settings.petLabel}</label>
-          <div className="seg">
+          <SelectionGroup>
             <button
               className={settings.enablePet === true ? 'active' : ''}
               onClick={() => onUpdateSettings({ enablePet: true })}
@@ -29,7 +30,7 @@ export function PetSettingsGroup({ settings, t, onUpdateSettings }: Props) {
             >
               {t.settings.petOff}
             </button>
-          </div>
+          </SelectionGroup>
           <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)', marginTop: 3 }}>
             {t.settings.petHint}
           </div>
@@ -37,7 +38,7 @@ export function PetSettingsGroup({ settings, t, onUpdateSettings }: Props) {
 
         <div className="field" style={{ marginBottom: 12 }}>
           <label>{t.settings.petSizeLabel}</label>
-          <div className="seg">
+          <SelectionGroup>
             {(['small', 'medium', 'large'] as const).map((size) => (
               <button
                 key={size}
@@ -51,7 +52,7 @@ export function PetSettingsGroup({ settings, t, onUpdateSettings }: Props) {
                     : t.settings.petSizeMedium}
               </button>
             ))}
-          </div>
+          </SelectionGroup>
         </div>
 
         <div className="field" style={{ marginBottom: 12 }}>
@@ -97,7 +98,7 @@ export function PetSettingsGroup({ settings, t, onUpdateSettings }: Props) {
 
         <div className="field" style={{ marginBottom: 0 }}>
           <label>{t.settings.petRoamLabel}</label>
-          <div className="seg">
+          <SelectionGroup>
             <button
               className={settings.petRoam !== false ? 'active' : ''}
               onClick={() => onUpdateSettings({ petRoam: true })}
@@ -110,7 +111,7 @@ export function PetSettingsGroup({ settings, t, onUpdateSettings }: Props) {
             >
               {t.settings.petRoamOff}
             </button>
-          </div>
+          </SelectionGroup>
           <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)', marginTop: 3 }}>
             {t.settings.petRoamHint}
           </div>

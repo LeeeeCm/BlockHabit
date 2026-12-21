@@ -100,6 +100,7 @@ export function BottomSheet({
     >
       {/* 半透明遮罩与毛玻璃背景 */}
       <div
+        className="sheet-backdrop"
         data-testid="bottom-sheet-backdrop"
         onClick={onClose}
         style={{
@@ -113,7 +114,7 @@ export function BottomSheet({
 
       {/* 底部抽屉面板 */}
       <div
-        className={className}
+        className={className ? `sheet-panel ${className}` : 'sheet-panel'}
         onClick={(e) => e.stopPropagation()}
         style={{
           position: 'relative',

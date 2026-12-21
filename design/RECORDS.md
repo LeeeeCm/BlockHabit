@@ -188,5 +188,9 @@
 | D-20261214-009 | 2026-12-14 | 新建或编辑习惯时回车保存不再触发原按钮 | approved | today | LeeCM |
 | D-20261214-010 | 2026-12-14 | 随笔和档案铭言退出编辑后归还键盘焦点 | approved | today, gallery | LeeCM |
 | D-20261214-011 | 2026-12-14 | 导入与恢复先保留可读档，失败可重试 | approved | settings | LeeCM |
+| D-20261221-001 | 2026-12-21 | 导航与分段选中标记随动，补齐局部切换、抽屉和控件按压反馈 | proposed | global, today, build, showcase, stats, settings, habit-dialog, gallery | pending |
+| D-20261221-002 | 2026-12-21 | 折叠区首次展开保留起始帧，组间距跟随高度收拢 | proposed | global, settings, habit-dialog, today | pending |
+| D-20261221-003 | 2026-12-21 | 四个主页面仅在内容区做短距离交叉过渡 | proposed | global, today, build, showcase, stats | pending |
+| D-20261221-004 | 2026-12-21 | 主页面与底栏切换同步放慢到 300ms | proposed | global, today, build, showcase, stats | pending |
 
 > 后续设计请按 `README.md` §3 模板新增记录，并在此表追加一行。

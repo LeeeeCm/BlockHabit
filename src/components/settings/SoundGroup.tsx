@@ -1,3 +1,4 @@
+import { SelectionGroup } from '../SelectionGroup'
 import type { AppSettings } from '../../types'
 import type { TranslationSchema } from '../../i18n'
 import { Group } from './Group'
@@ -17,7 +18,7 @@ export function SoundGroup({ muted, volume, t, onUpdateSettings, bare = false }:
     <>
       <div className="field" style={{ marginBottom: 12 }}>
         <label>{t.settings.soundLabel}</label>
-        <div className="seg">
+        <SelectionGroup>
           <button
             className={!muted ? 'active' : ''}
             onClick={() => onUpdateSettings({ soundMuted: false })}
@@ -30,7 +31,7 @@ export function SoundGroup({ muted, volume, t, onUpdateSettings, bare = false }:
           >
             {t.settings.soundOff}
           </button>
-        </div>
+        </SelectionGroup>
         <div
           style={{
             display: 'flex',

@@ -207,7 +207,9 @@ export default function Build() {
               userSelect: 'none'
             }}
           >
-            {rotation * 90}°
+            <span className="motion-angle" key={rotation}>
+              {rotation * 90}°
+            </span>
           </span>
           <button
             className="icon-btn"

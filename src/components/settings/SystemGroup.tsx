@@ -1,3 +1,4 @@
+import { SelectionGroup } from '../SelectionGroup'
 import type { AppSettings } from '../../types'
 import type { TranslationSchema } from '../../i18n'
 import { Group } from './Group'
@@ -25,7 +26,7 @@ export function SystemGroup({
     <>
       <div className="field" style={{ marginBottom: 0 }}>
         <label>{t.settings.autostartLabel}</label>
-        <div className="seg">
+        <SelectionGroup>
           <button
             className={autostart === false ? 'active' : ''}
             disabled={autostart === null}
@@ -40,7 +41,7 @@ export function SystemGroup({
           >
             {t.settings.autostartOn}
           </button>
-        </div>
+        </SelectionGroup>
         {settings.remindersEnabled !== false && autostart === false && (
           <div
             style={{
@@ -58,7 +59,7 @@ export function SystemGroup({
       {/* D-20261124-086：全局快捷键默认关，用户显式开启才注册 */}
       <div className="field" style={{ marginTop: 12, marginBottom: 0 }}>
         <label>{t.settings.quickCheckInLabel}</label>
-        <div className="seg">
+        <SelectionGroup>
           <button
             className={settings.quickCheckInEnabled === true ? 'active' : ''}
             onClick={() => onUpdateSettings({ quickCheckInEnabled: true })}
@@ -71,7 +72,7 @@ export function SystemGroup({
           >
             {t.settings.toggleOff}
           </button>
-        </div>
+        </SelectionGroup>
         <div
           style={{
             fontSize: 'var(--fs-caption)',

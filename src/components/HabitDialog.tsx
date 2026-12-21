@@ -1,3 +1,4 @@
+import { SelectionGroup } from './SelectionGroup'
 import { useRef, useState } from 'react'
 import type { Habit, HabitFrequency, HabitKind, HabitPeriod } from '../types'
 import { useAppStore } from '../store/appStore'
@@ -203,7 +204,7 @@ export function HabitDialog({ habit, onClose }: Props) {
         <FieldLabel required optionalText={t.common.optional}>
           {t.habitDialog.typeLabel}
         </FieldLabel>
-        <div className="seg">
+        <SelectionGroup>
           <button className={kind === 'instant' ? 'active' : ''} onClick={() => setKind('instant')}>
             {t.habitDialog.instant}
           </button>
@@ -213,7 +214,7 @@ export function HabitDialog({ habit, onClose }: Props) {
           <button className={kind === 'counter' ? 'active' : ''} onClick={() => setKind('counter')}>
             {t.habitDialog.counter}
           </button>
-        </div>
+        </SelectionGroup>
       </div>
 
       <div className="field">
@@ -246,7 +247,7 @@ export function HabitDialog({ habit, onClose }: Props) {
         <FieldLabel required optionalText={t.common.optional}>
           {t.habitDialog.freqLabel}
         </FieldLabel>
-        <div className="seg">
+        <SelectionGroup>
           <button
             type="button"
             className={freqMode === 'daily' ? 'active' : ''}
@@ -268,9 +269,9 @@ export function HabitDialog({ habit, onClose }: Props) {
           >
             {t.habitDialog.freqWeekly}
           </button>
-        </div>
+        </SelectionGroup>
 
-        {freqMode === 'custom' && (
+        <Collapse open={freqMode === 'custom'}>
           <div style={{ marginTop: 8 }}>
             <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
               <button
@@ -348,9 +349,9 @@ export function HabitDialog({ habit, onClose }: Props) {
               </div>
             )}
           </div>
-        )}
+        </Collapse>
 
-        {freqMode === 'weekly' && (
+        <Collapse open={freqMode === 'weekly'}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8 }}>
             <input
               type="range"
@@ -365,7 +366,7 @@ export function HabitDialog({ habit, onClose }: Props) {
               {t.habitDialog.timesPerWeek(times)}
             </span>
           </div>
-        )}
+        </Collapse>
       </div>
 
       {/* F1 下半：选填项默认折叠，首屏只留「名称 / 频率 / 目标」；D-20261127-126 加高度过渡 */}
@@ -403,7 +404,7 @@ export function HabitDialog({ habit, onClose }: Props) {
         <>
           <div className="field">
             <FieldLabel optionalText={t.common.optional}>{t.habitDialog.periodLabel}</FieldLabel>
-            <div className="seg">
+            <SelectionGroup>
               {(['any', 'morning', 'afternoon', 'evening'] as const).map((p) => (
                 <button
                   key={p}
@@ -413,12 +414,12 @@ export function HabitDialog({ habit, onClose }: Props) {
                   {t.today.periods[p]}
                 </button>
               ))}
-            </div>
+            </SelectionGroup>
           </div>
 
           <div className="field">
             <FieldLabel optionalText={t.common.optional}>{t.habitDialog.reminderLabel}</FieldLabel>
-            <div className="seg">
+            <SelectionGroup>
               <button
                 type="button"
                 className={!reminderOn ? 'active' : ''}
@@ -439,8 +440,8 @@ export function HabitDialog({ habit, onClose }: Props) {
               >
                 {t.habitDialog.reminderOn}
               </button>
-            </div>
-            {reminderOn && (
+            </SelectionGroup>
+            <Collapse open={reminderOn}>
               <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {/* D-20261126-121：与设置页「晚间收尾提醒」复用同一个时间滚轮 */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -522,12 +523,12 @@ export function HabitDialog({ habit, onClose }: Props) {
                   </div>
                 )}
               </div>
-            )}
+            </Collapse>
           </div>
         </>
       </Collapse>
 
-      {kind === 'focus' && (
+      <Collapse open={kind === 'focus'}>
         <div className="field">
           <FieldLabel required optionalText={t.common.optional}>
             {t.habitDialog.durationLabel}
@@ -547,9 +548,9 @@ export function HabitDialog({ habit, onClose }: Props) {
             </span>
           </div>
         </div>
-      )}
+      </Collapse>
 
-      {kind === 'counter' && (
+      <Collapse open={kind === 'counter'}>
         <div className="field">
           <FieldLabel required optionalText={t.common.optional}>
             {t.habitDialog.counterTarget}
@@ -583,7 +584,7 @@ export function HabitDialog({ habit, onClose }: Props) {
             />
           </div>
         </div>
-      )}
+      </Collapse>
 
       <Collapse open={moreOpen}>
         <>

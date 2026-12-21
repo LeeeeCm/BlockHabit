@@ -1,3 +1,4 @@
+import { SelectionGroup } from './SelectionGroup'
 import React from 'react'
 import { triggerHaptic } from '../platform'
 import { IconToday, IconBuild, IconShowcase, IconStats } from './Icons'
@@ -84,7 +85,7 @@ export function BottomTabBar({
   ]
 
   return (
-    <nav
+    <SelectionGroup
       className="bottom-tabbar"
       aria-label={t.a11y.bottomNav}
       style={{
@@ -160,24 +161,11 @@ export function BottomTabBar({
             <span style={{ fontSize: 'var(--fs-caption)', fontWeight: active ? 600 : 500 }}>
               {tab.label}
             </span>
-            {active && (
-              <span
-                data-testid={`indicator-${tab.id}`}
-                style={{
-                  position: 'absolute',
-                  bottom: 2,
-                  width: 14,
-                  height: 2.5,
-                  borderRadius: 'var(--r-xs)',
-                  background: 'var(--accent)',
-                  transition: 'width var(--dur-md) var(--ease-default)'
-                }}
-              />
-            )}
           </button>
         )
       })}
-    </nav>
+      <span aria-hidden="true" className="tab-indicator" data-testid={`indicator-${currentTab}`} />
+    </SelectionGroup>
   )
 }
 export default BottomTabBar

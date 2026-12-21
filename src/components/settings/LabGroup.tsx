@@ -1,3 +1,4 @@
+import { SelectionGroup } from '../SelectionGroup'
 import type { AppSettings } from '../../types'
 import type { TranslationSchema } from '../../i18n'
 import { triggerHaptic } from '../../platform'
@@ -22,7 +23,7 @@ export function LabGroup({ settings, isMobile, t, onUpdateSettings, onToast }: P
       {/* 时段感知昼夜光照 */}
       <div className="field" style={{ marginBottom: 12 }}>
         <label>{t.settings.ambientLightingLabel}</label>
-        <div className="seg">
+        <SelectionGroup>
           <button
             type="button"
             className={settings.enableAmbientLighting !== false ? 'active' : ''}
@@ -43,7 +44,7 @@ export function LabGroup({ settings, isMobile, t, onUpdateSettings, onToast }: P
           >
             {t.settings.ambientLightingOff}
           </button>
-        </div>
+        </SelectionGroup>
         <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)', marginTop: 3 }}>
           {t.settings.ambientLightingHint}
         </div>
@@ -52,7 +53,7 @@ export function LabGroup({ settings, isMobile, t, onUpdateSettings, onToast }: P
       {/* 抗断卡温和风化机制 */}
       <div className="field" style={{ marginBottom: 12 }}>
         <label>{t.settings.gentleDecayLabel}</label>
-        <div className="seg">
+        <SelectionGroup>
           <button
             type="button"
             className={settings.enableGentleDecay !== false ? 'active' : ''}
@@ -73,7 +74,7 @@ export function LabGroup({ settings, isMobile, t, onUpdateSettings, onToast }: P
           >
             {t.settings.gentleDecayOff}
           </button>
-        </div>
+        </SelectionGroup>
         <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)', marginTop: 3 }}>
           {t.settings.gentleDecayHint}
         </div>
@@ -84,7 +85,7 @@ export function LabGroup({ settings, isMobile, t, onUpdateSettings, onToast }: P
       {/* 透视考古默认态：接线 Build 页会话内开关的初始值 */}
       <div className="field" style={{ marginBottom: 12 }}>
         <label>{t.settings.xrayDefaultLabel}</label>
-        <div className="seg">
+        <SelectionGroup>
           <button
             type="button"
             className={Boolean(settings.enableXRayInspection) ? 'active' : ''}
@@ -105,7 +106,7 @@ export function LabGroup({ settings, isMobile, t, onUpdateSettings, onToast }: P
           >
             {t.settings.xrayDefaultOff}
           </button>
-        </div>
+        </SelectionGroup>
         <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)', marginTop: 3 }}>
           {t.settings.xrayDefaultHint}
         </div>
@@ -114,7 +115,7 @@ export function LabGroup({ settings, isMobile, t, onUpdateSettings, onToast }: P
       {/* ASMR 敲击音色 */}
       <div className="field" style={{ marginBottom: 12 }}>
         <label>{t.settings.soundMaterialLabel}</label>
-        <div className="seg">
+        <SelectionGroup>
           {(['classic', 'walnut', 'crystal', 'metal'] as const).map((mat) => {
             const labelMap = {
               classic: t.settings.soundMatClassic,
@@ -137,14 +138,14 @@ export function LabGroup({ settings, isMobile, t, onUpdateSettings, onToast }: P
               </button>
             )
           })}
-        </div>
+        </SelectionGroup>
       </div>
 
       {/* 移动端专属陀螺仪开关 或 桌面端悬浮摆件开关 */}
       {isMobile ? (
         <div className="field" style={{ marginBottom: 0 }}>
           <label>{t.settings.gyroscopeLabel}</label>
-          <div className="seg">
+          <SelectionGroup>
             <button
               type="button"
               className={Boolean(settings.enableGyroscope) ? 'active' : ''}
@@ -165,7 +166,7 @@ export function LabGroup({ settings, isMobile, t, onUpdateSettings, onToast }: P
             >
               {t.settings.gyroscopeOff}
             </button>
-          </div>
+          </SelectionGroup>
           <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)', marginTop: 3 }}>
             {t.settings.gyroscopeHint}
           </div>

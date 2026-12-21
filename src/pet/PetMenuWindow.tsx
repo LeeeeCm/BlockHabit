@@ -1,3 +1,4 @@
+import { SelectionGroup } from '../components/SelectionGroup'
 import { useEffect, useState } from 'react'
 import { emitTo, listen } from '@tauri-apps/api/event'
 import { useI18n } from '../i18n'
@@ -53,7 +54,7 @@ export function PetMenuWindow() {
           {t.titlebar.settings}
         </button>
         <div className="pet-menu-label">{t.settings.petSizeLabel}</div>
-        <div className="seg">
+        <SelectionGroup>
           {(['small', 'medium', 'large'] as const).map((size) => (
             <button
               key={size}
@@ -67,9 +68,9 @@ export function PetMenuWindow() {
                   : t.settings.petSizeMedium}
             </button>
           ))}
-        </div>
+        </SelectionGroup>
         <div className="pet-menu-label">{t.settings.petRoamLabel}</div>
-        <div className="seg">
+        <SelectionGroup>
           <button
             className={config.roam ? 'active' : ''}
             onClick={() => changePref({ roam: true })}
@@ -82,7 +83,7 @@ export function PetMenuWindow() {
           >
             {t.settings.petRoamOff}
           </button>
-        </div>
+        </SelectionGroup>
       </div>
     </div>
   )

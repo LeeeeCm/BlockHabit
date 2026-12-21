@@ -1,0 +1,272 @@
+/* D-20261221-003。只合成主内容，保留标题栏、底栏和移动安全区的实时绘制。 */
+:root[data-page-motion] {
+  view-transition-name: none;
+  --page-offset: 4px;
+}
+:root[data-page-motion='back'] {
+  --page-offset: -4px;
+}
+:root[data-page-motion] main.content > div {
+  view-transition-name: page-content;
+}
+:root[data-page-motion]::view-transition {
+  pointer-events: none;
+}
+:root::view-transition-group(page-content) {
+  animation: none;
+  overflow: clip;
+}
+:root::view-transition-old(page-content),
+:root::view-transition-new(page-content) {
+  mix-blend-mode: plus-lighter;
+  animation: page-leave var(--dur-lg) var(--ease-standard) both;
+}
+:root::view-transition-new(page-content) {
+  animation-name: page-enter;
+}
+@keyframes page-leave {
+  to {
+    opacity: 0;
+    translate: calc(-1 * var(--page-offset)) 0;
+  }
+}
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    translate: var(--page-offset) 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main[data-page-enter] > div {
+    animation: section-enter var(--dur-lg) var(--ease-standard);
+  }
+}
+
+/* D-20261221-001。选中块复用按钮本身的布局，点击和焦点仍由原按钮处理。 */
+:is(.tabbar, .seg, .apple-segmented) {
+  position: relative;
+  isolation: isolate;
+}
+
+:is(.tabbar, .seg, .apple-segmented)[data-track]::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0 auto auto 0;
+  width: var(--track-w);
+  height: var(--track-h);
+  transform: translate(var(--track-x), var(--track-y));
+  background: var(--ink);
+  border-radius: 8px;
+}
+
+.tabbar[data-track]::before {
+  border-radius: var(--r-md);
+  transform: translate(var(--track-x), calc(var(--track-y) - 1px));
+}
+
+.apple-segmented[data-track]::before {
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow:
+    0 1.5px 6px color-mix(in srgb, var(--ink) 9%, transparent),
+    0 0.5px 2px color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+:is(.tabbar, .seg, .apple-segmented)[data-track] > button.active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.tab-indicator {
+  position: absolute;
+  pointer-events: none;
+  inset: 0 auto auto 0;
+  width: 14px;
+  height: 2.5px;
+  border-radius: var(--r-xs);
+  background: var(--accent);
+  transform: translate(
+    calc(var(--track-x) + var(--track-w) / 2 - 50%),
+    calc(var(--track-y) + var(--track-h) - 2px - 100%)
+  );
+}
+
+.bottom-tabbar:not([data-track]) .tab-indicator {
+  visibility: hidden;
+}
+
+/* 与抽屉开合共同表达方向，减动时也保持最终朝向。 */
+.sc-drawer.is-open .sc-drawer-arrow {
+  transform: rotate(180deg);
+}
+
+.motion-angle {
+  display: inline-block;
+}
+
+/* 折叠层卸载时父级 gap 也会消失。将间距计入折叠高度，保留原展开尺寸。 */
+.field > .collapse {
+  margin-top: -7px;
+}
+.field > .collapse > .collapse-inner::before {
+  content: '';
+  display: block;
+  height: 7px;
+}
+.apple-group > .collapse {
+  margin-top: -10px;
+}
+.apple-group > .collapse > .collapse-group::before {
+  content: '';
+}
+
+/* 提醒时间滚轮展开时需要越过字段上缘。 */
+.collapse[data-open='true'] > .collapse-inner:has(.tw.is-open) {
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .select-menu-panel.is-open {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+
+    /* 仅在页内操作中新出现的列表项补间，保留已存在卡片和首屏的稳定性。 */
+    .today-page-container:focus-within .habit-grid .habit-card {
+      /* 仅起始帧覆盖完成态的内联透明度，终点由打卡状态决定。 */
+      opacity: 0 !important;
+    }
+    .stats-page-container:focus-within .chronicle-card {
+      opacity: 0;
+    }
+  }
+  /* D-20261221-004。底栏跟随页面，页内分段保持原来的节奏。 */
+  .tabbar[data-track]::before,
+  .tab-indicator {
+    --track-duration: var(--dur-lg);
+  }
+  :is(.tabbar, .seg, .apple-segmented)[data-track]::before,
+  .tab-indicator {
+    transition:
+      transform var(--track-duration, var(--dur-md)) var(--ease-standard),
+      width var(--track-duration, var(--dur-md)) var(--ease-standard),
+      background-color var(--dur-sm) var(--ease-out);
+  }
+
+  /* 仅补间颜色和按压，避免尺寸、焦点轮廓或拖拽坐标发生滞后。 */
+  button:enabled:not(.status-btn, .locked, [aria-disabled='true']),
+  .apple-group-title[role='button'],
+  .reminder-banner {
+    transition:
+      background-color var(--dur-xs) var(--ease-standard),
+      border-color var(--dur-xs) var(--ease-standard),
+      color var(--dur-xs) var(--ease-standard),
+      opacity var(--dur-xs) var(--ease-out),
+      transform var(--dur-sm) var(--ease-bounce);
+  }
+
+  button:enabled:not(.status-btn, .locked, [aria-disabled='true']):active,
+  .apple-group-title[role='button']:active,
+  .habit-card:active:not(:has(button:active, input:active, textarea:active))
+    .status-btn:not([aria-disabled='true']),
+  .reminder-banner:active {
+    transform: scale(0.97);
+    transition-duration: var(--dur-2xs);
+    transition-timing-function: var(--ease-out);
+  }
+
+  :is(
+    .app,
+    .dialog,
+    .dialog-header,
+    .dialog-footer,
+    .apple-group,
+    .sheet-panel,
+    .archive-row,
+    .sc-sandbox-row,
+    .sc-sandbox-index,
+    .sc-drawer-label,
+    .habit-card,
+    .card,
+    .field input,
+    .field textarea
+  ) {
+    transition:
+      background-color var(--dur-sm) var(--ease-standard),
+      color var(--dur-sm) var(--ease-standard),
+      opacity var(--dur-sm) var(--ease-out),
+      border-color var(--dur-xs) var(--ease-standard);
+  }
+
+  .chronicle-card {
+    transition:
+      opacity var(--dur-sm) var(--ease-out),
+      transform var(--dur-md) var(--ease-out),
+      box-shadow var(--dur-md) var(--ease-out),
+      border-color var(--dur-md) var(--ease-default);
+  }
+
+  .sc-drawer-arrow {
+    transition:
+      transform var(--dur-lg) var(--ease-standard),
+      color var(--dur-sm) var(--ease-out);
+  }
+
+  .sc-drawer-fold {
+    opacity: 0;
+    transition:
+      grid-template-columns var(--dur-lg) var(--ease-standard),
+      opacity var(--dur-md) var(--ease-standard);
+  }
+
+  .sc-drawer.is-open .sc-drawer-fold {
+    opacity: 1;
+  }
+
+  .motion-section,
+  .motion-angle,
+  .tray-menu-card,
+  .pet-menu {
+    animation: section-enter var(--dur-sm) var(--ease-out);
+  }
+
+  .sheet-backdrop {
+    animation: overlay-fade-in var(--dur-md) var(--ease-out);
+  }
+
+  /* 独立 translate，拖动的内联 transform 始终跟手。 */
+  .sheet-panel {
+    animation: sheet-enter var(--dur-md) var(--ease-out);
+  }
+}
+
+button:is(:disabled, [aria-disabled='true'], .locked):active {
+  transform: none;
+}
+
+@keyframes section-enter {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@keyframes sheet-enter {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-card:hover,
+  .chronicle-card:hover,
+  .mood-option:active,
+  .tabbar button.active {
+    transform: none;
+  }
+}

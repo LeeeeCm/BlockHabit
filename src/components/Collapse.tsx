@@ -4,6 +4,11 @@ import { prefersReducedMotion } from '../platform/dom'
 /** 收起动画时长：与 --dur-md（220ms）对齐，留 20ms 余量给 transitionend 缺失时的卸载回退 */
 const COLLAPSE_FALLBACK_MS = 240
 
+// 首次挂载和下一帧展开可能落在同一次绘制里。只在新节点挂载时确定起始样式。
+function primeCollapse(node: HTMLDivElement | null) {
+  if (node?.dataset.open === 'false') void getComputedStyle(node).opacity
+}
+
 interface Props {
   open: boolean
   children: ReactNode
@@ -49,7 +54,7 @@ export function Collapse({ open, children, className, contentClassName }: Props)
         return
       }
       // 已展开（例如快速重开）时不重播动画
-      if (expanded) return
+      if (!rendered || expanded) return
       clearFrame()
       // 先让 0fr 挂载一帧，再切到 1fr，浏览器才会产生过渡
       frameRef.current = requestAnimationFrame(() => {
@@ -78,6 +83,7 @@ export function Collapse({ open, children, className, contentClassName }: Props)
   return (
     <div
       className={className ? `collapse ${className}` : 'collapse'}
+      ref={primeCollapse}
       data-open={expanded ? 'true' : 'false'}
       aria-hidden={!open}
       inert={!open}

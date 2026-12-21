@@ -1,3 +1,5 @@
+import { SelectionGroup } from './components/SelectionGroup'
+import { usePageTab } from './app/usePageTab'
 import { clearCubeSpriteCache } from './render/isoCube'
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { useTransient } from './platform/useTransient'
@@ -39,7 +41,7 @@ type Tab = MobileTab
 
 export default function App() {
   const { t } = useI18n()
-  const [tab, setTab] = useState<Tab>(() => {
+  const { tab, setTab, enter } = usePageTab(() => {
     const tParam =
       typeof location !== 'undefined' ? new URLSearchParams(location.search).get('tab') : null
     return tParam === 'build' || tParam === 'showcase' || tParam === 'stats' ? tParam : 'today'
@@ -75,7 +77,7 @@ export default function App() {
   )
   const buildProgressPercent =
     bp.blocks.length > 0 ? Math.round((placedCount / bp.blocks.length) * 100) : 0
-  const goBuild = useCallback(() => setTab('build'), [])
+  const goBuild = useCallback(() => setTab('build'), [setTab])
   const consumeFocusHabit = useCallback(() => setFocusHabitId(null), [])
 
   /** 打开设置 */
@@ -183,7 +185,13 @@ export default function App() {
       disposed = true
       void unregisterQuickCheckIn()
     }
-  }, [quickCheckInEnabled, updateSettings, showReminderToast, t.settings.quickCheckInFailed])
+  }, [
+    quickCheckInEnabled,
+    updateSettings,
+    showReminderToast,
+    t.settings.quickCheckInFailed,
+    setTab
+  ])
   // 静音开关持久化：settings.soundMuted 单向驱动音频引擎
   const soundMutedSetting = useAppStore((s) => s.settings.soundMuted)
   useEffect(() => {
@@ -283,7 +291,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [setTab])
 
   const tabs: Array<[Tab, string, ComponentType<{ size?: number }>]> = [
     ['today', t.nav.today, IconToday],
@@ -355,6 +363,7 @@ export default function App() {
       <TimerWatcher />
       <ReminderWatcher />
       <main
+        data-page-enter={enter || undefined}
         className={`content ${isMobile ? 'mobile-content-area' : ''}`}
         style={isMobile ? { paddingTop: 12 } : undefined}
       >
@@ -378,10 +387,11 @@ export default function App() {
           buildProgressPercent={buildProgressPercent}
         />
       ) : (
-        <nav className="tabbar">
+        <SelectionGroup className="tabbar">
           {tabs.map(([id, label, Icon], index) => (
             <button
               key={id}
+              aria-current={tab === id ? 'page' : undefined}
               className={tab === id ? 'active' : ''}
               title={t.common.shortcut(label, String(index + 1))}
               onClick={() => setTab(id)}
@@ -390,7 +400,7 @@ export default function App() {
               {label}
             </button>
           ))}
-        </nav>
+        </SelectionGroup>
       )}
       {needsUpgrade && (
         <div className="toast" style={{ zIndex: 2000, whiteSpace: 'normal', maxWidth: '80vw' }}>

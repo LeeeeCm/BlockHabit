@@ -4,6 +4,11 @@ import { useReducedMotion } from './useReducedMotion.js'
 /** Matches --dur-md (220ms) with a small fallback allowance for missing transitionend. */
 const COLLAPSE_FALLBACK_MS = 240
 
+// 首次挂载和下一帧展开可能落在同一次绘制里。只在新节点挂载时确定起始样式。
+function primeCollapse(node: HTMLDivElement | null) {
+  if (node?.dataset.open === 'false') void getComputedStyle(node).opacity
+}
+
 export interface CollapseProps {
   open: boolean
   children: ReactNode
@@ -50,7 +55,7 @@ export function Collapse({
         setExpanded(true)
         return
       }
-      if (expanded) return
+      if (!rendered || expanded) return
       clearFrame()
       frameRef.current = requestAnimationFrame(() => {
         frameRef.current = null
@@ -78,6 +83,7 @@ export function Collapse({
   return (
     <div
       className={className ? `collapse ${className}` : 'collapse'}
+      ref={primeCollapse}
       data-open={expanded ? 'true' : 'false'}
       aria-hidden={!open}
       inert={!open}

@@ -51,7 +51,7 @@ export function HabitFocusSection({
   return (
     <>
       {running && (
-        <div style={{ marginTop: 10 }}>
+        <div className="motion-section" style={{ marginTop: 10 }}>
           <div
             style={{
               display: 'flex',
@@ -157,6 +157,7 @@ export function HabitFocusSection({
       )}
       {ended && (
         <div
+          className="motion-section"
           style={{
             marginTop: 10,
             display: 'flex',
@@ -195,7 +196,10 @@ export function HabitFocusSection({
         </div>
       )}
       {showFocusStart && (
-        <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div
+          className="motion-section"
+          style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8 }}
+        >
           <button
             className="pill-action"
             style={isMobile ? { minWidth: 44, minHeight: 44, padding: '10px 14px' } : undefined}

@@ -1531,6 +1531,42 @@
       "owner": "Codex",
       "reviewer": "LeeCM",
       "file": "design/records/D-20261214-011-import-snapshot.md"
+    },
+    {
+      "id": "D-20261221-001",
+      "date": "2026-12-21",
+      "title": "导航与分段选中标记随动，补齐局部切换、抽屉和控件按压反馈",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-001-interaction-motion.md"
+    },
+    {
+      "id": "D-20261221-002",
+      "date": "2026-12-21",
+      "title": "折叠区首次展开保留起始帧，组间距跟随高度收拢",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-002-collapse-first-frame.md"
+    },
+    {
+      "id": "D-20261221-003",
+      "date": "2026-12-21",
+      "title": "四个主页面仅在内容区做短距离交叉过渡",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-003-page-content-motion.md"
+    },
+    {
+      "id": "D-20261221-004",
+      "date": "2026-12-21",
+      "title": "主页面与底栏切换同步放慢到 300ms",
+      "status": "proposed",
+      "owner": "Codex",
+      "reviewer": "pending",
+      "file": "design/records/D-20261221-004-page-transition-tempo.md"
     }
   ]
 }

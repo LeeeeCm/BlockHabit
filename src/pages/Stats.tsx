@@ -1,3 +1,4 @@
+import { SelectionGroup } from '../components/SelectionGroup'
 import { useEffect, useMemo, useState } from 'react'
 import { useTransient } from '../platform/useTransient'
 import { useAppStore } from '../store/appStore'
@@ -27,7 +28,8 @@ export default function Stats() {
   const applyRepairBrick = useAppStore((s) => s.useRepairBrick)
   const toggleCheckInStar = useAppStore((s) => s.toggleCheckInStar)
 
-  const [viewMode, setViewMode] = useState<'metrics' | 'chronicle'>('metrics')
+  const [selectedView, setViewMode] = useState<'metrics' | 'chronicle'>()
+  const viewMode = selectedView ?? 'metrics'
   const [searchQuery, setSearchQuery] = useState('')
   const [filterHabitId, setFilterHabitId] = useState<string>('all')
   const [filterMood, setFilterMood] = useState<string>('all')
@@ -182,13 +184,13 @@ export default function Stats() {
         }}
       >
         {/* 苹果风格分段视图控制器 */}
-        <div className="apple-segmented" style={{ marginBottom: 18 }}>
+        <SelectionGroup className="apple-segmented" style={{ marginBottom: 18 }}>
           <button
             type="button"
             className={`apple-segmented-item${viewMode === 'metrics' ? ' active' : ''}`}
             onClick={() => {
               triggerHaptic('selection')
-              setViewMode('metrics')
+              if (viewMode !== 'metrics') setViewMode('metrics')
             }}
           >
             <IconStats size={14} />
@@ -205,7 +207,7 @@ export default function Stats() {
             <IconNote size={14} />
             <span>{t.stats.tabChronicle}</span>
           </button>
-        </div>
+        </SelectionGroup>
 
         {!filteringChronicle && (
           <StatsEchoCapsule echoEntry={echoEntry} echoDaysAgo={echoDaysAgo} habits={habits} />
@@ -222,37 +224,39 @@ export default function Stats() {
           />
         )}
 
-        {viewMode === 'metrics' ? (
-          <StatsMetricsView
-            t={t}
-            habits={habits}
-            checkIns={checkIns}
-            now={now}
-            today={today}
-            repairBricks={repairBricks}
-            onRequestRepair={setRepairTarget}
-            onRefreshRepair={refreshRepairAllowance}
-            onToast={showToast}
-          />
-        ) : (
-          <StatsChronicleView
-            t={t}
-            habits={habits}
-            items={chronicleItems}
-            searchQuery={searchQuery}
-            onSearchQueryChange={setSearchQuery}
-            filterHabitId={filterHabitId}
-            onFilterHabitIdChange={setFilterHabitId}
-            filterMood={filterMood}
-            onFilterMoodChange={setFilterMood}
-            onlyStarred={onlyStarred}
-            onToggleOnlyStarred={() => setOnlyStarred((v) => !v)}
-            visibleCount={visibleCount}
-            onLoadMore={() => setVisibleCount((prev) => prev + 25)}
-            onExportMarkdown={handleExportMarkdown}
-            onToggleStar={toggleCheckInStar}
-          />
-        )}
+        <div key={viewMode} className={selectedView ? 'motion-section' : undefined}>
+          {viewMode === 'metrics' ? (
+            <StatsMetricsView
+              t={t}
+              habits={habits}
+              checkIns={checkIns}
+              now={now}
+              today={today}
+              repairBricks={repairBricks}
+              onRequestRepair={setRepairTarget}
+              onRefreshRepair={refreshRepairAllowance}
+              onToast={showToast}
+            />
+          ) : (
+            <StatsChronicleView
+              t={t}
+              habits={habits}
+              items={chronicleItems}
+              searchQuery={searchQuery}
+              onSearchQueryChange={setSearchQuery}
+              filterHabitId={filterHabitId}
+              onFilterHabitIdChange={setFilterHabitId}
+              filterMood={filterMood}
+              onFilterMoodChange={setFilterMood}
+              onlyStarred={onlyStarred}
+              onToggleOnlyStarred={() => setOnlyStarred((v) => !v)}
+              visibleCount={visibleCount}
+              onLoadMore={() => setVisibleCount((prev) => prev + 25)}
+              onExportMarkdown={handleExportMarkdown}
+              onToggleStar={toggleCheckInStar}
+            />
+          )}
+        </div>
 
         {repairTarget && (
           <StatsRepairDialog

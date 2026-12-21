@@ -1,3 +1,4 @@
+import { Collapse } from '../../components/Collapse'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { IconRestore, IconTrash } from '../../components/Icons'
 import { useI18n } from '../../i18n'
@@ -30,6 +31,7 @@ export function TodayArchiveSection({
     <section style={{ maxWidth: 720, margin: '28px auto 0', padding: '0 24px' }}>
       <button
         className="archive-toggle"
+        aria-expanded={showArchive}
         onClick={onToggleArchive}
         title={showArchive ? t.today.collapse : t.today.expand}
       >
@@ -38,7 +40,7 @@ export function TodayArchiveSection({
           {showArchive ? t.today.collapse : t.today.expand}
         </span>
       </button>
-      {showArchive && (
+      <Collapse open={showArchive}>
         <div className="archive-list">
           {archived.map((h) => (
             <div key={h.id} className="archive-row">
@@ -75,7 +77,7 @@ export function TodayArchiveSection({
             </div>
           ))}
         </div>
-      )}
+      </Collapse>
       {archDelete && (
         <div style={{ marginTop: 8 }}>
           <ConfirmDialog

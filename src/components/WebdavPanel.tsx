@@ -1,3 +1,4 @@
+import { SelectionGroup } from './SelectionGroup'
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../i18n'
 import {
@@ -271,7 +272,7 @@ export function WebdavPanel({ sync, onToast }: Props) {
       {/* B1：凭据落盘策略 —— 关闭后密码只留在本次运行内存，localStorage 不写密码 */}
       <div className="field" style={{ marginBottom: 10 }}>
         <label>{t.settings.webdav.rememberPassword}</label>
-        <div className="seg">
+        <SelectionGroup>
           <button
             type="button"
             className={syncConfig.rememberPassword !== false ? 'active' : ''}
@@ -288,7 +289,7 @@ export function WebdavPanel({ sync, onToast }: Props) {
           >
             {t.settings.webdav.rememberPasswordOff}
           </button>
-        </div>
+        </SelectionGroup>
         <div
           style={{
             fontSize: 'var(--fs-caption)',
@@ -435,7 +436,7 @@ export function WebdavPanel({ sync, onToast }: Props) {
       {/* 自动同步开关与间隔：接线 useSync 既有的启动/定时同步逻辑 */}
       <div className="field" style={{ marginBottom: 10 }}>
         <label>{t.settings.webdav.autoSync}</label>
-        <div className="seg">
+        <SelectionGroup>
           <button
             type="button"
             className={syncConfig.enabled ? 'active' : ''}
@@ -452,14 +453,14 @@ export function WebdavPanel({ sync, onToast }: Props) {
           >
             {t.settings.webdav.autoSyncOff}
           </button>
-        </div>
+        </SelectionGroup>
         <div style={{ fontSize: 'var(--fs-caption)', color: 'var(--ink-2)', marginTop: 3 }}>
           {syncConfig.enabled
             ? t.settings.webdav.autoSyncHintOn
             : t.settings.webdav.autoSyncHintOff}
         </div>
         {syncConfig.enabled && (
-          <div className="seg" style={{ marginTop: 8 }}>
+          <SelectionGroup style={{ marginTop: 8 }}>
             {([15, 30, 60, 180] as const).map((mins) => (
               <button
                 key={mins}
@@ -477,7 +478,7 @@ export function WebdavPanel({ sync, onToast }: Props) {
                       : t.settings.webdav.interval3h}
               </button>
             ))}
-          </div>
+          </SelectionGroup>
         )}
       </div>
       <div
