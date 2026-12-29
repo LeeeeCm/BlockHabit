@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
@@ -51,4 +51,36 @@ describe('theme.css 积木调色板完整性', () => {
       }
     })
   }
+})
+
+function collectUiFiles(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) {
+      collectUiFiles(full, out)
+    } else if (/\.(css|tsx)$/.test(name) && !name.includes('.test.')) {
+      out.push(full)
+    }
+  }
+  return out
+}
+
+describe('UI 阴影令牌守门（D-20261226-001）', () => {
+  it('UI 样式与组件不再硬编码 rgba(0, 0, 0, ...) 阴影', () => {
+    const root = join(here, '..')
+    const files = [...collectUiFiles(here), ...collectUiFiles(join(root, 'packages', 'ui', 'src'))]
+    const offenders: string[] = []
+    const shadowDeclRe = /(?:box-shadow|boxShadow)\s*:\s*[^;}\n]+(?:,\s*\n\s*[^;}\n]+)*/g
+    for (const file of files) {
+      if (file === join(here, 'theme.css')) continue
+      const content = readFileSync(file, 'utf-8')
+      for (const match of content.matchAll(shadowDeclRe)) {
+        if (/rgba\(\s*0\s*,\s*0\s*,\s*0\s*,/.test(match[0])) {
+          const line = content.slice(0, match.index ?? 0).split('\n').length
+          offenders.push(`${relative(root, file).replace(/\\/g, '/')}:${line}`)
+        }
+      }
+    }
+    expect(offenders, `仍存在硬编码 rgba 阴影:\n${offenders.join('\n')}`).toEqual([])
+  })
 })

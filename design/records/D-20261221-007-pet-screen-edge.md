@@ -2,13 +2,13 @@
 id: D-20261221-007
 date: 2026-12-21
 title: 桌宠按可见头顶贴近工作区上缘
-status: proposed
+status: approved
 owner: Codex
 surface: [mini-widget]
 axioms: [A3, A5]
 files: [src/pet/PetWindow.tsx, src/pet/petEdge.ts, src/platform/petMotion.ts, src/platform/petWindow.ts, src-tauri/src/pet_region.rs]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -36,3 +36,4 @@ reviewer: pending
 ## 变更履历
 
 - 2026-12-21 created (Codex)
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

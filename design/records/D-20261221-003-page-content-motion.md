@@ -2,13 +2,13 @@
 id: D-20261221-003
 date: 2026-12-21
 title: 四个主页面仅在内容区做短距离交叉过渡
-status: proposed
+status: approved
 owner: Codex
 surface: [global, today, build, showcase, stats]
 axioms: [A5, A6]
 files: [src/App.tsx, src/app/usePageTab.ts, src/components/ui-motion.css]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -35,3 +35,4 @@ reviewer: pending
 
 - 2026-12-21 created (Codex)
 - 2026-12-21 Chromium 发现统计页在交叉过渡后重复播放一次局部入场。在 src/pages/Stats.tsx 将局部动画限定为实际切换分段时播放（Codex）。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

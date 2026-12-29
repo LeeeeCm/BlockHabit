@@ -78,3 +78,54 @@ it('reuses Today card derivation across callback changes and refreshes it when c
     act(() => root.unmount())
   }
 })
+
+it('所有时段共用一个网格，奇数个卡片按时段结束换行，单组隐藏标题', () => {
+  const habit = (id: string): Habit => ({
+    id,
+    name: id,
+    createdAt: '2026-01-01',
+    frequency: { type: 'daily' }
+  })
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  const render = (grouped: Map<HabitPeriod, Habit[]>) =>
+    act(() =>
+      root.render(
+        <TodayHabitSections
+          grouped={grouped}
+          day="2026-12-29"
+          now={new Date('2026-12-29T10:00:00')}
+          enableGentleDecay={false}
+          checkIns={[]}
+          onCheck={vi.fn()}
+          onEdit={vi.fn()}
+          onNoteSaved={vi.fn()}
+        />
+      )
+    )
+  try {
+    const items = ['a', 'b', 'c'].map(habit)
+    render(
+      new Map([
+        ['any', items],
+        ['evening', [habit('d')]]
+      ])
+    )
+    expect(container.querySelectorAll('.habit-grid')).toHaveLength(1)
+    const grid = container.querySelector<HTMLElement>('.habit-grid')!
+    expect(grid.querySelectorAll('.habit-period')).toHaveLength(2)
+    expect(grid.style.getPropertyValue('--habit-pairs')).toBe(
+      'auto repeat(2, 1fr) auto repeat(1, 1fr)'
+    )
+    expect(grid.style.getPropertyValue('--habit-singles')).toBe(
+      'auto repeat(3, 1fr) auto repeat(1, 1fr)'
+    )
+    render(new Map([['any', items]]))
+    expect(grid.querySelector('.habit-period')).toBeNull()
+    expect(grid.style.getPropertyValue('--habit-pairs')).toBe('repeat(2, 1fr)')
+    render(new Map())
+    expect(container.querySelector('.habit-grid')).toBeNull()
+  } finally {
+    act(() => root.unmount())
+  }
+})

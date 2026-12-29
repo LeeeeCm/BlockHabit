@@ -34,8 +34,8 @@
   max-width: 92vw;
   max-height: 86vh;
   box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.2),
-    0 4px 16px rgba(0, 0, 0, 0.06);
+    0 24px 64px color-mix(in srgb, var(--overlay) 55%, transparent),
+    0 4px 16px color-mix(in srgb, var(--overlay) 18%, transparent);
   animation: pop-in var(--dur-md) var(--ease-out);
   display: flex;
   flex-direction: column;
@@ -278,7 +278,7 @@
   font-size: var(--fs-subhead);
   border-radius: var(--r-md);
   z-index: 100;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--overlay) 55%, transparent);
   animation: toast-in var(--dur-md) var(--ease-bounce);
 }
 
@@ -334,7 +334,7 @@ body:has(.drop-overlay) .content {
   display: block;
   border-radius: 8px;
   border: 1px solid var(--line);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 16px 48px color-mix(in srgb, var(--overlay) 45%, transparent);
   backface-visibility: hidden;
 }
 

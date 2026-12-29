@@ -127,7 +127,7 @@ export function BottomSheet({
           maxHeight,
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '0 -4px 24px rgba(0, 0, 0, 0.16)',
+          boxShadow: '0 -4px 24px color-mix(in srgb, var(--overlay) 45%, transparent)',
           paddingBottom: 'max(16px, env(safe-area-inset-bottom, 0px))',
           transform: `translateY(${dragY}px)`,
           transition: isDragging ? 'none' : 'transform var(--dur-md) var(--ease-out)',

@@ -2,13 +2,13 @@
 id: D-20261126-114
 date: 2026-11-26
 title: 建造页顶栏齐高、设置页按钮填满行宽、WebDAV 只留通用与积木上限统一
-status: proposed
+status: approved
 owner: Claude Code
 surface: [build, settings]
 axioms: [A1, A2, A4]
 files: [src/pages/Build.tsx, src/components/SettingsPanels.test.tsx, src/components/ui-overlay.css, src/components/ArchiveDataPanel.tsx, src/components/ArchiveExportPanel.tsx, src/components/HabitImportPanel.tsx, src/components/WebdavPanel.tsx, src/components/settings/LabGroup.tsx, src/components/settings/PetSettingsGroup.tsx, src/components/settings/SettingsFooter.tsx, src/pet/types.ts, src/pet/types.test.ts, src/components/SettingsLayout.test.tsx]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -61,3 +61,4 @@ reviewer: pending
 
 - 2026-11-26 created（Claude Code），按用户截图反馈一次性收敛五处不一致。
 - 2026-11-26 verified（Claude Code）：CDP 实测四页顶栏 64.0px（含建造页落成态模拟两键）、按钮行 193/396px 边界一致、色板 12 格两行、footer 显示 2 / 4；`npx tsc --noEmit`、`npm test`（126 文件 / 1226 用例）、`npm run design:check` 全通过。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

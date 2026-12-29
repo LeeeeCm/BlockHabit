@@ -2,13 +2,13 @@
 id: D-20261209-001
 date: 2026-12-09
 title: 量化习惯连胜按当日达标计算
-status: proposed
+status: approved
 owner: codex
 surface: [today, stats, build]
 axioms: [A6, A7]
 files: [src/logic/checkInIndex.ts, src/logic/streak.ts, src/store/appStore.ts, src/types.ts, src/storage/adapter.ts, src/sync/merge.ts]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -34,3 +34,4 @@ Q-01 决定量化习惯须当天达标才计入连胜。现有连胜把部分进
 ## 变更履历
 
 - 2026-12-09 created (codex)
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

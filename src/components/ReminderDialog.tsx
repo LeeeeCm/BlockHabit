@@ -1,9 +1,8 @@
-import { useEffect, useRef } from 'react'
 import { useAppStore } from '../store/appStore'
+import { canDelay, delayReminder } from '../store/delayReminder'
 import { useReminderStore } from '../store/reminderStore'
 import { useI18n } from '../i18n'
 import { SNOOZE_MINUTES, parseHHmm } from '../logic/reminderScheduler'
-import { playSnapSound } from '../audio/sound'
 import { triggerHaptic } from '../platform'
 import { useDialogA11y } from './useDialogA11y'
 import { IconMoodHard } from './Icons'
@@ -18,7 +17,7 @@ interface Props {
 
 /**
  * 积木风到点提醒弹窗：
- * - 顶部小积木依次掉落咬合入场（首块落定播咬合声）
+ * - 顶部小积木依次掉落咬合入场
  * - pending 队列合并为一个列表呈现（多个提醒不打连环炮）
  * - 窗口藏在托盘时提醒先入队，回窗后此弹窗自然呈现（不主动唤起窗口）
  */
@@ -28,30 +27,18 @@ export function ReminderDialog({ onStart, onToast }: Props) {
   const suppressed = useReminderStore((s) => s.suppressed)
   const dismiss = useReminderStore((s) => s.dismiss)
   const acknowledge = useReminderStore((s) => s.acknowledge)
-  const snooze = useReminderStore((s) => s.snooze)
   const skipReminderToday = useAppStore((s) => s.skipReminderToday)
   const open = pending.length > 0 && !suppressed
   const { ref: dialogRef } = useDialogA11y({ open, onClose: acknowledge })
-
-  // 积木落定咬合声：仅在队列变长时播一次（550ms ≈ 首块落定时刻）
-  const prevLenRef = useRef(0)
-  useEffect(() => {
-    if (pending.length > prevLenRef.current) {
-      const timer = setTimeout(() => playSnapSound(), 550)
-      prevLenRef.current = pending.length
-      return () => clearTimeout(timer)
-    }
-    prevLenRef.current = pending.length
-  }, [pending.length])
 
   if (!open) return null
 
   const nowMin = new Date().getHours() * 60 + new Date().getMinutes()
 
   function handleSnooze(habitId: string) {
-    const ok = snooze(habitId, Date.now() + SNOOZE_MINUTES * 60_000)
+    const item = pending.find((p) => p.habitId === habitId)
+    const ok = item && delayReminder(item)
     if (ok) {
-      dismiss(habitId)
       triggerHaptic('light')
       onToast?.(t.reminder.snoozedToast(SNOOZE_MINUTES))
     } else {
@@ -121,6 +108,7 @@ export function ReminderDialog({ onStart, onToast }: Props) {
               <button
                 className="btn ghost"
                 style={{ fontSize: 'var(--fs-body)', padding: '6px 12px' }}
+                disabled={!canDelay(item)}
                 onClick={() => handleSnooze(item.habitId)}
               >
                 {t.reminder.snoozeBtn}

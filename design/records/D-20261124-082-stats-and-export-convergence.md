@@ -2,13 +2,13 @@
 id: D-20261124-082
 date: 2026-11-24
 title: 统计页按视图拆分与导出画布共享原语（零行为变化）
-status: proposed
+status: approved
 owner: Claude
 surface: [stats, yearbook, building-archive, polaroid, monthly-poster]
 axioms: [A1, A4]
 files: [src/pages/Stats.tsx, src/pages/stats/, src/render/print/canvasKit.ts, src/render/yearbookCanvas.ts, src/render/buildingArchiveCanvas.ts, src/components/PolaroidModal.tsx, src/components/MonthlyPosterModal.tsx]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -50,3 +50,4 @@ reviewer: pending
 ## 变更履历
 
 - 2026-11-24 created (Claude)
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

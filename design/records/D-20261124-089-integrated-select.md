@@ -2,13 +2,13 @@
 id: D-20261124-089
 date: 2026-11-24
 title: 自建一体化下拉选择，替换原生 select
-status: proposed
+status: approved
 owner: Claude
 surface: [stats, gallery, settings]
 axioms: [A2, A4]
 files: [src/components/SelectMenu.tsx, src/components/SelectMenu.test.tsx, src/components/MemorabiliaDialog.tsx, src/pages/stats/StatsChronicleView.tsx, src/components/ui-base.css]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -44,3 +44,4 @@ reviewer: pending
 
 - 2026-11-24 created (Claude)
 - 2026-11-24 实现并桌面验收：纪念品中心触发器展开后菜单与控件共用边框、紧贴下沿；选项带选中勾；点击/键盘/外部关闭测试通过。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

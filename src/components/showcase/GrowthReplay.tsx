@@ -77,8 +77,15 @@ export function GrowthReplay({ onClose }: { onClose: () => void }) {
       setPlaying(false)
       return
     }
+    const pauseHidden = () => {
+      if (document.hidden) setPlaying(false)
+    }
+    document.addEventListener('visibilitychange', pauseHidden)
     const timer = window.setTimeout(() => setIndex(pos + 1), 1150)
-    return () => window.clearTimeout(timer)
+    return () => {
+      document.removeEventListener('visibilitychange', pauseHidden)
+      window.clearTimeout(timer)
+    }
   }, [pos, last, playing, reduced])
   function seek(n: number) {
     setPlaying(false)

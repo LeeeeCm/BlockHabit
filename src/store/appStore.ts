@@ -48,6 +48,7 @@ import { prepareImport } from '../storage/adapter'
 import { clearHabitSliceCache } from './habitSelectors'
 import { serializeState } from './serializeState'
 import type { AppStore } from './appStoreTypes'
+import { localReward } from './localReward'
 import {
   defaultState,
   applyCompletionBlock,
@@ -292,6 +293,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
 
     set({ checkIns: [...checkIns, entry], ...fields })
     requestFlushNow()
+    if (slot && complete) localReward('building')
     return {
       placed: slot ?? undefined,
       bonus: isBonus,
@@ -617,6 +619,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     ]
     set({ dayClaims: nextClaims, ...fields })
     requestFlushNow()
+    localReward(slot && complete ? 'building' : 'attendance')
     return { placed: slot ?? undefined, bonus: isStreakBonus, complete }
   },
   chooseBlueprint(id) {

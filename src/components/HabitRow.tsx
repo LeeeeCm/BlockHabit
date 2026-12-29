@@ -202,12 +202,16 @@ export const HabitRow = memo(function HabitRow({
     return t.today.freqCustom(days.map((d) => t.common.weekdaysShort[d - 1]))
   })()
   const meta = [
+    isCounter && done && todayCheckIn
+      ? `${counterVal} / ${targetVal}${habit.unit ? ` ${habit.unit}` : ''}`
+      : '',
     ended ? t.today.timingTooltip : '',
     session?.plan && session.plan.rounds > 1
       ? t.growth.round(session.plan.round, session.plan.rounds)
       : '',
     habit.category ? `#${habit.category}` : '',
     freqLabel,
+    habit.note,
     inRestPeriod && !done ? t.today.inRestPeriod : '',
     resilienceProtected ? t.today.resilienceContinuation : '',
     isRestDay ? t.today.restDay : '',
@@ -468,58 +472,37 @@ export const HabitRow = memo(function HabitRow({
         onEditClick={handleEditClick}
         onArchiveClick={handleArchiveClick}
         onDeleteClick={handleDeleteClick}
-      />
-
-      <div
-        style={{
-          fontSize: 'var(--fs-title)',
-          fontWeight: 600,
-          lineHeight: 1.35,
-          marginTop: 6,
-          wordBreak: 'break-word'
-        }}
       >
-        {habit.pinned && (
-          <span
-            aria-hidden
-            style={{
-              display: 'inline-flex',
-              verticalAlign: 'middle',
-              color: 'var(--ink-2)',
-              marginRight: 6
-            }}
-          >
-            <IconPin size={14} pinned />
-          </span>
-        )}
-        {habit.name}
-      </div>
-      <div
-        className="habit-details"
-        data-kind={habit.kind}
-        data-note={habit.note ? 'true' : undefined}
-      >
+        <div
+          style={{
+            fontSize: 'var(--fs-title)',
+            fontWeight: 600,
+            lineHeight: 1.35,
+            wordBreak: 'break-word'
+          }}
+        >
+          {habit.pinned && (
+            <span
+              aria-hidden
+              style={{
+                display: 'inline-flex',
+                verticalAlign: 'middle',
+                color: 'var(--ink-2)',
+                marginRight: 6
+              }}
+            >
+              <IconPin size={14} pinned />
+            </span>
+          )}
+          {habit.name}
+        </div>
         {meta && (
           <div className="habit-meta" title={meta}>
             {meta}
           </div>
         )}
-        {habit.note ? (
-          <div
-            style={{
-              fontSize: 'var(--fs-small)',
-              color: 'var(--ink-2)',
-              opacity: 0.75,
-              marginTop: 4,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            {habit.note}
-          </div>
-        ) : null}
-
+      </HabitRowHeader>
+      <div className="habit-details">
         {floatingPill && <div className="checkin-float-pill">{floatingPill}</div>}
 
         {done && drop?.placed && (
@@ -568,12 +551,11 @@ export const HabitRow = memo(function HabitRow({
           />
         )}
 
-        {isCounter && (
+        {isCounter && !done && (
           <HabitCounterSection
             counterVal={counterVal}
             targetVal={targetVal}
             counterRatio={counterRatio}
-            done={done}
             stepVal={stepVal}
             unit={habit.unit}
             isMobile={isMobile}

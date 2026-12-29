@@ -2,13 +2,13 @@
 id: D-20261129-137
 date: 2026-11-29
 title: 拍立得双面 3D 翻转与手账背面排版修正
-status: proposed
+status: approved
 owner: Claude Code
 surface: [polaroid, showcase, build, memorabilia]
 axioms: [A2, A5]
 files: [src/components/PolaroidModal.tsx, src/components/PolaroidModal.test.tsx, src/components/ui-overlay.css, design/SURFACES.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -57,3 +57,4 @@ reviewer: pending
 
 - 2026-11-29 created (Claude Code)：按用户反馈提出；status=proposed，等待人工审核。
 - 2026-11-30 implemented (Claude Code)：双画布 3D 翻转与背面 `textAlign` 归位/元信息截断落地；新增组件翻转测试。`tsc`、1375 项测试、`design:check`、Prettier 通过，桌面版已重建。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

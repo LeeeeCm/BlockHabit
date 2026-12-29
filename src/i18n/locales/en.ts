@@ -52,7 +52,7 @@ export const en = {
   growth,
   pet: {
     breakTime: (time: string) => 'Rest ' + time,
-    hint: 'Click for progress, double-click to open, right-click for settings, or drag to move',
+    hint: 'Click for progress, double-click to open, right-click for quick actions, or drag to move',
     mode: 'Pet behavior',
     quiet: 'Quiet',
     companion: 'Companion',
@@ -68,6 +68,8 @@ export const en = {
     ready: 'Time’s up',
     focusing: 'Focus time',
     complete: 'All done',
+    building: 'Built!',
+    attendance: 'Day claimed',
     rest: 'Rest day',
     muted: 'Do not disturb is on. Pet reminders are paused.'
   }

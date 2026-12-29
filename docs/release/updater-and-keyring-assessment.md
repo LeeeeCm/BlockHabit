@@ -191,13 +191,13 @@
 - 签名密钥生成演练（本机生成到仓库外，验证流程；**不生成正式密钥、不提交**）。
 - C6 真机验收清单中的更新验收项（见 `docs/release/real-device-acceptance.md`）。
 
-**需人类批准 / 人类提供（blocked；依赖与 UI 方向已于 2026-11-11 获批）**
-- [x] 新增 `tauri-plugin-updater` + `tauri-plugin-process`（Rust + npm）——人类已批准，本轮已落地（§1.5.1）。
-- [ ] 生成正式签名密钥对并确定保管/备份责任人（丢失即断更）——**仍 blocked**，步骤见 §1.5.2 第 1 条。
-- [ ] 发布端点：HTTPS 静态 JSON 的托管位置（对象存储/CDN/GitHub Releases）与域名——**仍 blocked**。
-- [ ] CI release workflow 与 secrets 管理；仓库 remote/发布权限——**仍 blocked**。
-- [ ] 是否允许启动自动检查（默认建议关）——**仍 blocked**。
-- [ ] Windows Authenticode 证书预算与类型（可选）——**仍 blocked**。
+**需人类批准 / 人类提供（2026-12-26 按 §8 现状同步，仅 Windows Authenticode 证书仍待定）**
+- [x] 新增 `tauri-plugin-updater` + `tauri-plugin-process`（Rust + npm）——人类已批准，已落地（§1.5.1）。
+- [x] 生成正式签名密钥对并确定保管/备份责任人——已落地，公钥写入 `src-tauri/tauri.conf.json`，私钥由 Actions secrets 托管（§8）。
+- [x] 发布端点：HTTPS 静态 JSON 的托管位置与域名——已落地，托管于 GitHub Releases `latest.json`（0.2.1–0.2.7 持续验证，§8）。
+- [x] CI release workflow 与 secrets 管理；仓库 remote/发布权限——已落地，`.github/workflows/release.yml` 与 `release-macos.yml` 已上线运行（§8）。
+- [x] 是否允许启动自动检查（默认建议关）——已决议维持手动检查（D-20261111-069 / §8）。
+- [ ] Windows Authenticode 证书预算与类型（可选）——**仍未实施（可选）**。
 - [x] 设置页"检查更新"UI 的设计记录与 i18n key（Lead 独占写入）——D-20261111-069 已 approved、key 已加、UI 已实现（§1.5.1）。
 
 **暂不做**
@@ -268,16 +268,16 @@
 
 ---
 
-## 5. 给人类的决策清单
+## 5. 给人类的决策清单（2026-12-26 按 §8 现状回填）
 
-- [x] 自动更新：是否批准新增 `tauri-plugin-updater` + `tauri-plugin-process`？——2026-11-11 人类已批准（依赖已落地，骨架见 §1.5）。
-- [ ] 自动更新：是否允许"启动自动检查"？默认建议关（手动入口）——**仍待决定**。
-- [ ] 发布端点：选 GitHub Releases / 对象存储 / 自建？域名与访问控制？——**仍待人类提供**。
-- [ ] 签名密钥：谁生成、谁保管、离线备份放哪？是否接受"私钥丢失即断更"？——**仍待人类提供**。
+- [x] 自动更新：是否批准新增 `tauri-plugin-updater` + `tauri-plugin-process`？——2026-11-11 人类已批准并落地（§1.5 / §8）。
+- [x] 自动更新：是否允许"启动自动检查"？——已决议维持手动入口（D-20261111-069 / §8）。
+- [x] 发布端点：选 GitHub Releases / 对象存储 / 自建？——已采用 GitHub Releases `latest.json`（§8）。
+- [x] 签名密钥：生成、保管与 secrets 配置——已配置并随 0.2.1–0.2.7 发布验证（§8）。
 - [ ] Windows 代码签名：是否购买证书（OV/EV/Azure）？预算？——**仍待决定（可选）**。
-- [ ] keyring：是否批准 Rust `keyring` crate（方案 B）？还是先只做方案 A？——**方向已批准、依赖未批（实施 pending）**。
-- [ ] keyring：迁移时是否立即清除 legacy 明文（推荐）？——**仍待决定**。
-- [x] 设置页"检查更新"/"记住密码"UI：是否先出设计记录再实现？——D-20261111-069 已 approved 并实现骨架。
+- [x] keyring：是否批准 Rust `keyring` crate（方案 B）？——已批准并实施（D-20261114-072 / §8）。
+- [x] keyring：迁移时是否立即清除 legacy 明文（推荐）？——已按 §8 实施（迁移成功后置空 localStorage 明文密码并标记 `credentialStore: 'os'`）。
+- [x] 设置页"检查更新"/"记住密码"UI：是否先出设计记录再实现？——D-20261111-069 / D-20261114-072 已 approved 并实现。
 
 ---
 

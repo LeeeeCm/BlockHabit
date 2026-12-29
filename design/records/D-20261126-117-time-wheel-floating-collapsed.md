@@ -2,13 +2,13 @@
 id: D-20261126-117
 date: 2026-11-26
 title: 时间滚轮常态收成一行、点击后以浮层上下展开，且不推动设置页
-status: proposed
+status: approved
 owner: Claude Code
 surface: [settings]
 axioms: [A2, A4, A5]
 files: [src/components/TimeWheelPicker.tsx, src/components/TimeWheelPicker.test.tsx, src/components/ui-misc.css]
 supersedes: [D-20261126-115]
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -57,3 +57,4 @@ D-20261126-115（随后一步迭代为「常驻三行 + 点击展开」）把晚
 
 - 2026-11-26 created（Claude Code），按用户三点反馈 + 「展开应悬浮、不占空间」重做交互形态；取代 D-20261126-115 的常驻三行形态。
 - 2026-11-26 verified（Claude Code）：CDP 实测展开前后 `.tw` 36px / 行高 42px / 下个元素 top 572px / scrollHeight 1750 全部不变；展开滚动 3 格小时 21→4 且页面 scrollTop 恒 0；收起后页面滚动恢复；新增 4 例测试（收起点击展开、Esc、组级滚轮分派、浮层占位）。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

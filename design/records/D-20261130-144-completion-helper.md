@@ -2,13 +2,13 @@
 id: D-20261130-144
 date: 2026-11-30
 title: 落成结算去重：checkIn 与 checkInDay 共用 applyCompletionBlock
-status: proposed
+status: approved
 owner: Claude Code
 surface: [global]
 axioms: [A6]
 files: [src/store/appStoreHelpers.ts, src/store/appStore.ts, src/logic/builds.capacity.test.ts, design/SURFACES.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -46,3 +46,4 @@ reviewer: pending
 
 - 2026-11-30 created (Claude Code)：按“继续修剩余”实施；status=proposed，等待人工审核。
 - 2026-11-30 implemented (Claude Code)：`applyCompletionBlock` 落地，checkIn/checkInDay 共用；删除 capacity 测试中的 5 个重复用例。`tsc`、1375 项测试、`design:check`、Prettier 通过，桌面版已重建。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

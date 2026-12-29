@@ -202,3 +202,28 @@ describe('专注默认目标（D-20261213-001 复核）', () => {
     expect(onCheck).not.toHaveBeenCalled()
   })
 })
+
+it('计数达标时进度操作区换成随笔，保留达标数值，撤销后恢复步进', () => {
+  const habit = { ...counterHabit, targetValue: 250 }
+  seed([habit])
+  const view = renderRow(habit, vi.fn())
+  const render = (done: boolean) =>
+    act(() => {
+      root!.render(
+        <HabitRow habit={habit} done={done} streak={done ? 1 : 0} day={day} onCheck={vi.fn()} />
+      )
+    })
+  expect(view.querySelector('.habit-reflection-summary')).toBeNull()
+  clickButton(view, '+250 ml')
+  render(true)
+  expect(view.querySelector('.counter-track')).toBeNull()
+  expect(view.querySelector('.habit-reflection-summary')).toBeTruthy()
+  expect(view.textContent).toContain('250 / 250 ml')
+  act(() => {
+    useAppStore.getState().uncheckIn(habit.id, day)
+  })
+  render(false)
+  expect(view.querySelector('.habit-reflection-summary')).toBeNull()
+  expect(view.querySelector('.counter-track')).toBeTruthy()
+  expect(view.querySelector('[aria-label="+250 ml"]')).toBeTruthy()
+})

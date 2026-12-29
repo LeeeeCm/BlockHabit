@@ -3,6 +3,7 @@ import { IconDone, IconInProgress, IconMissed, IconTodo } from '../Icons'
 import { HabitCardMenu } from './HabitCardMenu'
 
 interface Props {
+  children: React.ReactNode
   t: TranslationSchema
   isMobile: boolean
   done: boolean
@@ -25,6 +26,7 @@ interface Props {
 
 /** 卡片顶部：状态按钮（打卡/撤销/进行中/未达标）+ 置顶/编辑/删除动作组。 */
 export function HabitRowHeader({
+  children,
   t,
   isMobile,
   done,
@@ -44,7 +46,7 @@ export function HabitRowHeader({
   onDeleteClick
 }: Props) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+    <div className="habit-heading">
       <button
         className={pulse ? 'status-btn pulsing' : 'status-btn'}
         onClick={onStatusClick}
@@ -87,6 +89,7 @@ export function HabitRowHeader({
           <IconTodo size={36} />
         )}
       </button>
+      <div className="habit-heading-copy">{children}</div>
       <HabitCardMenu
         pinned={pinned}
         isMobile={isMobile}

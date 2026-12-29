@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { currentMonitor, getCurrentWindow, LogicalPosition } from '@tauri-apps/api/window'
-import { listen } from '@tauri-apps/api/event'
+import { emitTo, listen } from '@tauri-apps/api/event'
 import { getTranslation, type Language } from '../i18n'
 import {
   companionMessage,
+  petControl,
   nextPetAction,
   petActionFrame,
   PET_BUBBLE_MS,
@@ -12,7 +13,7 @@ import {
 } from './companion'
 import { paletteFromDocument, deriveShadingForColor } from '../render/isoColor'
 import { paintPet, petStageFloor, type PetMood } from '../render/petCanvas'
-import { PET_REST_POSE, petHopPose } from '../render/petMotion'
+import { PET_REST_POSE, petHopPose, PET_AIR_MS, PET_SETTLE_MS } from '../render/petMotion'
 import { DEFAULT_PET_CONFIG, petSizeScale, type PetConfig } from './types'
 import {
   PET_EDGE_MARGIN,
@@ -143,6 +144,11 @@ export function PetWindow({ preview = false }: Props) {
       }
       requestPaintRef.current?.()
     })
+    void unlisten
+      .then(() => {
+        if (!disposed) return emitTo('main', 'pet-ready', 'pet')
+      })
+      .catch(() => {})
     return () => {
       disposed = true
       void unlisten.then((fn) => fn()).catch(() => {})
@@ -196,6 +202,8 @@ export function PetWindow({ preview = false }: Props) {
       attributeFilter: ['data-theme']
     })
 
+    let hovering = false
+    let landAt = -Infinity
     const drag = {
       active: false,
       moved: false,
@@ -312,7 +320,16 @@ export function PetWindow({ preview = false }: Props) {
       }
       const alert = now < bubbleUntilRef.current && noticeRef.current === 'reminder'
       const calm = config.mode === 'quiet' || !!config.focus || now < bubbleUntilRef.current
-      const roam = config.roam !== false && !reduced && !calm
+      const control = petControl({
+        pressed: drag.active,
+        moved: drag.moved,
+        hovering,
+        landing: now < landAt + PET_SETTLE_MS,
+        calm,
+        menu: menuOpenRef.current,
+        reduced
+      })
+      const roam = config.roam !== false && !reduced && !calm && control === 'rest'
       const restingMood: PetMood =
         alert || config.focus?.ready ? 'ready' : config.focus ? 'focus' : 'idle'
 
@@ -426,7 +443,7 @@ export function PetWindow({ preview = false }: Props) {
         }
       }
 
-      if (calm || menuOpenRef.current || mode === 'walk' || drag.active) {
+      if (calm || menuOpenRef.current || mode === 'walk' || control !== 'rest') {
         idleActionStart = 0
       } else {
         if (idleActionStart > 0 && now - idleActionStart >= IDLE_ACTION_MS) idleActionStart = 0
@@ -467,7 +484,17 @@ export function PetWindow({ preview = false }: Props) {
         walkHopStart > 0 && now - walkHopStart < HOP_MS
           ? petHopPose(now - walkHopStart, walkHopDirection)
           : null
-      const pose = walkPose ?? idle?.pose ?? { ...PET_REST_POSE, lift: bumpHop }
+      const interaction =
+        control === 'press'
+          ? { ...PET_REST_POSE, scaleY: 0.97 }
+          : control === 'drag'
+            ? PET_REST_POSE
+            : control === 'land'
+              ? petHopPose(now - landAt + PET_AIR_MS, 1)
+              : control === 'hover'
+                ? petActionFrame('look', 0.5, direction).pose
+                : null
+      const pose = interaction ?? walkPose ?? idle?.pose ?? { ...PET_REST_POSE, lift: bumpHop }
       const hopping = mode === 'walk' || walkPose || idle?.hopping
       const edge = petEdge(area, pos.y, currentSize, bubble ? 'bubble' : hopping ? 'hop' : 'rest')
       syncHitArea(edge)
@@ -495,6 +522,7 @@ export function PetWindow({ preview = false }: Props) {
       const menuOpen = menuOpenRef.current
       const wakeAt = nextPetFrameAt(now, {
         animationEndsAt: Math.max(
+          control === 'land' ? landAt + PET_SETTLE_MS : 0,
           bubble ? bubbleStartRef.current + BUBBLE_ENTER_MS : 0,
           walkHopStart > 0 ? walkHopStart + HOP_MS : 0,
           idleActionStart > 0 ? idleActionStart + IDLE_ACTION_MS : 0,
@@ -503,7 +531,7 @@ export function PetWindow({ preview = false }: Props) {
         nextEvents: [
           nextBlink,
           !menuOpen && mode === 'idle' && roam ? nextDecision : Infinity,
-          !calm && !menuOpen && mode === 'idle' && !drag.active ? nextIdleAction : Infinity,
+          !calm && !menuOpen && mode === 'idle' && control === 'rest' ? nextIdleAction : Infinity,
           mode === 'walk' && walkHopStart === 0 ? walkUntil : Infinity,
           !menuOpen && mode === 'walk' && roam && !drag.active
             ? Math.min(nextWalkHopAt, lastPersist + PERSIST_EVERY_MS)
@@ -517,10 +545,22 @@ export function PetWindow({ preview = false }: Props) {
 
     const listenerAbort = new AbortController()
     const listenerOpts = { signal: listenerAbort.signal } as AddEventListenerOptions
+    for (const name of ['pointerenter', 'pointerleave'] as const) {
+      canvas.addEventListener(
+        name,
+        () => {
+          hovering = name === 'pointerenter'
+          requestFrame()
+        },
+        listenerOpts
+      )
+    }
     canvas.addEventListener(
       'pointerdown',
       (event: PointerEvent) => {
         if (event.button !== 0 || menuOpenRef.current) return
+        if (drag.active) return
+        landAt = -Infinity
         drag.active = true
         drag.moved = false
         drag.startScreenX = event.screenX
@@ -541,6 +581,7 @@ export function PetWindow({ preview = false }: Props) {
         const dx = (event.screenX - drag.startScreenX) / drag.scale
         const dy = (event.screenY - drag.startScreenY) / drag.scale
         if (!drag.moved && Math.hypot(dx, dy) < 4) return
+        if (!drag.moved) requestFrame()
         drag.moved = true
         const next = clampPetPosition({ x: drag.startWin.x + dx, y: drag.startWin.y + dy }, travel)
         if (next.y !== pos.y) requestFrame()
@@ -558,6 +599,7 @@ export function PetWindow({ preview = false }: Props) {
         requestFrame()
         ;(event.currentTarget as HTMLElement).releasePointerCapture?.(event.pointerId)
         if (drag.moved) {
+          if (!reduced) landAt = performance.now()
           void persist()
           lastClickAt = -Infinity
           return
@@ -590,6 +632,7 @@ export function PetWindow({ preview = false }: Props) {
         if (!drag.active) return
         drag.active = false
         drag.moved = false
+        requestFrame()
         lastClickAt = -Infinity
       },
       listenerOpts
@@ -614,6 +657,10 @@ export function PetWindow({ preview = false }: Props) {
 
     const onVisibilityChange = () => {
       if (paused()) {
+        drag.active = false
+        hovering = false
+        landAt = -Infinity
+        lastClickAt = -Infinity
         // 隐藏即停：取消已排帧与唤醒计时（后台 setTimeout 仍会触发，这就是 63 次重绘的来源）
         if (frame !== undefined) {
           cancelAnimationFrame(frame)

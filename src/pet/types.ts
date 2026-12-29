@@ -44,6 +44,8 @@ export interface PetConfig {
   language?: 'zh' | 'en'
   day?: string
   reminders?: boolean
+  reward?: import('../store/localReward').LocalReward
+  focusToast?: boolean
   due?: { count: number; firedAt: number }
   focus?: { endsAt: number; ready: boolean; restUntil?: number }
   nudgeAt?: number

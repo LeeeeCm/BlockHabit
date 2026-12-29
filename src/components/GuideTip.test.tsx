@@ -48,7 +48,7 @@ describe('GuideTip', () => {
     expect(el.style.maxWidth).toBe('320px')
     expect(el.style.zIndex).toBe('60')
     expect(el.style.borderRadius).toBe('var(--r-md)')
-    expect(el.style.boxShadow).toBe('0 2px 8px rgba(0,0,0,0.06)')
+    expect(el.style.boxShadow).toBe('0 2px 8px color-mix(in srgb, var(--overlay) 18%, transparent)')
     unmount()
   })
 

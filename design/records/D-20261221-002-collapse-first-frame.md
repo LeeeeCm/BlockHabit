@@ -2,13 +2,13 @@
 id: D-20261221-002
 date: 2026-12-21
 title: 折叠区首次展开保留起始帧，组间距跟随高度收拢
-status: proposed
+status: approved
 owner: Codex
 surface: [global, settings, habit-dialog, today]
 axioms: [A4, A5]
 files: [src/components/Collapse.tsx, packages/ui/src/Collapse.tsx, src/components/ui-motion.css]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -34,3 +34,4 @@ Chromium 逐帧复测发现，习惯指定星期首帧高度已为 77px，实验
 ## 变更履历
 
 - 2026-12-21 created (Codex)
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

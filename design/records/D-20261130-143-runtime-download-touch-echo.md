@@ -2,13 +2,13 @@
 id: D-20261130-143
 date: 2026-11-30
 title: 低优先级架构清理：Tauri 判定、下载、触摸手势与回声去重
-status: proposed
+status: approved
 owner: Claude Code
 surface: [global]
 axioms: [A2, A5]
 files: [src/platform/runtime.ts, src/app/inTauri.ts, src/platform/http.ts, src/platform/credentials.ts, src/platform/updater.ts, src/platform/globalShortcut.ts, src/platform/petWindow.ts, src/platform/notify.ts, src/platform/detect.ts, src/platform/diagnostics.ts, src/platform/download.ts, src/pet/PetWindow.tsx, src/components/ArchiveDataPanel.tsx, src/components/SettingsDialog.tsx, src/components/TrayMenu.tsx, src/components/YearbookModal.tsx, src/components/MonthlyPosterModal.tsx, src/components/PolaroidModal.tsx, src/components/EchoCapsule.tsx, src/pages/Stats.tsx, src/pages/today/TodayEchoCapsule.tsx, src/pages/stats/StatsEchoCapsule.tsx, src/storage/backups.ts, src/storage/index.ts, src/storage/archive.ts, src/render/touchGesture.ts, src/render/showcase/touch.ts, src/render/buildscene/cameraGesture.ts, src/render/BuildScene.tsx, src/render/ShowcaseScene.tsx, src/logic/echo.ts, src/logic/echo.test.ts, src/pages/Today.tsx, src/main.tsx, src/components/HabitDialog.tsx, design/SURFACES.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -54,3 +54,4 @@ D-141 清理死代码后，剩余的低优先级工程债集中在重复实现�
 
 - 2026-11-30 created (Claude Code)：按“继续完成剩余任务”实施；status=proposed，等待人工审核。
 - 2026-11-30 implemented (Claude Code)：Tauri 判定、下载、触摸状态机与回声选取已收口；新增 `runtime.ts` / `download.ts` / `echo.ts` 与测试。`tsc`、1380 项测试、`design:check`、Prettier 通过，桌面版已重建。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

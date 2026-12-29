@@ -2,13 +2,13 @@
 id: D-20261221-011
 date: 2026-12-21
 title: 积木桌宠的三档陪伴、点按回应与到点提醒
-status: proposed
+status: approved
 owner: Codex
 surface: [mini-widget, settings, today]
 axioms: [A2, A3, A5, A6, A7]
 files: [src/pet/PetWindow.tsx, src/pet/types.ts, src/pet/companion.ts, src/app/PetSync.tsx, src/App.tsx, src/components/settings/PetSettingsGroup.tsx, src/types.ts, src/storage/adapter.ts, src/i18n/locales/zh.ts, src/i18n/locales/en.ts]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -36,3 +36,4 @@ reviewer: pending
 ## 变更履历
 
 - 2026-12-21 created (Codex)
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

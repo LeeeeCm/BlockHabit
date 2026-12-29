@@ -2,13 +2,13 @@
 id: D-20261130-139
 date: 2026-11-30
 title: 移除星标积木的黄色凸点，所有积木统一无特殊标记
-status: proposed
+status: approved
 owner: Claude Code
 surface: [build, showcase, polaroid, archive]
 axioms: [A1, A2, A4]
 files: [src/render/isoCube.ts, design/ART.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -47,3 +47,4 @@ D-20261130-138 移除奖励块与星标块的顶面黄框后，用户又截图�
 
 - 2026-11-30 created (Claude Code)：按用户截图反馈提出；取代 D-20261130-138 中“星标保留凸点”的部分。status=proposed，等待人工审核。
 - 2026-11-30 implemented (Claude Code)：删除 `starred` 点缀色凸点，星标积木与普通积木外观一致；ART §7 同步。`tsc`、1375 项测试、`design:check`、Prettier 通过，桌面版已重建。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

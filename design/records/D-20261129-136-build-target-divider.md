@@ -2,13 +2,13 @@
 id: D-20261129-136
 date: 2026-11-29
 title: 建造目标与图鉴查看解耦，桌面底栏补分割线
-status: proposed
+status: approved
 owner: Claude Code
 surface: [today, build, gallery, global]
 axioms: [A4, A6]
 files: [src/logic/blueprint.ts, src/logic/blueprint.test.ts, src/store/appStore.ts, src/store/buildTarget.test.ts, src/pages/Today.tsx, src/app/TraySync.tsx, src/components/MonthlyPosterModal.tsx, src/components/GalleryDialog.tsx, src/components/GalleryDialog.test.tsx, src/components/ui-base.css, design/SURFACES.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -58,3 +58,4 @@ reviewer: pending
 
 - 2026-11-29 created (Claude Code)：按用户反馈提出；status=proposed，等待人工审核。
 - 2026-11-30 implemented (Claude Code)：施工目标改用 `currentBuildBlueprintId`，Today/Tray/Poster/图鉴统一；打卡与全勤落块按目标，目标完成后顺延；桌面底栏加 1px 分割线。`tsc`、1375 项测试、`design:check`、Prettier 通过，桌面版已重建。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

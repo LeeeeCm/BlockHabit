@@ -474,7 +474,7 @@ export function MonthlyPosterModal({ onClose }: Props) {
             maxWidth: '85vw',
             maxHeight: '60vh',
             borderRadius: 12,
-            boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
+            boxShadow: '0 20px 60px color-mix(in srgb, var(--overlay) 55%, transparent)',
             border: '1px solid var(--line)',
             display: 'block',
             margin: '0 auto'

@@ -2,13 +2,13 @@
 id: D-20261221-017
 date: 2026-12-21
 title: 双语项目首页简化与运行画面预览
-status: proposed
+status: approved
 owner: Codex
 surface: [global]
 axioms: [A1, A3, A4, A6, A7]
 files: [README.md, README.zh-CN.md, docs/README.md, docs/guide.md, docs/guide.zh-CN.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -34,3 +34,4 @@ reviewer: pending
 ## 变更履历
 
 - 2026-12-21 created (Codex)
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

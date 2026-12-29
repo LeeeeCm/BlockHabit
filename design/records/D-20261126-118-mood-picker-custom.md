@@ -2,13 +2,13 @@
 id: D-20261126-118
 date: 2026-11-26
 title: 心境可选可自定义：新增心境弹窗、8 个预设、卡片编辑行重排
-status: proposed
+status: approved
 owner: Claude Code
 surface: [today, settings, stats]
 axioms: [A1, A2, A4]
 files: [src/types.ts, src/components/Icons.tsx, src/components/MoodPickerDialog.tsx, src/components/MoodPickerDialog.test.tsx, src/components/habitrow/HabitReflectionSection.tsx, src/components/HabitRow.tsx, src/components/BlockDropModal.tsx, src/pages/Stats.tsx, src/pages/stats/StatsChronicleView.tsx, src/store/appStore.ts, src/store/appStoreTypes.ts, src/storage/adapter.ts, src/sync/merge.ts, src/components/ui-drop.css, src/i18n/]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -64,3 +64,4 @@ reviewer: pending
 
 - 2026-11-26 created（Claude Code），按用户标图重排卡片编辑行并新增心境弹窗。
 - 2026-11-26 verified（Claude Code）：CDP 实测编辑行单行不换行（★29 + 胶囊 223 + ＋29）、自定义文本落盘为 `moodNote` 且 `mood` 为空、鼠标移出卡片回到摘要；新增 6 例测试。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

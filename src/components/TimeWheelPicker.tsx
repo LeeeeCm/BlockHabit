@@ -260,7 +260,7 @@ function TimeWheelColumn({
       col?.releasePointerCapture?.(event.pointerId)
       const row = rowRef.current
       // 惯性：按松手速度多滑一段，再吸附到最近一行
-      const velocity = prefersReducedMotion() ? 0 : drag.velocity
+      const velocity = event.type === 'pointercancel' || prefersReducedMotion() ? 0 : drag.velocity
       const glide = Math.abs(velocity) > MIN_VELOCITY ? (-velocity * row * 3) / FRICTION : 0
       const projected = clamp(offsetRef.current + glide, 0, maxOffset)
       const index = Math.round(projected / row + CENTER_OFFSET)

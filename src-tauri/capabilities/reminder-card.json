@@ -1,0 +1,13 @@
+{
+  "identifier": "reminder-card",
+  "description": "Show the anonymous local reminder and send its response to main.",
+  "windows": [
+    "reminder-card"
+  ],
+  "permissions": [
+    "core:window:allow-show",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:event:allow-emit-to"
+  ]
+}

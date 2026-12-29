@@ -1,4 +1,7 @@
 import { useEffect } from 'react'
+import { useTimerStore } from '../store/timerStore'
+import { createReminderDelivery } from '../platform/reminderDelivery'
+import { useDelivery } from '../platform/delivery'
 import { useAppStore } from '../store/appStore'
 import { useReminderStore } from '../store/reminderStore'
 import { habitMetOnDay } from '../logic/checkin'
@@ -6,7 +9,6 @@ import { todayKey } from '../logic/dates'
 import { scanHabitReminder } from '../logic/reminderScheduler'
 import { shouldEveningNudge } from '../logic/eveningNudge'
 import { getLastNudgedDay, markNudged } from '../platform/eveningNudgePrefs'
-import { playReminderChime } from '../audio/sound'
 import { notify } from '../platform/notify'
 import { useI18n } from '../i18n'
 
@@ -18,7 +20,7 @@ const WAKE_DEDUPE_MS = 2_000
 /**
  * 到点提醒全局监听（仿 TimerWatcher）：
  * - 30s 轮询 + visibilitychange/focus 立即补扫（WebView 隐藏时定时器被节流的兜底）
- * - 触发 → 提示音 + 系统通知（未授权静默）+ pending 入队
+ * - 同一批只提交一次，专注时仅留待办
  * - pending 由 ReminderDialog（合并列表）、Today 横幅、托盘 tooltip 共用
  * - 窗口藏在托盘时不做任何唤起，回窗后自然呈现（不打断为主）
  */
@@ -28,6 +30,7 @@ export function ReminderWatcher() {
   useEffect(() => {
     let disposed = false
     let lastRun = 0
+    const delivery = createReminderDelivery(scan)
 
     function scan() {
       if (disposed) return
@@ -40,15 +43,21 @@ export function ReminderWatcher() {
       const log = store.reminderLog ?? {}
       const liveHabits = store.habits.filter((h) => !h.archivedAt)
 
-      // 跨天先移除昨天的待办，让当天的同一习惯可以重新入队。
-      for (const item of reminderStore.pending) {
-        if (todayKey(new Date(item.firedAt)) !== day) reminderStore.dismiss(item.habitId)
-      }
-
+      if (!store.hydrated || store.loadFailed || store.needsUpgrade) return
+      const { tracks, pending, suppressed } = reminderStore
+      const previous = new Map(pending.map((item) => [item.habitId, item]))
+      const nextTracks: typeof tracks = Object.create(null)
+      const keep: typeof pending = []
+      const fired: typeof pending = []
+      let changed = false
       for (const habit of liveHabits) {
-        if (!habit.reminder) continue
+        const reminder = habit.reminder
+        if (!reminder) continue
+        const id = habit.id
+        const old = previous.get(id)
+        const sameTime = !old || (old.start === reminder.start && old.end === reminder.end)
         const metToday = habitMetOnDay(habit, store.checkIns, day)
-        const skippedToday = log[habit.id]?.date === day && log[habit.id]?.action === 'skipped'
+        const skippedToday = log[id]?.date === day && log[id].action === 'skipped'
         const result = scanHabitReminder({
           now,
           day,
@@ -56,48 +65,42 @@ export function ReminderWatcher() {
           remindersEnabled: enabled,
           metToday,
           skippedToday,
-          track: reminderStore.tracks[habit.id]
+          track: sameTime ? tracks[id] : undefined
         })
-        // 仅在轨迹实际变化时写回，避免空转 tick 触发订阅重渲染
-        const prev = reminderStore.tracks[habit.id]
-        if (
-          !prev ||
-          prev.date !== result.track.date ||
-          prev.startNotified !== result.track.startNotified ||
-          prev.dueSoonNotified !== result.track.dueSoonNotified ||
-          prev.snoozeUntilMs !== result.track.snoozeUntilMs ||
-          prev.snoozeCount !== result.track.snoozeCount
-        ) {
-          reminderStore.setTrack(habit.id, result.track)
-        }
+        nextTracks[id] = result.track
+        if (result.track !== tracks[id]) changed = true
         if (result.notify) {
-          reminderStore.push({
-            habitId: habit.id,
+          fired.push({
+            habitId: id,
             name: habit.name,
             stage: result.notify.stage,
-            start: habit.reminder.start,
-            end: habit.reminder.end,
-            firedAt: Date.now()
+            start: reminder.start,
+            end: reminder.end,
+            firedAt: now.getTime()
           })
-          playReminderChime()
-          const body =
-            result.notify.stage === 'due-soon'
-              ? t.reminder.dueSoonBody(habit.name)
-              : t.reminder.startBody(habit.name)
-          // 系统通知：Tauri 走插件（托盘/隐藏窗口态可弹），浏览器回退 Web Notification，失败静默
-          void notify('BlockHabit', body)
+        } else if (
+          old &&
+          sameTime &&
+          result.keepPending &&
+          todayKey(new Date(old.firedAt)) === day
+        ) {
+          keep.push(old)
         }
       }
-
-      // 剪枝：提醒被移除/已归档/已达标的待展示条目自动清出（打卡后弹窗自然消失）
-      for (const item of useReminderStore.getState().pending) {
-        const habit = store.habits.find((h) => h.id === item.habitId)
-        const stillRelevant =
-          habit && !habit.archivedAt && habit.reminder && !habitMetOnDay(habit, store.checkIns, day)
-        if (!stillRelevant) {
-          useReminderStore.getState().dismiss(item.habitId)
-        }
+      const tracksChanged = changed || Object.keys(nextTracks).length !== Object.keys(tracks).length
+      const pendingChanged = fired.length > 0 || keep.length !== pending.length
+      const foreground = document.visibilityState === 'visible' && document.hasFocus()
+      const focused = Object.keys(useTimerStore.getState().sessions).length > 0
+      const quiet = useDelivery.getState().quietUntil > Date.now()
+      if (tracksChanged || pendingChanged) {
+        useReminderStore.setState({
+          tracks: tracksChanged ? nextTracks : tracks,
+          pending: pendingChanged ? [...keep, ...fired] : pending,
+          suppressed: fired.length ? focused || quiet : suppressed
+        })
       }
+      if (fired.length && !focused && !quiet)
+        void delivery.dispatch(fired, t.reminder.bannerTitle(fired.length), foreground)
 
       // 晚间收尾提醒（D-20261110-055）：每天最多一次，只在用户显式开启后；
       // 用户正看着应用时不弹系统通知（等失焦后的下一次扫描）。
@@ -112,17 +115,30 @@ export function ReminderWatcher() {
           day,
           lastNudgedDay: getLastNudgedDay()
         })
-        const focused =
-          typeof document !== 'undefined' &&
-          document.visibilityState === 'visible' &&
-          document.hasFocus()
-        if (decision.fire && !focused) {
+        if (
+          decision.fire &&
+          !foreground &&
+          !focused &&
+          !quiet &&
+          ['smart', 'system'].includes(useDelivery.getState().channel)
+        ) {
           markNudged(day)
-          void notify('BlockHabit', t.eveningNudge.notificationBody(decision.pendingCount))
+          if (!fired.length)
+            void notify('BlockHabit', t.eveningNudge.notificationBody(decision.pendingCount))
         }
       }
     }
 
+    const unsubscribe = useAppStore.subscribe((next, prev) => {
+      if (
+        next.hydrated !== prev.hydrated ||
+        next.habits !== prev.habits ||
+        next.checkIns !== prev.checkIns ||
+        next.reminderLog !== prev.reminderLog ||
+        next.settings.remindersEnabled !== prev.settings.remindersEnabled
+      )
+        scan()
+    })
     const timer = setInterval(scan, SCAN_INTERVAL_MS)
     const onWake = () => {
       if (Date.now() - lastRun > WAKE_DEDUPE_MS) scan()
@@ -132,6 +148,8 @@ export function ReminderWatcher() {
     scan()
     return () => {
       disposed = true
+      unsubscribe()
+      delivery.dispose()
       clearInterval(timer)
       document.removeEventListener('visibilitychange', onWake)
       window.removeEventListener('focus', onWake)

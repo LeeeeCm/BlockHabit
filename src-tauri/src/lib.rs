@@ -5,6 +5,7 @@ use tauri_plugin_autostart::MacosLauncher;
 
 mod credentials;
 mod pet_region;
+mod reminder_card;
 
 /// 退出握手等待上限：远小于 Windows 关机的宽限时间（通常 5s），也足够覆盖一次落盘
 const QUIT_HANDSHAKE_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(1500);
@@ -34,9 +35,30 @@ fn show_main(app: &AppHandle) {
 }
 
 fn hide_tray_menu(app: &AppHandle) {
+    use tauri::Emitter;
+    let _ = app.emit_to("tray-menu", "quick-reset", ());
     if let Some(win) = app.get_webview_window("tray-menu") {
         let _ = win.hide();
     }
+}
+
+fn tray_origin(
+    (x, y): (i32, i32),
+    (w, h): (i32, i32),
+    (left, top, width, height): (i32, i32, i32, i32),
+    gap: i32,
+) -> (i32, i32) {
+    let axis = |pos: i32, start: i32, space: i32, size: i32| {
+        let room = (space - size).max(0);
+        let margin = gap.min(room / 2);
+        pos.clamp(start + margin, start + room - margin)
+    };
+    let y = if y - h - gap < top {
+        y + gap
+    } else {
+        y - h - gap
+    };
+    (axis(x - w / 2, left, width, w), axis(y, top, height, h))
 }
 
 /// 在托盘点击位置弹出自定义菜单窗口（风格由前端渲染）
@@ -44,13 +66,30 @@ fn show_tray_menu(app: &AppHandle, x: f64, y: f64) {
     let Some(win) = app.get_webview_window("tray-menu") else {
         return;
     };
-    let scale = win.scale_factor().unwrap_or(1.0);
-    let w = 240.0 * scale;
-    let h = 172.0 * scale;
-    let menu_x = (x - w / 2.0).max(8.0);
-    // 底部任务栏：菜单出现在点击点上方
-    let menu_y = (y - h - 10.0 * scale).max(8.0);
-    let _ = win.set_position(PhysicalPosition::new(menu_x as i32, menu_y as i32));
+    if let (Ok(Some(monitor)), Ok(size), Ok(old_scale)) = (
+        app.monitor_from_point(x, y),
+        win.outer_size(),
+        win.scale_factor(),
+    ) {
+        let area = monitor.work_area();
+        let scale = monitor.scale_factor();
+        let ratio = scale / old_scale;
+        let (mx, my) = tray_origin(
+            (x.round() as i32, y.round() as i32),
+            (
+                (size.width as f64 * ratio).round() as i32,
+                (size.height as f64 * ratio).round() as i32,
+            ),
+            (
+                area.position.x,
+                area.position.y,
+                area.size.width as i32,
+                area.size.height as i32,
+            ),
+            (8.0 * scale).round() as i32,
+        );
+        let _ = win.set_position(PhysicalPosition::new(mx, my));
+    }
     let _ = win.show();
     let _ = win.set_focus();
 }
@@ -88,6 +127,7 @@ fn toggle_pet_menu(app: AppHandle) -> bool {
     };
     if menu.is_visible().unwrap_or(false) {
         let _ = menu.hide();
+        let _ = app.emit_to("pet-menu", "quick-reset", ());
         let _ = app.emit_to("pet", "pet-menu-state", false);
         return false;
     }
@@ -127,6 +167,7 @@ fn set_pet_menu_visible(app: AppHandle, visible: bool) {
             let _ = menu.set_focus();
         } else {
             let _ = menu.hide();
+            let _ = app.emit_to("pet-menu", "quick-reset", ());
         }
     }
     let _ = app.emit_to("pet", "pet-menu-state", visible);
@@ -210,6 +251,9 @@ pub fn run() {
         .manage(QuitGate(AtomicBool::new(false)))
         .manage(QuitHandshake(AtomicBool::new(false)))
         .invoke_handler(tauri::generate_handler![
+            reminder_card::can_interrupt,
+            reminder_card::open_reminder_card,
+            reminder_card::dismiss_reminder_card,
             update_tray,
             tray_menu,
             set_pet_visible,
@@ -237,7 +281,7 @@ pub fn run() {
                 let w = win.clone();
                 win.on_window_event(move |e| {
                     if let tauri::WindowEvent::Focused(false) = e {
-                        let _ = w.hide();
+                        hide_tray_menu(w.app_handle());
                     }
                 });
             }
@@ -303,5 +347,25 @@ mod tests {
         // 若在这里 prevent_exit，进程会永远退不出去。
         assert!(!should_handshake(Some(0), false));
         assert!(!should_handshake(Some(0), true));
+    }
+}
+
+#[cfg(test)]
+mod placement_tests {
+    use super::tray_origin;
+    #[test]
+    fn menu_stays_on_clicked_work_area() {
+        assert_eq!(
+            tray_origin((-1500, 1080), (240, 172), (-1920, 0, 1920, 1040), 8),
+            (-1620, 860)
+        );
+        assert_eq!(
+            tray_origin((1919, 0), (360, 258), (0, 60, 1920, 1020), 12),
+            (1548, 72)
+        );
+        assert_eq!(
+            tray_origin((0, 0), (240, 172), (-50, -40, 100, 80), 8),
+            (-50, -40)
+        );
     }
 }

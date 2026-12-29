@@ -2,13 +2,13 @@
 id: D-20261124-097
 date: 2026-11-24
 title: 桌宠在原窗口内无卡片外框（v1 历史，已被 v2 取代）
-status: proposed
+status: superseded
 owner: Claude Code
 surface: [mini-widget]
 axioms: [A2, A4, A5]
 files: [src/components/MiniDeskToy.tsx, src/components/minidesk/MiniHeader.tsx, src/components/minidesk/MiniFooter.tsx, src/components/minidesk/petPanels.css]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -38,3 +38,4 @@ reviewer: pending
 - 2026-11-24 created（Claude Code），按用户对当前预览的修正去除卡片壳。
 - 2026-11-24 浏览器验收：外壳计算描边为 0、背景透明；宽窗口的面板在桌宠右侧，390 CSS px 下改为纵向布局，四主题的面板按钮均未横向溢出。不是原生透明窗口。
 - 2026-11-24 合并回 main 时与主干 D-20261124-082（统计页拆分）编号冲突，重编为 D-097；全文保留，作为 v1 历史。
+- 2026-12-26 人类确认状态收口（reviewer = LeeCM）：v1 历史方案已由桌宠 v2（D-20261124-091 等）取代，status proposed → superseded，正文未改。

@@ -1,0 +1,96 @@
+.quick-menu,
+.quick-items {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 6px;
+}
+.quick-menu {
+  height: 100%;
+  color: var(--ink);
+  font-size: var(--fs-small);
+}
+.quick-head,
+.quick-row,
+.quick-row > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.quick-row,
+.quick-row > div {
+  flex-wrap: wrap;
+}
+.quick-row {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.quick-row span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.quick-menu .btn,
+.quick-menu input {
+  padding: 4px 8px;
+  min-height: 28px;
+  font-size: var(--fs-caption);
+}
+.quick-menu input {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  width: 100%;
+  color: var(--ink);
+  background: var(--bg);
+}
+.quick-items {
+  overflow-y: auto;
+}
+.quick-items p {
+  color: var(--ink-2);
+  margin: 6px 0;
+}
+.tray-menu-card:has(.quick-menu) {
+  height: 100%;
+  box-sizing: border-box;
+}
+.pet-menu-window .pet-menu {
+  overflow-y: auto;
+}
+.pet-menu-window .pet-menu > .btn {
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: var(--fs-small);
+}
+
+html[data-win='reminder-card'],
+html[data-win='reminder-card'] body,
+html[data-win='reminder-card'] #root {
+  background: transparent;
+  overflow: hidden;
+}
+.reminder-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100vh;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-body);
+  user-select: none;
+}
+.reminder-card .btn {
+  min-height: 28px;
+  padding: 4px 8px;
+  font-size: var(--fs-small);
+}
+
+.reminder-card [role='status'] {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

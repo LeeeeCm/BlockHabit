@@ -2,13 +2,13 @@
 id: D-20261124-081
 date: 2026-11-24
 title: 清理零引用字体依赖与设计文档漂移（零可见变化）
-status: proposed
+status: approved
 owner: Claude
 surface: []
 axioms: []
 files: [package.json, package-lock.json, design/ART.md, design/AESTHETIC.md, design/TOKENS.md, design/REVIEW-QUEUE.md, CHANGELOG.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -51,3 +51,4 @@ reviewer: pending
 ## 变更履历
 
 - 2026-11-24 created (Claude)
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

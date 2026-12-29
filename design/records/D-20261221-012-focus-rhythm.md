@@ -2,13 +2,13 @@
 id: D-20261221-012
 date: 2026-12-21
 title: 专注习惯的单次计划和轮间休息
-status: proposed
+status: approved
 owner: Codex
 surface: [today, mini-widget]
 axioms: [A1, A2, A3, A4, A5, A6, A7]
 files: [src/components/HabitRow.tsx, src/components/habitrow/HabitFocusSection.tsx, src/components/FocusPlan.tsx, src/store/timerStore.ts, src/app/PetSync.tsx, src/pet/companion.ts, src/i18n/locales/zh/growth.ts, src/i18n/locales/en/growth.ts, src/components/growth.css]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -35,3 +35,4 @@ reviewer: pending
 
 - 2026-12-21 created (Codex)
 - 2026-12-21 走查后将轮次和到点提示合并入元信息行，休息显示在标题栏下。运行与到点提示分开双语，涉及 HabitRowHeader、today 文案及 FocusRest。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

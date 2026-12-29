@@ -2,7 +2,7 @@
 id: D-20261124-107
 date: 2026-11-24
 title: 桌宠蓝图在图鉴中默认置顶（取代按钮方案）
-status: approved
+status: superseded
 owner: Claude Code
 surface: [gallery]
 axioms: [A2, A4]
@@ -48,3 +48,4 @@ D-20261124-106 实现了「建筑蓝图 / 桌宠蓝图」两个二级标题，�
 
 - 2026-11-24 created（Claude Code），按用户澄清改为默认置顶。
 - 2026-11-24 approved（LeeCM），设计记录通过人工审核。
+- 2026-12-26 人类确认状态收口（reviewer = LeeCM）：随 D-20261127-125 获批正式置为 superseded（见 D-20261127-125 变更履历），正文未改。

@@ -2,13 +2,13 @@
 id: D-20261221-004
 date: 2026-12-21
 title: 主页面与底栏切换同步放慢到 300ms
-status: proposed
+status: approved
 owner: Codex
 surface: [global, today, build, showcase, stats]
 axioms: [A5]
 files: [src/components/ui-motion.css]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -35,3 +35,4 @@ reviewer: pending
 
 - 2026-12-21 created (Codex)
 - 2026-12-21 维护者试用后确认「现在这个速度可以了」，按当前 300ms 节奏提交本地 main。此处记录速度体验反馈，保留设计审核状态。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

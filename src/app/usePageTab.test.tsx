@@ -87,3 +87,24 @@ it('系统减动直接切换，缺少视图过渡接口时只进入新内容', (
     view.unmount()
   }
 })
+
+it('Windows 原生窗不等待快照，连切直接提交最后页面并保留内容入场', () => {
+  vi.stubGlobal('__TAURI_INTERNALS__', {})
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' })
+  const jobs = mockTransitions()
+  const view = renderReact(<Pages />)
+  const main = view.container.querySelector('main')!
+  try {
+    act(() => main.querySelectorAll('button')[1].click())
+    expect(main.dataset.page).toBe('build')
+    expect(main.dataset.enter).toBe('true')
+    act(() => main.querySelectorAll('button')[0].click())
+    expect(main.dataset.page).toBe('today')
+    expect(jobs).toHaveLength(0)
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    act(() => main.querySelectorAll('button')[2].click())
+    expect(main.dataset.enter).toBe('false')
+  } finally {
+    view.unmount()
+  }
+})

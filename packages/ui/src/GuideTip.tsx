@@ -52,7 +52,7 @@ export function GuideTip({
         border: '1px solid var(--line)',
         borderRadius: 'var(--r-md)',
         padding: '12px 14px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+        boxShadow: '0 2px 8px color-mix(in srgb, var(--overlay) 18%, transparent)',
         pointerEvents: 'auto'
       }}
     >

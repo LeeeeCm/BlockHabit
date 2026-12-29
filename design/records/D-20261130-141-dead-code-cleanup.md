@@ -2,13 +2,13 @@
 id: D-20261130-141
 date: 2026-11-30
 title: 低优先级清理：死代码、死 CSS、死 i18n 与测试盲区
-status: proposed
+status: approved
 owner: Claude Code
 surface: [global]
 axioms: [A2, A4]
 files: [src/logic/blueprint.ts, src/logic/checkin.ts, src/audio/sound.ts, src/logic/showcaseState.ts, src/platform/petWindow.ts, src/storage/archive.ts, src/components/Icons.tsx, src/components/ui-misc.css, src/components/ui-cards.css, src/components/ui-overlay.css, src/sync/providers.ts, src/i18n/types.ts, src/i18n/locales/zh.ts, src/i18n/locales/en/common.ts, src/i18n/locales/en/today.ts, src/i18n/locales/en/build.ts, src/i18n/locales/en/webdav.ts, src/i18n/locales/en/focusCompanion.ts, src/i18n/index.test.ts, src/logic/userScenarios.test.ts, src/store/persistence.loadfail.test.ts, src/store/persistence.upgrade.test.ts, src/store/appStore.test.ts, src/logic/streak.test.ts, package.json, package-lock.json, design/TOKENS.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -56,3 +56,4 @@ reviewer: pending
 
 - 2026-11-30 created (Claude Code)：按用户「继续修剩余问题」实施；status=proposed，等待人工审核。
 - 2026-11-30 implemented (Claude Code)：死导出/图标/函数、死 CSS、死 i18n 与测试盲区已清理；`sharp` 及 lockfile 中的 `@img/sharp-*` 已移除；TOKENS 字体表校准。`tsc`、1378 项测试、`design:check`、Prettier 通过，桌面版已重建。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

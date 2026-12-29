@@ -51,7 +51,7 @@ export const zh = {
   growth,
   pet: {
     breakTime: (time: string) => '休息 ' + time,
-    hint: '单击看进度，双击打开主窗，右键设置，拖动可移动',
+    hint: '单击看进度，双击打开主窗，右键打开快捷菜单，拖动可移动',
     mode: '陪伴方式',
     quiet: '安静',
     companion: '陪伴',
@@ -65,6 +65,8 @@ export const zh = {
     ready: '专注到点',
     focusing: '陪你专注',
     complete: '今日已完成',
+    building: '建筑竣工',
+    attendance: '今日全勤',
     rest: '今天休息',
     muted: '免打扰已开启，桌宠不会主动提醒。'
   }

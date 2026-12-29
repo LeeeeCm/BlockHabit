@@ -775,3 +775,33 @@
 
 - 【实测】在 Chromium 中运行 0.2.7 生产前端，用隔离的演示数据截取中英文今日、建造、展台、复盘各 4 张。原 9 座布局占地有效，但树屋、钟楼在等距视角重合。新布局采用 6 座，逐对核查 15 组等距投影，轮廓分离。未改应用的沙盘布局算法。
 - 【实测】Markdown 渲染检查覆盖中英文首页、指南、索引与 3 个原有文档链接入口。950px、390px 两种宽度图标和截图均可读，无横向溢出。npx tsc --noEmit、npm test -- --maxWorkers=6（179 文件 1708 例）、格式、版本 0.2.7、设计检查（187 条）、lint 和 Node 类型检查通过。
+
+## 2026-12-26 · G-018 / T-140、T-141 历史审批收口与设计规范技术债清理（Antigravity）
+
+- T-140【复核】按维护者 LeeCM 明确确认，批量完成全部 52 条历史 `proposed` 设计记录审批与取代状态登记（51 条置为 `approved`、`reviewer: LeeCM`；`D-20261124-097` 与既有被取代记录 `D-20261124-096`、`D-20261124-098`、`D-20261124-107` 置为 `superseded`；`D-20261111-069` 履历补注 0.2.1+ 发布链路现状），正文一字未改；同步 `design/RECORDS.md` 并执行 `npm run design:fix` 重建 `design/index.json`，三方零差异。将 G-008 至 G-014、G-017 共 19 项已实现待验收任务全部结项并归入 `GOAL.md` 已完成摘要。
+- T-141【实测，待验收】新增设计记录 `D-20261226-001`（`proposed`，待维护者审核）。先在 `src/theme.test.ts` 新增源码扫描守卫用例并复现 11 条声明（12 处 `rgba(0, 0, 0, ...)` 硬编码阴影）失败，随后将 4 个 `ui-*.css`、3 个应用组件及 `packages/ui/src/GuideTip.tsx` 的全部 12 处阴影统一替换为 `color-mix(in srgb, var(--overlay) 55%|45%|35%|18%, transparent)`（复用既有 `--overlay` 与 `TOKENS.md` §6 透明度档位），同步 `src/components/GuideTip.test.tsx` 阴影契约断言并修正 `src/theme.css` 末行陈旧注释。校准 `design/TOKENS.md`、`design/SURFACES.md`、`design/VOICE.md` 与 `docs/release/updater-and-keyring-assessment.md` 漂移，保留所有历史章节与未勾选的 Windows 代码签名及空白真机表。
+- 【门禁】`npx tsc --noEmit`、`npx tsc -p tsconfig.node.json --noEmit`、`npm run lint`、`npm run design:check`（188 条记录：171 `approved` / 16 `superseded` / 1 `proposed`）、`npm run format:check`、`npm run check:versions`（0.2.7）、`npm run build`（295 模块）、`npm run ui:build`（17 模块，styles.css 13.18 kB）与 `npm test -- --maxWorkers=6`（179 文件 / 1,709 例，32.29 s）全部退出 0。未做桌面原生截图或真机验收，改动留在工作区未提交。
+
+## 2026-12-29 · G-019 / T-142 基线交付与阶段验证（Droid）
+
+- 【实测】T-142 完成采样脚本与原始记录，见 `scripts/measure-desktop.mjs`、`docs/superpowers/plans/G-019-baseline.md`。同视口 1920×937 DPR1，最慢 200.2 → 200.1ms，不能证明响应目标达成。
+- 【实测】`npx tsc --noEmit`、`npx tsc -p tsconfig.node.json --noEmit`、`npm test`（184 文件 1736 例，44.44s）、`npm run design:check`（189 条）、`npm run format:check`、`npm run check:versions`（0.2.7）、`npm run lint`、`cargo fmt -- --check`、Rust release 库测试（9 例）通过。独立标识无安装包构建产出可执行文件并启动。未运行覆盖率、NSIS、长稳或完整硬件矩阵。
+- 【实测】桌宠搜索、计数、专注操作复验两次仅新增预期 1 条。首次隔离录像多出两条意外记录，未定位，保留在 T-149/152。仅结项基线采集，不结项产品或代签 D-20261228-001。
+
+## 2026-12-29 · T-156 等高签到卡待验收及 G-019 复测（Droid）
+
+- 【实测】单页共用等高行，保留时段标题。七张卡片跨三组由三档高度变为相同 199.390625px，模拟触控 375/640 宽均为 200.390625px。单组打卡前后和撤销均等高。专用 WebView2 四卡截图核对。D-20261229-001 仍待人审。
+- 【实测】旧命令重放不再作废最新令牌；Windows 不等待快照，直接使用原内容入场。16 文件 76 项定向通过。额外计数跟踪和导航结果见 `docs/superpowers/plans/G-019-baseline.md`。未将最初异常判定为已解决。
+- 【实测】`npm test -- --maxWorkers=6` 184 文件 1740 例通过，`npx tsc --noEmit`、`npx tsc -p tsconfig.node.json --noEmit`、`npm run lint`、`npm run format:check`、`npm run design:check`（190 条）、`npm run check:versions`（0.2.7）通过。隔离诊断版 release 编译、启动通过。未改 Rust，未重跑原生库单测，未发布、未替换用户快捷方式。
+
+## 2026-12-30 · T-157 紧凑签到卡待验收（Droid）
+
+- 【实测】达标计数与随笔叠加用例先红后绿。真实浏览器演示档六张混合卡，1024px 宽时高度由 199.39px 降至 111.78px。计数达标后原位换随笔，编辑时等高展开至 144.78px，回车保存后恢复，撤销后步进恢复；专注计划可打开。375px 触控模拟含长标题、跨组三时段七卡均为 124.19px，无卡内溢出。
+- 【实测】14 文件 68 例定向通过；`npm test -- --maxWorkers=6` 184 文件 1741 例全部通过（64.14s）；`npx tsc --noEmit`、`npx tsc -p tsconfig.node.json --noEmit`、`npm run lint`、`npm run format:check`、`npm run design:check`（191 条）、`npm run check:versions`（0.2.7）通过。D-20261229-002 待人工审核。紧凑卡片未重新打包或替换本机快捷方式。
+
+## 2026-12-30 · T-158 / 0.2.8 Windows 发布准备（Droid）
+
+维护者明确授权 G-018 与本轮变更一起提交、推送 main 并发布 Windows 0.2.8。公开发布不改变待审设计的审核结论。
+
+- 【实测】`npm test -- --maxWorkers=6` 与 `npm run test:coverage` 均 184 文件 1741 例通过；行覆盖率 81.74%。两套 TypeScript、lint、format:check、design:check（191 条）、check:versions、ui:build、cargo fmt 全绿。Rust 完整测试调用因工具超时未取到结论，单独 `cargo test --release --lib --offline --locked` 9 例通过。
+- 【实测】正式配置构建生成 x64 NSIS 和 MSI，应用与 MSI 版本均为 0.2.8，复制后文件哈希一致。原桌面入口已备份并更新，未执行覆盖安装；GitHub 独立构建的签名与下载验收以发布流水线结果为准。

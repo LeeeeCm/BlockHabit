@@ -2,13 +2,13 @@
 id: D-20261124-087
 date: 2026-11-24
 title: 窄窗口响应式页头与画布高度修复（不再逐字竖排 / 溢出）
-status: proposed
+status: approved
 owner: Claude
 surface: [today, build, showcase, stats]
 axioms: [A2, A4]
 files: [src/pages/today/TodayHeader.tsx, src/pages/today/TodayHeader.test.tsx, src/pages/stats/StatsHeader.tsx, src/pages/Build.tsx, src/pages/Showcase.tsx, src/components/ui-base.css, src/mobile.css, design/SURFACES.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -50,3 +50,4 @@ reviewer: pending
 ## 变更履历
 
 - 2026-11-24 created (Claude)
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

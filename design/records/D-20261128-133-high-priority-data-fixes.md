@@ -2,13 +2,13 @@
 id: D-20261128-133
 date: 2026-11-28
 title: 高优先级数据修复：同步墓碑、删除习惯、统计过滤、WebDAV HTTPS 与修复砖上限
-status: proposed
+status: approved
 owner: Claude Code
 surface: [today, stats, settings]
 axioms: [A2, A4, A6, A7]
 files: [src/types.ts, src/sync/merge.ts, src/sync/webdav.ts, src/sync/useSync.ts, src/sync/types.ts, src/store/appStore.ts, src/store/serializeState.ts, src/store/serializeState.test.ts, src/store/appStoreHelpers.ts, src/storage/adapter.ts, src/pages/Stats.tsx, src/components/WebdavPanel.tsx, src/i18n/types.ts, src/i18n/locales/zh.ts, src/i18n/locales/en/webdav.ts, src/sync/merge.test.ts, src/store/uncheck-preserve.test.ts, src/store/appStore.test.ts, src/pages/Stats.test.tsx, src/sync/useSync.test.ts, design/SURFACES.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -80,3 +80,4 @@ reviewer: pending
 ## 变更履历
 
 - 2026-11-28 created (Claude Code)：按用户「先修高优先级」实施；status=proposed，等待人工审核。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

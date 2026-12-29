@@ -2,13 +2,13 @@
 id: D-20261128-134
 date: 2026-11-28
 title: 中优先级 UI 修复：下拉展开动画、习惯卡归档入口、归档统计保留与全勤块描边
-status: proposed
+status: approved
 owner: Claude Code
 surface: [today, stats, gallery, habit-dialog]
 axioms: [A2, A4, A5, A6]
 files: [src/components/SelectMenu.tsx, src/components/SelectMenu.test.tsx, src/components/HabitRow.tsx, src/components/HabitRow.archive.test.tsx, src/components/habitrow/HabitRowHeader.tsx, src/components/Icons.tsx, src/components/HabitDialog.tsx, src/pages/Stats.tsx, src/pages/Stats.test.tsx, src/pages/stats/StatsHeader.tsx, src/pages/stats/StatsChronicleView.tsx, src/pages/today/TodayArchiveSection.tsx, src/render/isoCube.ts, src/i18n/types.ts, src/i18n/locales/zh.ts, src/i18n/locales/en/today.ts, src/i18n/locales/en/stats.ts, src/i18n/locales/en/habitDialog.ts, src/components/ui-drop.css, design/SURFACES.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -84,3 +84,4 @@ reviewer: pending
 
 - 2026-11-28 created (Claude Code)：按用户连续反馈提出；status=proposed，等待人工审核。
 - 2026-11-28 implemented (Claude Code)：SelectMenu 展开补间、卡片归档入口、归档统计保留、副标分隔点、全勤块描边与恢复图标均落地；`tsc`、1362 项测试、`design:check`、Prettier 通过，桌面版已重建。等待人工走查/审核。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

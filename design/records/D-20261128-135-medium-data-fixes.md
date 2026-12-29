@@ -2,13 +2,13 @@
 id: D-20261128-135
 date: 2026-11-28
 title: 中优先级数据与交互修复：counter 墓碑、嵌套弹窗、快捷键/输入法、统计口径与导入校验
-status: proposed
+status: approved
 owner: Claude Code
 surface: [today, stats, settings]
 axioms: [A5, A6, A7]
 files: [src/store/appStore.ts, src/store/habitSelectors.ts, src/store/habitSelectors.test.ts, src/store/counter-award.test.ts, src/components/BlockDropModal.tsx, src/components/HabitDialog.tsx, src/components/HabitRow.tsx, src/components/MoodPickerDialog.tsx, src/components/FoundationNoteDialog.tsx, src/components/BuildingArchiveModal.tsx, src/platform/ime.ts, src/platform/ime.test.ts, src/pages/Today.tsx, src/pages/stats/StatsMetricsView.tsx, src/pages/Stats.tsx, src/logic/userScenarios.test.ts, src/storage/adapter.ts, src/storage/adapter.import.test.ts, src/sync/useSync.ts, src-tauri/capabilities/default.json, design/SURFACES.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -82,3 +82,4 @@ reviewer: pending
 
 - 2026-11-28 created (Claude Code)：按用户「继续修剩余」实施；status=proposed，等待人工审核。
 - 2026-11-28 implemented (Claude Code)：counter 墓碑、嵌套弹窗、Ctrl+N、输入法 Enter、今日页分母、补签墓碑、moodNote 缓存、导入校验、Markdown、keyring 错误路径、备份 stat 与 wall-clock 测试均落地；`tsc`、1369 项测试、`design:check`、Prettier 通过，桌面版已重建。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

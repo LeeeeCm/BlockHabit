@@ -2,13 +2,13 @@
 id: D-20261130-145
 date: 2026-11-30
 title: Keyring 探测失败时在设置会话内有限重试，避免整会话退回明文
-status: proposed
+status: approved
 owner: Claude Code
 surface: [settings]
 axioms: [A7]
 files: [src/sync/useSync.ts, design/SURFACES.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -47,3 +47,4 @@ reviewer: pending
 
 - 2026-11-30 created (Claude Code)：按“继续修剩余”实施；status=proposed，等待人工审核。
 - 2026-11-30 implemented (Claude Code)：`useSync` 增加 400ms 首试、5s 间隔、最多 3 次的 keyring 重试，成功后按既有逻辑迁移明文；卸载/依赖变化清理 timer。`tsc`、1375 项测试、`design:check`、Prettier 通过，桌面版已重建。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

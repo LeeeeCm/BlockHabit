@@ -2,7 +2,7 @@
 id: D-20261124-098
 date: 2026-11-24
 title: 旧桌宠蓝图解锁形象、待机动作与尺寸收敛
-status: approved
+status: superseded
 owner: Claude Code
 surface: [mini-widget, settings, gallery]
 axioms: [A2, A5, A6]
@@ -44,3 +44,4 @@ reviewer: LeeCM
 ## 变更履历
 
 - 2026-11-24 created（Claude Code），按用户要求恢复旧蓝图解锁并增加待机动作。
+- 2026-12-26 人类确认状态收口（reviewer = LeeCM）：随 D-20261127-125 获批正式置为 superseded（见 D-20261127-125 变更履历），正文未改。

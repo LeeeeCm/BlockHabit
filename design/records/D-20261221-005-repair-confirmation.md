@@ -2,13 +2,13 @@
 id: D-20261221-005
 date: 2026-12-21
 title: 补签确认后关闭弹窗并在统计页提示实际结果
-status: proposed
+status: approved
 owner: Codex
 surface: [stats]
 axioms: [A5, A6]
 files: [src/pages/Stats.tsx, src/pages/stats/StatsRepairDialog.tsx, src/pages/StatsRepair.test.tsx]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -34,3 +34,4 @@ reviewer: pending
 ## 变更履历
 
 - 2026-12-21 created (Codex)
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

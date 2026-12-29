@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { MobileTab } from '../components/BottomTabBar'
+import { isTauriRuntime } from '../platform/runtime'
 import { prefersReducedMotion } from '../platform/dom'
 
 const order: MobileTab[] = ['today', 'build', 'showcase', 'stats']
@@ -34,7 +35,9 @@ export function usePageTab(initial: () => MobileTab) {
         commit(next)
         return
       }
-      if (!document.startViewTransition) {
+      // WebView2 的双帧快照会推迟提交，沿用单页入场以免画布被重复合成。
+      const windowsShell = isTauriRuntime() && /Windows NT/i.test(navigator.userAgent)
+      if (windowsShell || !document.startViewTransition) {
         setEnter(true)
         commit(next)
         return

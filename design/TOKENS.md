@@ -91,7 +91,7 @@
 
 ## 6. 阴影 / 描边 / 模糊 / 透明度实档
 
-- 阴影只用 3 类：**卡片 1px 级**（`0 1px 3px ink 4%` ui.css:434；`0 1.5px 5px ink 3.5%` ui.css:463）、**弹窗大阴影**（`0 24px 64px rgba(0,0,0,.2)` ui.css:179；drop-modal .22 ui.css:784）、**胶囊/悬浮**（`0 8px 28px rgba(0,0,0,.22)` ui.css:386；托盘 `0 2px 8px` ui.css:623；BottomSheet `0 -4px 24px rgba(0,0,0,.16)` BottomSheet.tsx:130）。**禁止 3 层以上叠加**（唯一双段：.dialog ui.css:179、卡片 hover ui.css:472–473）。
+- 阴影只用 3 类：**卡片 1px 级**（`0 1px 3px ink 4%` ui.css:434；`0 1.5px 5px ink 3.5%` ui.css:463）、**弹窗大阴影**（`0 24px 64px overlay 55%` / `0 4px 16px overlay 18%` ui-overlay.css；drop-modal overlay 55% ui-drop.css）、**胶囊/悬浮**（`0 8px 28px overlay 55%` ui-overlay.css；托盘 `0 2px 8px overlay 55%` ui-cards.css；BottomSheet `0 -4px 24px overlay 45%` BottomSheet.tsx:130）。**禁止 3 层以上叠加**（唯一双段：.dialog）。（D-20261226-001：全站 UI 阴影已统一改为 `color-mix(in srgb, var(--overlay) 55%|45%|35%|18%, transparent)` 派生，不再硬编码 `rgba(0,0,0,.x)`。）
 - 模糊（backdrop-filter）档位：**4 / 8 / 12 / 14 / 20 / 25 px**。4=BottomSheet 遮罩（BottomSheet.tsx:110）；8=画布浮层卡（Build.tsx:203、Showcase.tsx:115）；12=落块遮罩（ui.css:762）；14=主弹窗遮罩（ui.css:153，配 saturate(180%)）；20=移动端顶栏（App.tsx:414）；25=移动端底栏（BottomTabBar.tsx:101，配 saturate(190%)）。
 - 描边：**1px = 分割线与卡片**（`--line`）；**1.5px = 交互控件轮廓**（.btn ui.css:112、输入框 282、ts-btn 1119）；画布内部三面交界 `ink@0.4 / 1px`、剪影 `ink@0.58 / 1.5px`（iso.ts:540–547）。
 - 透明度档位（`color-mix` 百分比，实际在用）：2 / 2.5 / 3 / 3.5 / 4 / 5 / 6 / 7 / 8 / 9 / 10 / 12 / 14 / 18 / 25 / 35 / 45 / 55 %。语义基准：2–4% 极淡底、6–9% 交互态底、12–18% 选中底、35–55% 描边与遮罩。不要新增 22%、37% 这类无意义值。
@@ -135,7 +135,7 @@
 | `--progress-green`=完成、`--progress-blue`=进行中、`--danger`=删除 | 用 `--accent` 表达状态、用绿色表达「成功按钮」 |
 | 移动端触控 ≥44×44 | 40px 以下可点区域（.icon-btn 38px 仅限桌面） |
 | 阴影 ≤2 层且来自 §6 | 卡片套卡片套阴影、用 box-shadow 伪造 3D |
-| 深色主题用 `color-mix` + `--line` 分层 | 硬编码 `rgba(0,0,0,.x)` 阴影（深色下偏重，现存 12 处技术债） |
+| 深色主题用 `color-mix` + `--line` 分层 | 硬编码 `rgba(0,0,0,.x)` 阴影（原 12 处技术债已由 D-20261226-001 统一改为 `color-mix(var(--overlay))` 并由 `src/theme.test.ts` 守门） |
 
 **已清理的死令牌（2026-11-24 复核）**：`.day-check` 与 `.fab` 在 `src/` 中已无任何定义或引用（`grep -rn "day-check\|\.fab" src` = 0 命中）。本行保留为历史墓碑，不要再去代码里找。
 

@@ -2,13 +2,13 @@
 id: D-20261221-001
 date: 2026-12-21
 title: 导航与分段选中标记随动，补齐局部切换、抽屉和控件按压反馈
-status: proposed
+status: approved
 owner: Codex
 surface: [global, today, build, showcase, stats, settings, habit-dialog, gallery]
 axioms: [A2, A4, A5, A6]
 files: [src/App.tsx, src/components/ui.css, src/components/ui-motion.css, src/components/SelectionGroup.tsx, src/components/BottomTabBar.tsx, src/components/BottomSheet.tsx, src/components/HabitDialog.tsx, src/components/WebdavPanel.tsx, src/components/settings/PreferencesGroup.tsx, src/components/settings/LabGroup.tsx, src/components/settings/PetSettingsGroup.tsx, src/components/settings/SystemGroup.tsx, src/components/settings/SoundGroup.tsx, src/pet/PetMenuWindow.tsx, src/pages/Stats.tsx, src/pages/Build.tsx, src/pages/today/TodayArchiveSection.tsx, src/components/habitrow/HabitFocusSection.tsx, src/components/showcase/ShowcaseDrawer.tsx]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -37,3 +37,4 @@ reviewer: pending
 ## 变更履历
 
 - 2026-12-21 created (Codex)
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

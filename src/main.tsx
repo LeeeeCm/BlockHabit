@@ -35,7 +35,9 @@ const petPreview =
   typeof location !== 'undefined' &&
   new URLSearchParams(location.search).has('pet-preview')
 
-if (isTrayMenu) {
+if (windowLabel === 'reminder-card') {
+  document.documentElement.dataset.win = 'reminder-card'
+} else if (isTrayMenu) {
   document.documentElement.dataset.win = 'tray-menu'
 } else if (isPet || petPreview) {
   document.documentElement.dataset.win = 'pet'
@@ -62,6 +64,10 @@ if (import.meta.env.DEV) {
 // 复核更正：不用 React.lazy/Suspense —— 实测 Suspense fallback 让首屏悬空约 300ms
 // （main chunk finished 94ms，首卡却 392.4ms）；改为 await import 完成后直接挂载。
 async function loadWindow(): Promise<React.ReactNode> {
+  if (windowLabel === 'reminder-card') {
+    const { ReminderCard } = await import('./components/ReminderCard')
+    return <ReminderCard />
+  }
   if (isTrayMenu) {
     const { TrayMenu } = await import('./components/TrayMenu')
     return <TrayMenu />

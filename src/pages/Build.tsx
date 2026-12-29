@@ -185,7 +185,7 @@ export default function Build() {
             padding: '3px 8px',
             borderRadius: 'var(--r-md)',
             border: '1px solid var(--line)',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+            boxShadow: '0 2px 8px color-mix(in srgb, var(--overlay) 18%, transparent)',
             zIndex: 5
           }}
         >

@@ -2,13 +2,13 @@
 id: D-20261124-090
 date: 2026-11-24
 title: 统计页热图完成格由墨色改为完成绿
-status: proposed
+status: approved
 owner: Claude
 surface: [stats]
 axioms: [A1, A6]
 files: [src/components/Heatmap.tsx, src/components/HeatmapColors.test.ts, design/SURFACES.md, design/AESTHETIC.md]
 supersedes: [D-20261110-035]
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -47,3 +47,4 @@ reviewer: pending
 
 - 2026-11-24 created (Claude)
 - 2026-11-24 实现并桌面验收：统计页完成格显示绿色，空白天仍为灰底板。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

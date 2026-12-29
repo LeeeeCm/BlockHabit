@@ -12,7 +12,16 @@ import { PetSync } from './PetSync'
 import { NUDGE_INTERVAL } from '../pet/companion'
 import type { PetConfig } from '../pet/types'
 
-vi.mock('@tauri-apps/api/event', () => ({ emitTo: vi.fn(async () => {}) }))
+let ready: ((e: { payload: string }) => void) | undefined
+vi.mock('@tauri-apps/api/event', () => ({
+  listen: async (_: string, fn: typeof ready) => {
+    ready = fn
+    return () => {
+      if (ready === fn) ready = undefined
+    }
+  },
+  emitTo: vi.fn(async () => {})
+}))
 vi.mock('../audio/sound', () => ({ playReminderChime: vi.fn() }))
 vi.mock('../platform/notify', () => ({ notify: vi.fn(async () => false) }))
 const day = '2026-12-21'
@@ -111,3 +120,26 @@ it.each(['quiet', 'companion', 'muted', 'skipped', 'scheduled', 'focus', 'comple
     expect(vi.getTimerCount()).toBe(0)
   }
 )
+
+it('静止不再盲发；桌宠重载后只向请求窗口补发当前摘要', async () => {
+  view = renderReact(<PetSync day={day} total={1} unfinished={[habit]} />)
+  await act(async () => {})
+  vi.mocked(emitTo).mockClear()
+  act(() => vi.advanceTimersByTime(700))
+  expect(emitTo).not.toHaveBeenCalled()
+  ready?.({ payload: 'pet' })
+  expect(emitTo).toHaveBeenCalledTimes(1)
+  expect(latest().total).toBe(1)
+})
+it('领取全勤才推送庆祝，辅助窗重载不补播', async () => {
+  useAppStore.getState().checkIn(habit.id)
+  view = renderReact(<PetSync day={day} total={1} unfinished={[]} />)
+  await act(async () => {})
+  expect(latest().reward).toBeUndefined()
+  act(() => {
+    useAppStore.getState().checkInDay()
+  })
+  expect(latest().reward?.kind).toBe('attendance')
+  ready?.({ payload: 'pet' })
+  expect(latest().reward).toBeUndefined()
+})

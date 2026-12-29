@@ -2,13 +2,13 @@
 id: D-20261130-142
 date: 2026-11-30
 title: 读档失败/需升级挂起后，导入备份必须恢复持久化并立即落盘
-status: proposed
+status: approved
 owner: Claude Code
 surface: [settings]
 axioms: [A6, A7]
 files: [src/store/persistence.ts, src/store/appStore.ts, src/store/persistence.import-recover.test.ts, design/SURFACES.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -52,3 +52,4 @@ reviewer: pending
 
 - 2026-11-30 created (Claude Code)：按“继续完成剩余任务”实施；status=proposed，等待人工审核。
 - 2026-11-30 implemented (Claude Code)：保存管线抽为 `startSaving`，挂起分支注入恢复函数；`importData` 成功后恢复订阅并立即落盘，新增 `persistence.import-recover` 用例。`tsc`、1378 项测试、`design:check`、Prettier 通过，桌面版已重建。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

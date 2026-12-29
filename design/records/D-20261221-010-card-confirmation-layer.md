@@ -2,13 +2,13 @@
 id: D-20261221-010
 date: 2026-12-21
 title: 今日页确认面板脱离完成卡片的层叠范围
-status: proposed
+status: approved
 owner: Codex
 surface: [today]
 axioms: [A4, A6]
 files: [src/components/HabitRow.tsx]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -34,3 +34,4 @@ reviewer: pending
 ## 变更履历
 
 - 2026-12-21 created (Codex)
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

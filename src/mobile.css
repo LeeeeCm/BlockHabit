@@ -59,8 +59,9 @@ body {
 
 /* 移动端习惯卡片单列全宽自适应 */
 .mobile-app-root .habit-grid {
-  grid-template-columns: 1fr !important;
-  gap: 10px !important;
+  --habit-gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--habit-singles);
 }
 
 /* 移动端习惯卡片紧凑呼吸感 */

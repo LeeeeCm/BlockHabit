@@ -2,13 +2,13 @@
 id: D-20261130-146
 date: 2026-11-30
 title: 发布自检增加 minisign 公钥验签（--download）
-status: proposed
+status: approved
 owner: Claude Code
 surface: []
 axioms: [A7]
 files: [scripts/check-release.mjs, scripts/check-release.test.mjs]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -48,3 +48,4 @@ reviewer: pending
 
 - 2026-11-30 created (Claude Code)：按“继续”实施；status=proposed，等待人工审核。
 - 2026-11-30 implemented (Claude Code)：`verifyMinisignSignature` 支持 Ed/ED；`--download` 自动验签。用真实 v0.2.4 Release 跑通 14 项自检，新增 3 个合成密钥用例。`tsc`、1378 项测试、`design:check`、Prettier 通过，桌面版已重建。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

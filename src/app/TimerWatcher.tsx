@@ -4,6 +4,7 @@ import { IconCheck } from '../components/Icons'
 import { useAppStore } from '../store/appStore'
 import { useTimerStore } from '../store/timerStore'
 import { planFocusNotifications } from '../logic/focusSession'
+import { useDelivery } from '../platform/delivery'
 import { notify } from '../platform/notify'
 import { useI18n } from '../i18n'
 
@@ -41,14 +42,24 @@ export function TimerWatcher() {
       // 通知计划是纯函数（logic/focusSession）：只有 ready 且未提醒的会话才进计划，
       // 这里只负责「先落盘 → 再弹」的副作用顺序。
       const plans = planFocusNotifications(useTimerStore.getState().sessions, now, activeIds)
+      const silent = useDelivery.getState().quietUntil > now
       for (const plan of plans) {
         const habit = currentHabits.find((h) => h.id === plan.habitId)
         if (!habit) continue
         // 先落盘再去弹：即使进程立刻被杀，重开也不会重复通知
         useTimerStore.getState().markNotified(plan.habitId, plan.notifiedAt)
+        if (silent) continue
         const msg = tRef.current.focusCompanion.notificationBody(habit.name)
-        toastRef.current({ ...plan, msg }, 5200)
-        void notify('BlockHabit', msg)
+        if (document.visibilityState === 'visible' && document.hasFocus())
+          toastRef.current({ ...plan, msg }, 5200)
+      }
+      if (
+        plans.length &&
+        !silent &&
+        useDelivery.getState().channel !== 'silent' &&
+        !(document.visibilityState === 'visible' && document.hasFocus())
+      ) {
+        void notify('BlockHabit', tRef.current.pet.ready)
       }
     }
     scan()

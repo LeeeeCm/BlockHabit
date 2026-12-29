@@ -1,6 +1,32 @@
 import type { TranslationSchema } from '../../types'
 
 export const reminder: TranslationSchema['reminder'] = {
+  quick: {
+    details: 'View details',
+    channel: 'Background reminders',
+    smart: 'Smart',
+    system: 'System',
+    card: 'Card',
+    pet: 'Pet',
+    silent: 'In-app only',
+    hide: 'Hide for 1 hour',
+    quiet: 'Mute for 1 hour',
+    title: 'Today’s actions',
+    back: 'Back',
+    search: 'Find a habit',
+    none: 'No matches',
+    empty: 'Nothing due today',
+    loading: 'Loading habits',
+    retry: 'Try again',
+    stale: 'Things changed. Choose again.',
+    check: 'Check in',
+    step: 'Add one step',
+    start: 'Start focus',
+    finish: 'Confirm',
+    extend: 'Add 5 min',
+    cancel: 'Cancel focus',
+    later: 'Snooze'
+  },
   startBody: (name) => `Time to start "${name}"`,
   dueSoonBody: (name) => `"${name}" reminder window is closing — start now ⏳`,
   dialogTitle: 'Reminder',

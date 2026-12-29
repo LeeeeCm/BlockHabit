@@ -2,13 +2,13 @@
 id: D-20261127-125
 date: 2026-11-27
 title: 下线桌宠蓝图与形象切换，图鉴只留建筑，桌宠积木并入在建未完成建筑
-status: proposed
+status: approved
 owner: Claude Code
 surface: [gallery, settings, mini-widget, build]
 axioms: [A1, A2, A6]
 files: [src/logic/blueprints/index.ts, src/logic/blueprints/manifest.ts, src/logic/blueprint.ts, src/components/GalleryDialog.tsx, src/components/settings/PetSettingsGroup.tsx, src/pet/PetMenuWindow.tsx, src/pet/PetWindow.tsx, src/pet/types.ts, src/render/petGeometry.ts, src/render/petCanvas.ts, src/render/petBlueprint.ts, src/storage/adapter.ts, src/storage/petBlueprintMigration.ts, src/types.ts, src/App.tsx, src/i18n/types.ts, src/i18n/locales/zh.ts, src/i18n/locales/en/build.ts, src/i18n/locales/en/settings.ts, src/i18n/locales/en.ts, src-tauri/tauri.conf.json, README.md, README.zh-CN.md]
 supersedes: [D-20261124-098, D-20261124-107, D-20261126-122, D-20261127-123, D-20261127-124]
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -87,3 +87,4 @@ reviewer: pending
   - 真实本地存档（v4）干跑：`camera` 9 → 12 块，`pet-cat` 的 3 块与 15 条打卡（12 条墓碑）迁移后无宠物外键，`contentVersion` 5，设置中无 `petSkin`；
   - `npx tsc --noEmit` 零错误；`npm test` 130 文件 / 1255 用例全绿；`npm run design:check` 与 `npm run format:check` 通过；
   - `npm run tauri build -- --no-bundle` 成功，`src-tauri/target/release/blockhabit.exe` 已更新（桌面快捷方式目标不变）。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

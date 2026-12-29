@@ -2,13 +2,13 @@
 id: D-20261128-132
 date: 2026-11-28
 title: 打卡随笔编辑只在点击模块外时取消，键盘输入与鼠标移出不再打断
-status: proposed
+status: approved
 owner: Claude Code
 surface: [today]
 axioms: [A2, A4, A5]
 files: [src/components/HabitRow.tsx, src/components/HabitRow.note.test.tsx, design/SURFACES.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -48,3 +48,4 @@ reviewer: pending
 ## 变更履历
 
 - 2026-11-28 created (Claude Code)：按用户「键盘按下就会取消输入，改为模块外点击一次才取消」提出；status=proposed，等待人类审核。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

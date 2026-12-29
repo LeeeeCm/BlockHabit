@@ -19,7 +19,7 @@
 | id | 日期 | 标题 | 状态 | 表面 | 审核人 |
 |---|---|---|---|---|---|
 | D-20261110-001 | 2026-11-10 | 建立设计中枢：唯一入口、追加式记录、删除需人工审核 | approved | — | LeeCM |
-| D-20261110-002 | 2026-11-10 | 设计基线抽取：四主题令牌 / 积木美术 / 界面表面 / 文案语气（`design/TOKENS|ART|SURFACES|VOICE.md`） | approved | — | LeeCM |
+| D-20261110-002 | 2026-11-10 | 设计基线抽取：四主题令牌 / 积木美术 / 界面表面 / 文案语气（`design/TOKENS| approved |SURFACES| LeeCM | approved | — | LeeCM |
 | D-20261110-003 | 2026-11-10 | 审计：工程与数据正确性（34 条 / P0×2、P1×9） | approved | — | LeeCM |
 | D-20261110-004 | 2026-11-10 | 审计：视觉与体验（33 条 / P1×9，含浏览器实测） | approved | today, build, stats | LeeCM |
 | D-20261110-005 | 2026-11-10 | 审计：产品与工程运营（22 条 / P0×1、P1×6） | approved | — | LeeCM |
@@ -98,25 +98,25 @@
 | D-20261115-078 | 2026-11-15 | 仓库门面与供应链：Actions 升版 / SECURITY / CONTRIBUTING / Issue 模板 / Dependabot / CodeQL / 仓库元数据 | approved | — | LeeCM |
 | D-20261115-079 | 2026-11-15 | CodeQL 首次扫描 3 条告警处置：README 表格转义补反斜杠 / WebDAV 服务商识别改为解析 host | approved | settings, build | LeeCM |
 | D-20261115-080 | 2026-11-15 | 还清单文件 800 行工程债：纯拆分剩余 6 个超长文件（ShowcaseScene / BuildScene / appStore / App / HabitRow / archive.test） | approved | — | LeeCM |
-| D-20261119-001 | 2026-11-19 | Apple HIG 与 Google M3 轻量化交互与动效精修：触控板原生滚动分流、零字族跳变、Grid 0fr/1fr 抽屉、等宽数字与快捷视角复位 | proposed | global, today, build, stats, settings | pending |
-| D-20261124-081 | 2026-11-24 | 清理零引用字体依赖与设计文档漂移（零可见变化） | proposed | — | pending |
-| D-20261124-082 | 2026-11-24 | 统计页按视图拆分与导出画布共享原语（零行为变化） | proposed | stats, yearbook, building-archive, polaroid, monthly-poster | pending |
+| D-20261119-001 | 2026-11-19 | Apple HIG 与 Google M3 轻量化交互与动效精修：触控板原生滚动分流、零字族跳变、Grid 0fr/1fr 抽屉、等宽数字与快捷视角复位 | approved | global, today, build, stats, settings | LeeCM |
+| D-20261124-081 | 2026-11-24 | 清理零引用字体依赖与设计文档漂移（零可见变化） | approved | — | LeeCM |
+| D-20261124-082 | 2026-11-24 | 统计页按视图拆分与导出画布共享原语（零行为变化） | approved | stats, yearbook, building-archive, polaroid, monthly-poster | LeeCM |
 | D-20261124-083 | 2026-11-24 | 设置收敛：摆件尺寸与置顶移入摆件标题栏 | superseded | mini-widget, settings | pending |
-| D-20261124-084 | 2026-11-24 | 纪念品中心：统计页收拢五个导出入口 | proposed | stats, yearbook, building-archive, polaroid, monthly-poster | pending |
-| D-20261124-085 | 2026-11-24 | 从其他应用导入习惯定义（CSV / JSON，预览后确认） | proposed | settings | pending |
+| D-20261124-084 | 2026-11-24 | 纪念品中心：统计页收拢五个导出入口 | approved | stats, yearbook, building-archive, polaroid, monthly-poster | LeeCM |
+| D-20261124-085 | 2026-11-24 | 从其他应用导入习惯定义（CSV / JSON，预览后确认） | approved | settings | LeeCM |
 | D-20261124-086 | 2026-11-24 | 全局快捷键唤起主窗并回到今日页 | approved | settings | LeeCM |
-| D-20261124-087 | 2026-11-24 | 窄窗口响应式页头与画布高度修复（不再逐字竖排 / 溢出） | proposed | today, build, showcase, stats | pending |
+| D-20261124-087 | 2026-11-24 | 窄窗口响应式页头与画布高度修复（不再逐字竖排 / 溢出） | approved | today, build, showcase, stats | LeeCM |
 | D-20261124-088 | 2026-11-24 | 积木桌宠取代三档摆件（透明悬浮窗 / 自主走动 / 可拖拽） | superseded | mini-widget, settings, titlebar | pending |
-| D-20261124-089 | 2026-11-24 | 自建一体化下拉选择，替换原生 select | proposed | stats, gallery, settings | pending |
-| D-20261124-090 | 2026-11-24 | 统计页热图完成格由墨色改为完成绿 | proposed | stats | pending |
-| D-20261124-091 | 2026-11-24 | 桌宠 v2：可换形象/大小、右键设置、与打卡联动 | proposed | mini-widget, settings, titlebar | pending |
-| D-20261124-092 | 2026-11-24 | 图鉴缩略图修复：建造中显示当前形态 + 计划轮廓 | proposed | gallery | pending |
-| D-20261124-093 | 2026-11-24 | 设置信息架构合并：5 组、全部可折叠、新增桌宠分组 | proposed | settings | pending |
+| D-20261124-089 | 2026-11-24 | 自建一体化下拉选择，替换原生 select | approved | stats, gallery, settings | LeeCM |
+| D-20261124-090 | 2026-11-24 | 统计页热图完成格由墨色改为完成绿 | approved | stats | LeeCM |
+| D-20261124-091 | 2026-11-24 | 桌宠 v2：可换形象/大小、右键设置、与打卡联动 | approved | mini-widget, settings, titlebar | LeeCM |
+| D-20261124-092 | 2026-11-24 | 图鉴缩略图修复：建造中显示当前形态 + 计划轮廓 | approved | gallery | LeeCM |
+| D-20261124-093 | 2026-11-24 | 设置信息架构合并：5 组、全部可折叠、新增桌宠分组 | approved | settings | LeeCM |
 | D-20261124-094 | 2026-11-24 | 桌宠材质色 DIY 与第三形象（猫） | approved | mini-widget, settings | LeeCM |
 | D-20261124-095 | 2026-11-24 | 移除机器人桌宠形象 | approved | mini-widget, settings | LeeCM |
-| D-20261124-096 | 2026-11-24 | 正脸积木桌宠、落成形象与到点打卡气泡（v1 历史，已被 v2 取代） | approved | mini-widget, settings, build, gallery | LeeCM |
-| D-20261124-097 | 2026-11-24 | 桌宠在原窗口内无卡片外框（v1 历史，已被 v2 取代） | proposed | mini-widget | pending |
-| D-20261124-098 | 2026-11-24 | 旧桌宠蓝图解锁形象、待机动作与尺寸收敛 | approved | mini-widget, settings, gallery | LeeCM |
+| D-20261124-096 | 2026-11-24 | 正脸积木桌宠、落成形象与到点打卡气泡（v1 历史，已被 v2 取代） | superseded | mini-widget, settings, build, gallery | LeeCM |
+| D-20261124-097 | 2026-11-24 | 桌宠在原窗口内无卡片外框（v1 历史，已被 v2 取代） | superseded | mini-widget | LeeCM |
+| D-20261124-098 | 2026-11-24 | 旧桌宠蓝图解锁形象、待机动作与尺寸收敛 | superseded | mini-widget, settings, gallery | LeeCM |
 | D-20261124-099 | 2026-11-24 | 图鉴缩略图修复：去除双形态叠加与白色底板并居中当前形态 | approved | gallery | LeeCM |
 | D-20261124-100 | 2026-11-24 | 三页顶栏高度统一、倒角方块动作与移除建造页夜灯 | approved | build, showcase, stats | LeeCM |
 | D-20261124-101 | 2026-11-24 | 桌宠右键面板改为独立透明窗，不移动桌宠 | approved | mini-widget | LeeCM |
@@ -125,7 +125,7 @@
 | D-20261124-104 | 2026-11-24 | 桌宠窗口收紧到角色外沿，减少透明死区 | approved | mini-widget | LeeCM |
 | D-20261124-105 | 2026-11-24 | 四页顶栏齐高齐位、统计标题归位与全项目隐藏滚动条 | approved | global, today, stats | LeeCM |
 | D-20261124-106 | 2026-11-24 | 模型图鉴分组标题与桌宠蓝图可置顶 | superseded | gallery | pending |
-| D-20261124-107 | 2026-11-24 | 桌宠蓝图在图鉴中默认置顶（取代按钮方案） | approved | gallery | LeeCM |
+| D-20261124-107 | 2026-11-24 | 桌宠蓝图在图鉴中默认置顶（取代按钮方案） | superseded | gallery | LeeCM |
 | D-20261124-108 | 2026-11-24 | 习惯弹窗「更多设置」与首个选填字段的间距对齐 | approved | today | LeeCM |
 | D-20261124-109 | 2026-11-24 | 今日/统计页滚动容器铺满整行，修复两侧滚轮失效 | approved | today, stats | LeeCM |
 | D-20261125-110 | 2026-11-25 | 周频习惯今日打卡即显示完成，卡片频率改为本周完成数/目标 | approved | today, stats | LeeCM |
@@ -134,39 +134,39 @@
 | D-20261125-113 | 2026-11-25 | 桌宠眼睛改为竖向胶囊，取代椭圆方案 | approved | mini-widget | LeeCM |
 | D-20261125-114 | 2026-11-25 | 提取可移植 UI 组件、交互动效与设计 Skill | approved | global, settings, today | LeeCM |
 | D-20261125-115 | 2026-11-25 | 修正组件库的键盘顺序、禁用反馈与宿主样式边界 | approved | global, stats, gallery, settings | LeeCM |
-| D-20261126-114 | 2026-11-26 | 建造页顶栏齐高、设置页按钮填满行宽、WebDAV 只留通用与积木上限统一 | proposed | build, settings | pending |
+| D-20261126-114 | 2026-11-26 | 建造页顶栏齐高、设置页按钮填满行宽、WebDAV 只留通用与积木上限统一 | approved | build, settings | LeeCM |
 | D-20261126-115 | 2026-11-26 | 晚间收尾提醒改为整行布局，时间选择改为 Apple 闹钟式双列循环滚轮 | superseded | settings | pending |
-| D-20261126-117 | 2026-11-26 | 时间滚轮常态一行、点击后浮层上下展开，不推动设置页 | proposed | settings | pending |
-| D-20261126-118 | 2026-11-26 | 心境可选可自定义：新增心境弹窗、8 个预设、卡片编辑行重排 | proposed | today, settings, stats | pending |
-| D-20261126-119 | 2026-11-26 | 打卡弹窗心境行铺满（★ 左 / ＋ 右 / 6 个预设），自定义面板叠在弹窗之上 | proposed | today | pending |
-| D-20261126-120 | 2026-11-26 | 更新通道按配置就绪启用、下拉菜单拼成一体、时间滚轮改为点击后才接管 | proposed | settings, stats, gallery | pending |
-| D-20261126-121 | 2026-11-26 | 习惯弹窗复用时间滚轮、指定星期只在该星期出现、全勤积木每天只领一次 | proposed | today, habit-dialog | pending |
+| D-20261126-117 | 2026-11-26 | 时间滚轮常态一行、点击后浮层上下展开，不推动设置页 | approved | settings | LeeCM |
+| D-20261126-118 | 2026-11-26 | 心境可选可自定义：新增心境弹窗、8 个预设、卡片编辑行重排 | approved | today, settings, stats | LeeCM |
+| D-20261126-119 | 2026-11-26 | 打卡弹窗心境行铺满（★ 左 / ＋ 右 / 6 个预设），自定义面板叠在弹窗之上 | approved | today | LeeCM |
+| D-20261126-120 | 2026-11-26 | 更新通道按配置就绪启用、下拉菜单拼成一体、时间滚轮改为点击后才接管 | approved | settings, stats, gallery | LeeCM |
+| D-20261126-121 | 2026-11-26 | 习惯弹窗复用时间滚轮、指定星期只在该星期出现、全勤积木每天只领一次 | approved | today, habit-dialog | LeeCM |
 | D-20261126-122 | 2026-11-26 | 桌宠建好蓝图后直接用蓝图积木拼成外形，并修掉移动时的 1px 细线 | superseded | mini-widget, build, gallery | pending |
 | D-20261127-123 | 2026-11-27 | 桌宠改用独立的正面正交投影，正脸面对用户 | superseded | mini-widget | pending |
 | D-20261127-124 | 2026-11-27 | 桌宠回到积木桌宠画风（单块积木 + 一枚凸点），正脸、缩小，不再逐块复刻蓝图 | superseded | mini-widget | pending |
-| D-20261127-125 | 2026-11-27 | 下线桌宠蓝图与形象切换，图鉴只留建筑，桌宠积木并入在建未完成建筑 | proposed | gallery, settings, mini-widget, build | pending |
+| D-20261127-125 | 2026-11-27 | 下线桌宠蓝图与形象切换，图鉴只留建筑，桌宠积木并入在建未完成建筑 | approved | gallery, settings, mini-widget, build | LeeCM |
 | D-20261127-126 | 2026-11-27 | 设置分组与习惯弹窗「更多设置」的展开/收拢改为高度过渡动画 | approved | settings, habit-dialog | LeeCM |
 | D-20261127-127 | 2026-11-27 | 展台多沙盘 + 堆场 + 右键旋转/收拢，退役装饰模式与实验室微生态开关 | approved | showcase, settings | LeeCM |
 | D-20261128-128 | 2026-11-28 | 沙盘级植被铺满整张沙盘，避开建筑占地，并给每个沙盘设计加底色 | superseded | showcase | pending |
 | D-20261128-129 | 2026-11-28 | 沙盘设计收敛为颜色选择：移除展台植被，仅保留沙盘底色 | approved | showcase | LeeCM |
 | D-20261128-130 | 2026-11-28 | 移除建造页绿色装饰：下线逐建筑微生态，建造与展台都不再生成植被 | approved | build, showcase | LeeCM |
 | D-20261128-131 | 2026-11-28 | 内容包 v6「城市与生活 III」：追加 12 座建筑蓝图 | approved | build, gallery, showcase, archive | LeeCM |
-| D-20261128-132 | 2026-11-28 | 打卡随笔编辑只在点击模块外时取消，键盘输入与鼠标移出不再打断 | proposed | today | pending |
-| D-20261128-133 | 2026-11-28 | 高优先级数据修复：同步墓碑、删除习惯、统计过滤、WebDAV HTTPS 与修复砖上限 | proposed | today, stats, settings | pending |
-| D-20261128-134 | 2026-11-28 | 中优先级 UI 修复：下拉展开动画、习惯卡归档入口、归档统计保留与全勤块描边 | proposed | today, stats, gallery, habit-dialog | pending |
-| D-20261128-135 | 2026-11-28 | 中优先级数据与交互修复：counter 墓碑、嵌套弹窗、快捷键/输入法、统计口径与导入校验 | proposed | today, stats, settings | pending |
-| D-20261129-136 | 2026-11-29 | 建造目标与图鉴查看解耦，桌面底栏补分割线 | proposed | today, build, gallery, global | pending |
-| D-20261129-137 | 2026-11-29 | 拍立得双面 3D 翻转与手账背面排版修正 | proposed | polaroid, showcase, build, memorabilia | pending |
-| D-20261130-138 | 2026-11-30 | 移除积木上方的黄色方框标记（奖励块与星标块） | proposed | build, showcase, polaroid, archive | pending |
-| D-20261130-139 | 2026-11-30 | 移除星标积木的黄色凸点，所有积木统一无特殊标记 | proposed | build, showcase, polaroid, archive | pending |
-| D-20261130-140 | 2026-11-30 | 展台复用建造页取景策略：窗口缩放时沙盘重新居中或保持相对位置 | proposed | showcase | pending |
-| D-20261130-141 | 2026-11-30 | 低优先级清理：死代码、死 CSS、死 i18n 与测试盲区 | proposed | global | pending |
-| D-20261130-142 | 2026-11-30 | 读档失败/需升级挂起后，导入备份必须恢复持久化并立即落盘 | proposed | settings | pending |
-| D-20261130-143 | 2026-11-30 | 低优先级架构清理：Tauri 判定、下载、触摸手势与回声去重 | proposed | global | pending |
-| D-20261130-144 | 2026-11-30 | 落成结算去重：checkIn 与 checkInDay 共用 applyCompletionBlock | proposed | global | pending |
-| D-20261130-145 | 2026-11-30 | Keyring 探测失败时在设置会话内有限重试，避免整会话退回明文 | proposed | settings | pending |
-| D-20261130-146 | 2026-11-30 | 发布自检增加 minisign 公钥验签（--download） | proposed | — | pending |
-| D-20261209-001 | 2026-12-09 | 量化习惯连胜按当日达标计算 | proposed | today, stats, build | pending |
+| D-20261128-132 | 2026-11-28 | 打卡随笔编辑只在点击模块外时取消，键盘输入与鼠标移出不再打断 | approved | today | LeeCM |
+| D-20261128-133 | 2026-11-28 | 高优先级数据修复：同步墓碑、删除习惯、统计过滤、WebDAV HTTPS 与修复砖上限 | approved | today, stats, settings | LeeCM |
+| D-20261128-134 | 2026-11-28 | 中优先级 UI 修复：下拉展开动画、习惯卡归档入口、归档统计保留与全勤块描边 | approved | today, stats, gallery, habit-dialog | LeeCM |
+| D-20261128-135 | 2026-11-28 | 中优先级数据与交互修复：counter 墓碑、嵌套弹窗、快捷键/输入法、统计口径与导入校验 | approved | today, stats, settings | LeeCM |
+| D-20261129-136 | 2026-11-29 | 建造目标与图鉴查看解耦，桌面底栏补分割线 | approved | today, build, gallery, global | LeeCM |
+| D-20261129-137 | 2026-11-29 | 拍立得双面 3D 翻转与手账背面排版修正 | approved | polaroid, showcase, build, memorabilia | LeeCM |
+| D-20261130-138 | 2026-11-30 | 移除积木上方的黄色方框标记（奖励块与星标块） | approved | build, showcase, polaroid, archive | LeeCM |
+| D-20261130-139 | 2026-11-30 | 移除星标积木的黄色凸点，所有积木统一无特殊标记 | approved | build, showcase, polaroid, archive | LeeCM |
+| D-20261130-140 | 2026-11-30 | 展台复用建造页取景策略：窗口缩放时沙盘重新居中或保持相对位置 | approved | showcase | LeeCM |
+| D-20261130-141 | 2026-11-30 | 低优先级清理：死代码、死 CSS、死 i18n 与测试盲区 | approved | global | LeeCM |
+| D-20261130-142 | 2026-11-30 | 读档失败/需升级挂起后，导入备份必须恢复持久化并立即落盘 | approved | settings | LeeCM |
+| D-20261130-143 | 2026-11-30 | 低优先级架构清理：Tauri 判定、下载、触摸手势与回声去重 | approved | global | LeeCM |
+| D-20261130-144 | 2026-11-30 | 落成结算去重：checkIn 与 checkInDay 共用 applyCompletionBlock | approved | global | LeeCM |
+| D-20261130-145 | 2026-11-30 | Keyring 探测失败时在设置会话内有限重试，避免整会话退回明文 | approved | settings | LeeCM |
+| D-20261130-146 | 2026-11-30 | 发布自检增加 minisign 公钥验签（--download） | approved | — | LeeCM |
+| D-20261209-001 | 2026-12-09 | 量化习惯连胜按当日达标计算 | approved | today, stats, build | LeeCM |
 | D-20261213-001 | 2026-12-13 | 今日页准确性修复：专注三入口统一开始计时、今日口径以应做为准、落块弹窗只关自己、量化步进不报已打卡、滚轮分流落实 | approved | today, global | LeeCM |
 | D-20261213-002 | 2026-12-13 | 今日首屏精简：移除重复简报与专注入口条，习惯卡管理动作收进「更多」菜单，卡片去重复说明，桌面底栏改横排，首启空态前置主动作 | approved | today, global | LeeCM |
 | D-20261213-003 | 2026-12-13 | 弹窗底栏恢复桌面留白；设置页移除重复的资产统计与页尾口号，快捷键说明并入通用组 | approved | settings, habit-dialog | LeeCM |
@@ -188,22 +188,26 @@
 | D-20261214-009 | 2026-12-14 | 新建或编辑习惯时回车保存不再触发原按钮 | approved | today | LeeCM |
 | D-20261214-010 | 2026-12-14 | 随笔和档案铭言退出编辑后归还键盘焦点 | approved | today, gallery | LeeCM |
 | D-20261214-011 | 2026-12-14 | 导入与恢复先保留可读档，失败可重试 | approved | settings | LeeCM |
-| D-20261221-001 | 2026-12-21 | 导航与分段选中标记随动，补齐局部切换、抽屉和控件按压反馈 | proposed | global, today, build, showcase, stats, settings, habit-dialog, gallery | pending |
-| D-20261221-002 | 2026-12-21 | 折叠区首次展开保留起始帧，组间距跟随高度收拢 | proposed | global, settings, habit-dialog, today | pending |
-| D-20261221-003 | 2026-12-21 | 四个主页面仅在内容区做短距离交叉过渡 | proposed | global, today, build, showcase, stats | pending |
-| D-20261221-004 | 2026-12-21 | 主页面与底栏切换同步放慢到 300ms | proposed | global, today, build, showcase, stats | pending |
-| D-20261221-005 | 2026-12-21 | 补签确认后关闭弹窗并在统计页提示实际结果 | proposed | stats | pending |
-| D-20261221-006 | 2026-12-21 | Windows 桌宠按姿态收短头顶的透明点击区域 | proposed | mini-widget | pending |
-| D-20261221-007 | 2026-12-21 | 桌宠按可见头顶贴近工作区上缘 | proposed | mini-widget | pending |
-| D-20261221-008 | 2026-12-21 | 今日习惯卡按打卡成功时的内容高度预留空间 | proposed | today | pending |
-| D-20261221-009 | 2026-12-21 | 主窗加载和应用内提醒沿用轻量积木入场 | proposed | global, today, reminder | pending |
-| D-20261221-010 | 2026-12-21 | 今日页确认面板脱离完成卡片的层叠范围 | proposed | today | pending |
-| D-20261221-011 | 2026-12-21 | 积木桌宠的三档陪伴、点按回应与到点提醒 | proposed | mini-widget, settings, today | pending |
-| D-20261221-012 | 2026-12-21 | 专注习惯的单次计划和轮间休息 | proposed | today, mini-widget | pending |
-| D-20261221-013 | 2026-12-21 | 统计页的周月复盘和逐日核实 | proposed | stats | pending |
-| D-20261221-014 | 2026-12-21 | 展台建筑落成时间线与年度回放 | proposed | showcase, stats | pending |
-| D-20261221-015 | 2026-12-21 | 习惯复盘分段对齐与按日间隔排期 | proposed | stats, today, habit-dialog | pending |
-| D-20261221-016 | 2026-12-21 | 习惯复盘的提醒建议复用晚间收尾时间滚轮 | proposed | stats | pending |
-| D-20261221-017 | 2026-12-21 | 双语项目首页简化与运行画面预览 | proposed | global | pending |
+| D-20261221-001 | 2026-12-21 | 导航与分段选中标记随动，补齐局部切换、抽屉和控件按压反馈 | approved | global, today, build, showcase, stats, settings, habit-dialog, gallery | LeeCM |
+| D-20261221-002 | 2026-12-21 | 折叠区首次展开保留起始帧，组间距跟随高度收拢 | approved | global, settings, habit-dialog, today | LeeCM |
+| D-20261221-003 | 2026-12-21 | 四个主页面仅在内容区做短距离交叉过渡 | approved | global, today, build, showcase, stats | LeeCM |
+| D-20261221-004 | 2026-12-21 | 主页面与底栏切换同步放慢到 300ms | approved | global, today, build, showcase, stats | LeeCM |
+| D-20261221-005 | 2026-12-21 | 补签确认后关闭弹窗并在统计页提示实际结果 | approved | stats | LeeCM |
+| D-20261221-006 | 2026-12-21 | Windows 桌宠按姿态收短头顶的透明点击区域 | approved | mini-widget | LeeCM |
+| D-20261221-007 | 2026-12-21 | 桌宠按可见头顶贴近工作区上缘 | approved | mini-widget | LeeCM |
+| D-20261221-008 | 2026-12-21 | 今日习惯卡按打卡成功时的内容高度预留空间 | approved | today | LeeCM |
+| D-20261221-009 | 2026-12-21 | 主窗加载和应用内提醒沿用轻量积木入场 | approved | global, today, reminder | LeeCM |
+| D-20261221-010 | 2026-12-21 | 今日页确认面板脱离完成卡片的层叠范围 | approved | today | LeeCM |
+| D-20261221-011 | 2026-12-21 | 积木桌宠的三档陪伴、点按回应与到点提醒 | approved | mini-widget, settings, today | LeeCM |
+| D-20261221-012 | 2026-12-21 | 专注习惯的单次计划和轮间休息 | approved | today, mini-widget | LeeCM |
+| D-20261221-013 | 2026-12-21 | 统计页的周月复盘和逐日核实 | approved | stats | LeeCM |
+| D-20261221-014 | 2026-12-21 | 展台建筑落成时间线与年度回放 | approved | showcase, stats | LeeCM |
+| D-20261221-015 | 2026-12-21 | 习惯复盘分段对齐与按日间隔排期 | approved | stats, today, habit-dialog | LeeCM |
+| D-20261221-016 | 2026-12-21 | 习惯复盘的提醒建议复用晚间收尾时间滚轮 | approved | stats | LeeCM |
+| D-20261221-017 | 2026-12-21 | 双语项目首页简化与运行画面预览 | approved | global | LeeCM |
+| D-20261226-001 | 2026-12-26 | 清理 UI 硬编码 rgba 阴影技术债、补守卫测试并同步设计规范漂移 | proposed | global, today, build, stats, settings, tray, mobile | pending |
+| D-20261228-001 | 2026-12-28 | 常驻桌面助手的提醒、窗口与低打扰反馈 | proposed | global, today, settings, tray, pet, build | pending |
+| D-20261229-001 | 2026-12-29 | 今日签到卡跨时段统一高度 | proposed | today, mobile | pending |
+| D-20261229-002 | 2026-12-29 | 今日签到卡压缩为标题与共享操作区 | proposed | today, mobile | pending |
 
 > 后续设计请按 `README.md` §3 模板新增记录，并在此表追加一行。

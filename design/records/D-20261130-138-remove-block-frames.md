@@ -2,13 +2,13 @@
 id: D-20261130-138
 date: 2026-11-30
 title: 移除积木上方的黄色方框标记（奖励块与星标块）
-status: proposed
+status: approved
 owner: Claude Code
 surface: [build, showcase, polaroid, archive]
 axioms: [A1, A2, A4]
 files: [src/render/isoCube.ts, src/render/spriteCache.test.ts, design/ART.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -49,3 +49,4 @@ reviewer: pending
 
 - 2026-11-30 created (Claude Code)：按用户截图反馈提出；取代 D-20261128-134 §5 中“连击奖励块保留单环”的部分。status=proposed，等待人工审核。
 - 2026-11-30 implemented (Claude Code)：删除 `bonus` / `bonusTier` 顶面描边与 `starred` 顶面轮廓，保留星标凸点与 `highlight` 临时描边；ART §7 同步。`tsc`、1375 项测试、`design:check`、Prettier 通过，桌面版已重建。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

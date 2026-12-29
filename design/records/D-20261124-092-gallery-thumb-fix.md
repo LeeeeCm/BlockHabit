@@ -2,13 +2,13 @@
 id: D-20261124-092
 date: 2026-11-24
 title: 图鉴缩略图修复：建造中显示当前形态 + 计划轮廓，图片不再顶到卡片边缘
-status: proposed
+status: approved
 owner: Claude
 surface: [gallery]
 axioms: [A2, A6]
 files: [src/components/BlueprintThumb.tsx, src/components/BlueprintThumb.test.tsx, src/components/GalleryDialog.tsx]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -47,3 +47,4 @@ reviewer: pending
 
 - 2026-11-24 created (Claude)
 - 2026-11-24 浏览器验收：coffee 4/21 显示 4 块实色 + 计划轮廓；锁定剪影不再顶边。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

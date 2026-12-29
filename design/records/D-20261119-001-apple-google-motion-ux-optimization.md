@@ -2,13 +2,13 @@
 id: D-20261119-001
 date: 2026-11-19
 title: Apple HIG 与 Google M3 轻量化交互与动效精修：触控板原生滚动分流、零字族跳变、Grid 0fr/1fr 抽屉、等宽数字与快捷视角复位
-status: proposed
+status: approved
 owner: Antigravity
 surface: [global, today, build, stats, settings]
 axioms: [A1, A2, A4, A5]
 files: [src/platform/smoothScroll.ts, src/platform/smoothScroll.test.ts, src/theme.css, src/components/ui-base.css, src/components/ui-overlay.css, src/components/ui-cards.css, src/components/ui-drop.css, src/components/ui-misc.css, src/components/BlockDropModal.tsx, src/components/Icons.tsx, src/components/settings/Group.tsx, src/components/HabitDialog.tsx, src/components/HabitRow.tsx, src/components/habitrow/HabitRowHeader.tsx, src/components/habitrow/HabitCounterSection.tsx, src/pages/today/TodayHeader.tsx, src/pages/Build.tsx, src/render/BuildScene.tsx, src/render/buildscene/SceneStage.tsx, src/render/isoGround.ts, src/App.tsx, src/themeMotion.test.ts, src/App.test.tsx]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -67,3 +67,4 @@ reviewer: pending
 ## 变更履历
 
 - 2026-11-19 created (Antigravity)：完成全量设计审阅与 Apple HIG / Google M3 轻量化交互优化方案记录，待人类审核。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

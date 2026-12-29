@@ -2,13 +2,13 @@
 id: D-20261221-009
 date: 2026-12-21
 title: 主窗加载和应用内提醒沿用轻量积木入场
-status: proposed
+status: approved
 owner: Codex
 surface: [global, today, reminder]
 axioms: [A2, A5, A6]
 files: [src/main.tsx, src/App.tsx, src/components/EveningNudgeConsent.tsx, src/components/ui-motion.css]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -35,3 +35,4 @@ reviewer: pending
 
 - 2026-12-21 created (Codex)
 - 2026-12-21 src/app/TimerWatcher.tsx 的专注到时提示按消息更新并提供 status 语义。主窗口只在根节点标记加载状态，保留原窗口路由约定。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

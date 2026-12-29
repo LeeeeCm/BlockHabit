@@ -1,3 +1,5 @@
+import { inTauri } from '../../platform/runtime'
+import { channels, useDelivery, setChannel } from '../../platform/delivery'
 import { SelectionGroup } from '../SelectionGroup'
 import type { ReactNode } from 'react'
 import type { AppSettings, Language, Theme } from '../../types'
@@ -31,6 +33,7 @@ export function PreferencesGroup({
   onUpdateSettings,
   children
 }: Props) {
+  const channel = useDelivery((s) => s.channel)
   return (
     <Group title={t.settings.groupPreferences} collapsible defaultOpen>
       <div className="field" style={{ marginBottom: 12 }}>
@@ -92,6 +95,24 @@ export function PreferencesGroup({
         </div>
       </div>
 
+      {inTauri && settings.remindersEnabled !== false && (
+        <div className="field" style={{ marginTop: 12, marginBottom: 0 }}>
+          <label>{t.reminder.quick.channel}</label>
+          <SelectionGroup>
+            {channels.map((option) => (
+              <button
+                type="button"
+                key={option}
+                className={channel === option ? 'active' : ''}
+                aria-pressed={channel === option}
+                onClick={() => setChannel(option)}
+              >
+                {t.reminder.quick[option]}
+              </button>
+            ))}
+          </SelectionGroup>
+        </div>
+      )}
       {/* D-20261110-055 晚间收尾提醒：默认关，首次打卡后由用户显式开启 */}
       <div className="field" style={{ marginTop: 12, marginBottom: 0 }}>
         <label>{t.eveningNudge.settingsTitle}</label>

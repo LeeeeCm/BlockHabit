@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react'
-import { emitTo } from '@tauri-apps/api/event'
+import { useDelivery } from '../platform/delivery'
+import { inTauri } from '../platform/runtime'
+import { useEffect, useRef, useState } from 'react'
+import { onLocalReward } from '../store/localReward'
+import { emitTo, listen } from '@tauri-apps/api/event'
 import { useAppStore } from '../store/appStore'
 import { useReminderStore } from '../store/reminderStore'
 import { useTimerStore } from '../store/timerStore'
@@ -16,6 +19,28 @@ interface Props {
 
 /** 只向本机桌宠发摘要，不把习惯名、随笔或整份计时会话传给悬浮窗。 */
 export function PetSync({ day, total, unfinished }: Props) {
+  const lastReward = useRef<PetConfig['reward']>(undefined)
+  const current = useRef<PetConfig | undefined>(undefined)
+  const [reward, setReward] = useState<PetConfig['reward']>()
+  const channel = useDelivery((s) => s.channel)
+  useEffect(() => onLocalReward(setReward), [])
+  useEffect(() => {
+    let disposed = false
+    const registration = listen<string>('pet-ready', ({ payload }) => {
+      if (!disposed && current.current && (payload === 'pet' || payload === 'pet-menu'))
+        send(current.current, payload)
+    })
+    // 对端可能在主窗注册完成前就已就绪。
+    void registration
+      .then(() => {
+        if (!disposed && current.current) send(current.current)
+      })
+      .catch(() => {})
+    return () => {
+      disposed = true
+      void registration.then((stop) => stop()).catch(() => {})
+    }
+  }, [])
   const settings = useAppStore((s) => s.settings)
   const log = useAppStore((s) => s.reminderLog)
   const pending = useReminderStore((s) => s.pending)
@@ -23,7 +48,12 @@ export function PetSync({ day, total, unfinished }: Props) {
   const sessions = useTimerStore((s) => s.sessions)
   const [nudgeAt, setNudgeAt] = useState<number>()
   const mode = settings.petMode ?? 'companion'
-  const reminders = settings.remindersEnabled !== false
+  const petBatchAt = useDelivery((s) => s.petBatchAt)
+  const quietUntil = useDelivery((s) => s.quietUntil)
+  const reminders =
+    (!inTauri || channel !== 'silent') &&
+    settings.remindersEnabled !== false &&
+    quietUntil <= Date.now()
   const canNudge =
     mode === 'lively' &&
     reminders &&
@@ -37,7 +67,7 @@ export function PetSync({ day, total, unfinished }: Props) {
     if (!canNudge) return
     const timer = window.setInterval(() => {
       const now = Date.now()
-      if (claimPetNudge(now, day)) setNudgeAt(now)
+      if (useDelivery.getState().quietUntil <= now && claimPetNudge(now, day)) setNudgeAt(now)
     }, NUDGE_INTERVAL)
     return () => window.clearInterval(timer)
   }, [canNudge, day])
@@ -56,9 +86,15 @@ export function PetSync({ day, total, unfinished }: Props) {
         }
       : undefined
     const eligible = new Set(unfinished.filter((h) => h.reminder).map((h) => h.id))
-    const due = reminders && !suppressed ? pending.filter((item) => eligible.has(item.habitId)) : []
+    const due =
+      reminders && !suppressed
+        ? pending.filter(
+            (item) => eligible.has(item.habitId) && (!inTauri || item.firedAt === petBatchAt)
+          )
+        : []
     const config: PetConfig = {
       day,
+      focusToast: !inTauri,
       mode,
       reminders,
       focus,
@@ -71,21 +107,15 @@ export function PetSync({ day, total, unfinished }: Props) {
       due: due.length ? { count: due.length, firedAt: due[due.length - 1].firedAt } : undefined,
       nudgeAt: canNudge ? nudgeAt : undefined
     }
-    const send = () => {
-      void emitTo('pet', 'pet-config', config).catch(() => {})
-      void emitTo('pet-menu', 'pet-config', {
-        size: config.size,
-        roam: config.roam,
-        color: config.color,
-        done: config.done,
-        total: config.total
-      }).catch(() => {})
-    }
-    send()
-    const late = window.setTimeout(send, 600)
-    return () => window.clearTimeout(late)
+    const fresh =
+      reward && current.current && reward !== lastReward.current && quietUntil <= Date.now()
+    lastReward.current = reward
+    current.current = config
+    send(fresh ? { ...config, reward } : config)
   }, [
     settings,
+    reward,
+    quietUntil,
     day,
     mode,
     reminders,
@@ -94,8 +124,21 @@ export function PetSync({ day, total, unfinished }: Props) {
     suppressed,
     total,
     unfinished,
+    petBatchAt,
     canNudge,
     nudgeAt
   ])
   return null
+}
+
+function send(config: PetConfig, target?: 'pet' | 'pet-menu') {
+  if (target !== 'pet-menu') void emitTo('pet', 'pet-config', config).catch(() => {})
+  if (target !== 'pet')
+    void emitTo('pet-menu', 'pet-config', {
+      size: config.size,
+      roam: config.roam,
+      color: config.color,
+      done: config.done,
+      total: config.total
+    }).catch(() => {})
 }

@@ -116,3 +116,12 @@ it('八个动作不连续重复，幅度有界且回到原位', () => {
     expect(pose.scaleY).toBeCloseTo(1)
   }
 })
+
+it('全勤、竣工不重复，静默与专注不庆祝', () => {
+  const reward = { kind: 'building' as const, at: now }
+  expect(signal({ reward })?.text).toBe('建筑竣工')
+  expect(signal({ reward }, { ...base, reward })).toBeUndefined()
+  expect(signal({ reward, mode: 'quiet' })).toBeUndefined()
+  expect(signal({ reward, focus }, { ...base, focus })).toBeUndefined()
+  expect(signal({ reward: { kind: 'attendance', at: now } })?.text).toBe('今日全勤')
+})

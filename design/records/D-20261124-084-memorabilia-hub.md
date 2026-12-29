@@ -2,13 +2,13 @@
 id: D-20261124-084
 date: 2026-11-24
 title: 纪念品中心：统计页收拢五个导出入口
-status: proposed
+status: approved
 owner: Claude
 surface: [stats, yearbook, building-archive, polaroid, monthly-poster]
 axioms: [A1, A4]
 files: [src/components/MemorabiliaDialog.tsx, src/components/MemorabiliaDialog.test.tsx, src/pages/Stats.tsx, src/pages/stats/StatsHeader.tsx, src/i18n/locales/zh.ts, src/i18n/locales/en/stats.ts, src/i18n/types.ts]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -47,3 +47,4 @@ reviewer: pending
 ## 变更履历
 
 - 2026-11-24 created (Claude)
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

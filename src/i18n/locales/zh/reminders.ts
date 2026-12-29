@@ -17,6 +17,32 @@ export const eveningNudge = {
 
 /** 习惯到点提醒 */
 export const reminder = {
+  quick: {
+    details: '查看详情',
+    channel: '后台提醒方式',
+    smart: '智能',
+    system: '系统',
+    card: '卡片',
+    pet: '桌宠',
+    silent: '仅应用内',
+    hide: '隐藏一小时',
+    quiet: '静默一小时',
+    title: '今日快捷操作',
+    back: '返回',
+    search: '查找习惯',
+    none: '没有匹配的习惯',
+    empty: '今天没有待办',
+    loading: '正在读取今日习惯',
+    retry: '重新读取',
+    stale: '状态已更新，请重新选择。',
+    check: '打卡',
+    step: '加一次',
+    start: '开始专注',
+    finish: '确认完成',
+    extend: '延长 5 分钟',
+    cancel: '取消专注',
+    later: '稍后提醒'
+  },
   /** 系统通知正文：首次提醒 */
   startBody: (name: string) => `该开始「${name}」了`,
   /** 系统通知正文：截止临近催促 */

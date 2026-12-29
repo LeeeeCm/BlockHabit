@@ -63,6 +63,7 @@ export interface ReminderScanContext {
 }
 
 export interface ReminderScanResult {
+  keepPending?: boolean
   track: ReminderTrack
   notify?: { stage: ReminderStage }
 }
@@ -73,7 +74,9 @@ export function scanHabitReminder(ctx: ReminderScanContext): ReminderScanResult 
 
   if (!ctx.remindersEnabled || !ctx.habit.reminder || ctx.habit.archivedAt) return { track }
   if (ctx.metToday || ctx.skippedToday) {
-    return { track: { ...track, snoozeUntilMs: undefined } }
+    return {
+      track: track.snoozeUntilMs === undefined ? track : { ...track, snoozeUntilMs: undefined }
+    }
   }
 
   const reminder = ctx.habit.reminder
@@ -94,7 +97,12 @@ export function scanHabitReminder(ctx: ReminderScanContext): ReminderScanResult 
     if (nowMs < track.snoozeUntilMs) return { track }
     if (inWindow) {
       return {
-        track: { ...track, snoozeUntilMs: undefined },
+        track: {
+          ...track,
+          snoozeUntilMs: undefined,
+          startNotified: true,
+          dueSoonNotified: track.dueSoonNotified || dueSoon
+        },
         notify: { stage: dueSoon ? 'due-soon' : 'start' }
       }
     }
@@ -104,20 +112,20 @@ export function scanHabitReminder(ctx: ReminderScanContext): ReminderScanResult 
   // 首次提醒（含错过开始时间后的回窗补发）
   if (!track.startNotified && inWindow) {
     return {
-      track: { ...track, startNotified: true },
+      track: { ...track, startNotified: true, dueSoonNotified: dueSoon },
       notify: { stage: dueSoon ? 'due-soon' : 'start' }
     }
   }
 
   // 截止临近催促：仅一次，且不与首次提醒同拍重复
-  if (dueSoon && track.startNotified && !track.dueSoonNotified) {
+  if (inWindow && dueSoon && track.startNotified && !track.dueSoonNotified) {
     return {
       track: { ...track, dueSoonNotified: true },
       notify: { stage: 'due-soon' }
     }
   }
 
-  return { track }
+  return { track, keepPending: inWindow }
 }
 
 /** 按当前 period 给出建议默认提醒时刻（"HH:mm"）；表单智能预填用 */

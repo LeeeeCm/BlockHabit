@@ -2,13 +2,13 @@
 id: D-20261126-120
 date: 2026-11-26
 title: 更新通道按配置就绪启用、下拉菜单拼成一体、时间滚轮改为点击后才接管
-status: proposed
+status: approved
 owner: Claude Code
 surface: [settings, stats, gallery]
 axioms: [A2, A4]
 files: [vite.config.ts, src/vite-env.d.ts, src/platform/updater.ts, src/platform/updater.test.ts, src/components/SelectMenu.tsx, src/components/TimeWheelPicker.tsx, src/components/TimeWheelPicker.test.tsx, src/components/ui-drop.css]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -51,3 +51,4 @@ reviewer: pending
 
 - 2026-11-26 created（Claude Code），按三条反馈分别修更新判据、下拉接缝与滚轮误触。
 - 2026-11-26 verified（Claude Code）：CDP 实测下拉 `listTop=293=trigBottom`、宽度同为 132、触发器 `10px 10px 0 0` / 列表 `0 0 10px 10px`；时间控件未点击滚动时页面 `scrollTop 0→128` 且小时保持 21，点击后两格 21→23 且 `scrollTop` 不变；`npm test` 128 文件 / 1243 用例全绿。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

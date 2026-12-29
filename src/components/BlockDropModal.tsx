@@ -56,6 +56,7 @@ export function BlockDropModal({
   const engraveTimerRef = useRef<number | undefined>(undefined)
   /** 关闭去重：closing state 在闭包里可能过期，ref 才能保证重复触发只走一次 */
   const closingRef = useRef(false)
+  const landedRef = useRef(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   function triggerClose() {
@@ -74,6 +75,8 @@ export function BlockDropModal({
   }
 
   function handleAnimated() {
+    if (closingRef.current || landedRef.current) return
+    landedRef.current = true
     playJellySound()
     setAnimated(true)
     // 落地后自动聚焦镌刻输入框，直接开始打字

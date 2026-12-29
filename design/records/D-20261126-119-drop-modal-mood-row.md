@@ -2,13 +2,13 @@
 id: D-20261126-119
 date: 2026-11-26
 title: 打卡弹窗心境行铺满（★ 左 / ＋ 右 / 6 个预设），自定义面板叠在弹窗之上
-status: proposed
+status: approved
 owner: Claude Code
 surface: [today]
 axioms: [A1, A2, A4]
 files: [src/components/BlockDropModal.tsx, src/components/MoodPickerDialog.tsx, src/components/useDialogA11y.ts, src/components/ui-drop.css]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -49,3 +49,4 @@ D-20261126-118 把心境弹窗做出来之后，打卡成功的掉落弹窗（`.
 
 - 2026-11-26 created（Claude Code），按用户「新增几个心境填满这个宽」+「自定义面板出现在下面不符合逻辑」两条反馈修复。
 - 2026-11-26 verified（Claude Code）：CDP 实测六个胶囊单行（distinctRows=1）、抽屉高 98px、嵌套弹窗 z-index 110/100 正确；用户随后要求「显示 6 个，左右各一个星星和 +」，据此收为 6 个并回调抽屉高度。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

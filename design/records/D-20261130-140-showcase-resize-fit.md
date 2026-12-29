@@ -2,13 +2,13 @@
 id: D-20261130-140
 date: 2026-11-30
 title: 展台复用建造页取景策略：窗口缩放时沙盘重新居中或保持相对位置
-status: proposed
+status: approved
 owner: Claude Code
 surface: [showcase]
 axioms: [A2, A4]
 files: [src/render/ShowcaseScene.tsx, src/render/showcase/camera.ts, src/render/showcase/camera.test.ts, design/SURFACES.md]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -50,3 +50,4 @@ reviewer: pending
 
 - 2026-11-30 created (Claude Code)：按用户反馈提出；status=proposed，等待人工审核。
 - 2026-11-30 implemented (Claude Code)：`ShowcaseScene` 增加交互/尺寸标记与 resize 分支，`followShowcaseResize` 新增并补相机测试；`tsc`、1377 项测试、`design:check`、Prettier 通过，桌面版已重建。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

@@ -2,13 +2,13 @@
 id: D-20261124-085
 date: 2026-11-24
 title: 从其他应用导入习惯定义（CSV / JSON，预览后确认）
-status: proposed
+status: approved
 owner: Claude
 surface: [settings]
 axioms: [A6, A7]
 files: [src/logic/habitImport.ts, src/logic/habitImport.test.ts, src/components/HabitImportPanel.tsx, src/components/SettingsDialog.tsx, src/i18n/locales/zh.ts, src/i18n/locales/en/settings.ts, src/i18n/types.ts]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -46,3 +46,4 @@ reviewer: pending
 ## 变更履历
 
 - 2026-11-24 created (Claude)
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

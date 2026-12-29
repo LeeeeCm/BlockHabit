@@ -48,6 +48,7 @@ export function companionMessage(
   if (config.mode === 'quiet') return
   const { focus, due, reminders, nudgeAt } = config
   if (
+    config.focusToast !== false &&
     focus?.ready &&
     !previous.focus?.ready &&
     reminders !== false &&
@@ -70,6 +71,16 @@ export function companionMessage(
       return { text: words.focusing, kind: 'focus' } as const
     return
   }
+  const reward = config.reward
+  if (
+    !focus &&
+    reward &&
+    reward.at !== previous.reward?.at &&
+    config.day === previous.day &&
+    now >= reward.at &&
+    now - reward.at < PET_BUBBLE_MS
+  )
+    return { text: words[reward.kind], kind: 'progress' } as const
   if (config.total > 0 && config.day === previous.day && config.done > previous.done) {
     return { text: `${config.done}/${config.total}`, kind: 'progress' } as const
   }
@@ -151,4 +162,21 @@ export function petActionFrame(action: PetAction, progress: number, direction: 1
       break
   }
   return { pose, mood, hopping: action === 'hop' || action === 'doubleHop' }
+}
+
+export type PetControl = 'press' | 'drag' | 'land' | 'hover' | 'rest'
+
+export function petControl(input: {
+  pressed: boolean
+  moved: boolean
+  hovering: boolean
+  landing: boolean
+  calm: boolean
+  menu: boolean
+  reduced: boolean
+}): PetControl {
+  if (input.reduced || input.menu) return 'rest'
+  if (input.pressed) return input.moved ? 'drag' : 'press'
+  if (input.landing) return 'land'
+  return input.hovering && !input.calm ? 'hover' : 'rest'
 }

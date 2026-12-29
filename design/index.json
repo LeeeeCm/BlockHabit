@@ -726,27 +726,27 @@
       "id": "D-20261119-001",
       "date": "2026-11-19",
       "title": "Apple HIG 与 Google M3 轻量化交互与动效精修：触控板原生滚动分流、零字族跳变、Grid 0fr/1fr 抽屉、等宽数字与快捷视角复位",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Antigravity",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261119-001-apple-google-motion-ux-optimization.md"
     },
     {
       "id": "D-20261124-081",
       "date": "2026-11-24",
       "title": "清理零引用字体依赖与设计文档漂移（零可见变化）",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261124-081-cleanup-fonts-and-doc-drift.md"
     },
     {
       "id": "D-20261124-082",
       "date": "2026-11-24",
       "title": "统计页按视图拆分与导出画布共享原语（零行为变化）",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261124-082-stats-and-export-convergence.md"
     },
     {
@@ -762,18 +762,18 @@
       "id": "D-20261124-084",
       "date": "2026-11-24",
       "title": "纪念品中心：统计页收拢五个导出入口",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261124-084-memorabilia-hub.md"
     },
     {
       "id": "D-20261124-085",
       "date": "2026-11-24",
       "title": "从其他应用导入习惯定义（CSV / JSON，预览后确认）",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261124-085-habit-import.md"
     },
     {
@@ -789,9 +789,9 @@
       "id": "D-20261124-087",
       "date": "2026-11-24",
       "title": "窄窗口响应式页头与画布高度修复（不再逐字竖排 / 溢出）",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261124-087-responsive-headers.md"
     },
     {
@@ -807,45 +807,45 @@
       "id": "D-20261124-089",
       "date": "2026-11-24",
       "title": "自建一体化下拉选择，替换原生 select",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261124-089-integrated-select.md"
     },
     {
       "id": "D-20261124-090",
       "date": "2026-11-24",
       "title": "统计页热图完成格由墨色改为完成绿",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261124-090-heatmap-green.md"
     },
     {
       "id": "D-20261124-091",
       "date": "2026-11-24",
       "title": "桌宠 v2：可换形象/大小、右键设置、与打卡联动",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261124-091-pet-v2.md"
     },
     {
       "id": "D-20261124-092",
       "date": "2026-11-24",
       "title": "图鉴缩略图修复：建造中显示当前形态 + 计划轮廓，图片不再顶到卡片边缘",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261124-092-gallery-thumb-fix.md"
     },
     {
       "id": "D-20261124-093",
       "date": "2026-11-24",
       "title": "设置信息架构合并：5 组、全部可折叠、新增桌宠分组",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261124-093-settings-ia.md"
     },
     {
@@ -870,7 +870,7 @@
       "id": "D-20261124-096",
       "date": "2026-11-24",
       "title": "正脸积木桌宠、落成形象与到点打卡气泡（v1 历史，已被 v2 取代）",
-      "status": "approved",
+      "status": "superseded",
       "owner": "Claude Code",
       "reviewer": "LeeCM",
       "file": "design/records/D-20261124-096-desktop-pet-v1.md"
@@ -879,16 +879,16 @@
       "id": "D-20261124-097",
       "date": "2026-11-24",
       "title": "桌宠在原窗口内无卡片外框（v1 历史，已被 v2 取代）",
-      "status": "proposed",
+      "status": "superseded",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261124-097-unframed-pet-v1.md"
     },
     {
       "id": "D-20261124-098",
       "date": "2026-11-24",
       "title": "旧桌宠蓝图解锁形象、待机动作与尺寸收敛",
-      "status": "approved",
+      "status": "superseded",
       "owner": "Claude Code",
       "reviewer": "LeeCM",
       "file": "design/records/D-20261124-098-pet-blueprint-unlock-idle.md"
@@ -969,7 +969,7 @@
       "id": "D-20261124-107",
       "date": "2026-11-24",
       "title": "桌宠蓝图在图鉴中默认置顶（取代按钮方案）",
-      "status": "approved",
+      "status": "superseded",
       "owner": "Claude Code",
       "reviewer": "LeeCM",
       "file": "design/records/D-20261124-107-gallery-pets-first.md"
@@ -1050,9 +1050,9 @@
       "id": "D-20261126-114",
       "date": "2026-11-26",
       "title": "建造页顶栏齐高、设置页按钮填满行宽、WebDAV 只留通用与积木上限统一",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261126-114-settings-layout-unify.md"
     },
     {
@@ -1068,45 +1068,45 @@
       "id": "D-20261126-117",
       "date": "2026-11-26",
       "title": "时间滚轮常态收成一行、点击后以浮层上下展开，且不推动设置页",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261126-117-time-wheel-floating-collapsed.md"
     },
     {
       "id": "D-20261126-118",
       "date": "2026-11-26",
       "title": "心境可选可自定义：新增心境弹窗、8 个预设、卡片编辑行重排",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261126-118-mood-picker-custom.md"
     },
     {
       "id": "D-20261126-119",
       "date": "2026-11-26",
       "title": "打卡弹窗心境行铺满（★ 左 / ＋ 右 / 6 个预设），自定义面板叠在弹窗之上",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261126-119-drop-modal-mood-row.md"
     },
     {
       "id": "D-20261126-120",
       "date": "2026-11-26",
       "title": "更新通道按配置就绪启用、下拉菜单拼成一体、时间滚轮改为点击后才接管",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261126-120-updater-config-and-picker-gestures.md"
     },
     {
       "id": "D-20261126-121",
       "date": "2026-11-26",
       "title": "习惯弹窗复用时间滚轮、指定星期只在该星期出现、全勤积木每天只领一次",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261126-121-dialog-time-due-days-claim.md"
     },
     {
@@ -1140,9 +1140,9 @@
       "id": "D-20261127-125",
       "date": "2026-11-27",
       "title": "下线桌宠蓝图与形象切换，图鉴只留建筑，桌宠积木并入在建未完成建筑",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261127-125-remove-pet-blueprints.md"
     },
     {
@@ -1203,144 +1203,144 @@
       "id": "D-20261128-132",
       "date": "2026-11-28",
       "title": "打卡随笔编辑只在点击模块外时取消，键盘输入与鼠标移出不再打断",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261128-132-habit-note-outside-click.md"
     },
     {
       "id": "D-20261128-133",
       "date": "2026-11-28",
       "title": "高优先级数据修复：同步墓碑、删除习惯、统计过滤、WebDAV HTTPS 与修复砖上限",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261128-133-high-priority-data-fixes.md"
     },
     {
       "id": "D-20261128-134",
       "date": "2026-11-28",
       "title": "中优先级 UI 修复：下拉展开动画、习惯卡归档入口、归档统计保留与全勤块描边",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261128-134-medium-ui-fixes.md"
     },
     {
       "id": "D-20261128-135",
       "date": "2026-11-28",
       "title": "中优先级数据与交互修复：counter 墓碑、嵌套弹窗、快捷键/输入法、统计口径与导入校验",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261128-135-medium-data-fixes.md"
     },
     {
       "id": "D-20261129-136",
       "date": "2026-11-29",
       "title": "建造目标与图鉴查看解耦，桌面底栏补分割线",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261129-136-build-target-divider.md"
     },
     {
       "id": "D-20261129-137",
       "date": "2026-11-29",
       "title": "拍立得双面 3D 翻转与手账背面排版修正",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261129-137-polaroid-flip-layout.md"
     },
     {
       "id": "D-20261130-138",
       "date": "2026-11-30",
       "title": "移除积木上方的黄色方框标记（奖励块与星标块）",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261130-138-remove-block-frames.md"
     },
     {
       "id": "D-20261130-139",
       "date": "2026-11-30",
       "title": "移除星标积木的黄色凸点，所有积木统一无特殊标记",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261130-139-remove-star-stud.md"
     },
     {
       "id": "D-20261130-140",
       "date": "2026-11-30",
       "title": "展台复用建造页取景策略：窗口缩放时沙盘重新居中或保持相对位置",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261130-140-showcase-resize-fit.md"
     },
     {
       "id": "D-20261130-141",
       "date": "2026-11-30",
       "title": "低优先级清理：死代码、死 CSS、死 i18n 与测试盲区",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261130-141-dead-code-cleanup.md"
     },
     {
       "id": "D-20261130-142",
       "date": "2026-11-30",
       "title": "读档失败/需升级挂起后，导入备份必须恢复持久化并立即落盘",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261130-142-import-recovery-persistence.md"
     },
     {
       "id": "D-20261130-143",
       "date": "2026-11-30",
       "title": "低优先级架构清理：Tauri 判定、下载、触摸手势与回声去重",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261130-143-runtime-download-touch-echo.md"
     },
     {
       "id": "D-20261130-144",
       "date": "2026-11-30",
       "title": "落成结算去重：checkIn 与 checkInDay 共用 applyCompletionBlock",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261130-144-completion-helper.md"
     },
     {
       "id": "D-20261130-145",
       "date": "2026-11-30",
       "title": "Keyring 探测失败时在设置会话内有限重试，避免整会话退回明文",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261130-145-keyring-retry.md"
     },
     {
       "id": "D-20261130-146",
       "date": "2026-11-30",
       "title": "发布自检增加 minisign 公钥验签（--download）",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Claude Code",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261130-146-release-signature-verify.md"
     },
     {
       "id": "D-20261209-001",
       "date": "2026-12-09",
       "title": "量化习惯连胜按当日达标计算",
-      "status": "proposed",
+      "status": "approved",
       "owner": "codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261209-001-counter-streak.md"
     },
     {
@@ -1536,154 +1536,190 @@
       "id": "D-20261221-001",
       "date": "2026-12-21",
       "title": "导航与分段选中标记随动，补齐局部切换、抽屉和控件按压反馈",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-001-interaction-motion.md"
     },
     {
       "id": "D-20261221-002",
       "date": "2026-12-21",
       "title": "折叠区首次展开保留起始帧，组间距跟随高度收拢",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-002-collapse-first-frame.md"
     },
     {
       "id": "D-20261221-003",
       "date": "2026-12-21",
       "title": "四个主页面仅在内容区做短距离交叉过渡",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-003-page-content-motion.md"
     },
     {
       "id": "D-20261221-004",
       "date": "2026-12-21",
       "title": "主页面与底栏切换同步放慢到 300ms",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-004-page-transition-tempo.md"
     },
     {
       "id": "D-20261221-005",
       "date": "2026-12-21",
       "title": "补签确认后关闭弹窗并在统计页提示实际结果",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-005-repair-confirmation.md"
     },
     {
       "id": "D-20261221-006",
       "date": "2026-12-21",
       "title": "Windows 桌宠按姿态收短头顶的透明点击区域",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-006-pet-hit-top.md"
     },
     {
       "id": "D-20261221-007",
       "date": "2026-12-21",
       "title": "桌宠按可见头顶贴近工作区上缘",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-007-pet-screen-edge.md"
     },
     {
       "id": "D-20261221-008",
       "date": "2026-12-21",
       "title": "今日习惯卡按打卡成功时的内容高度预留空间",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-008-habit-size.md"
     },
     {
       "id": "D-20261221-009",
       "date": "2026-12-21",
       "title": "主窗加载和应用内提醒沿用轻量积木入场",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-009-launch-reminders.md"
     },
     {
       "id": "D-20261221-010",
       "date": "2026-12-21",
       "title": "今日页确认面板脱离完成卡片的层叠范围",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-010-card-confirmation-layer.md"
     },
     {
       "id": "D-20261221-011",
       "date": "2026-12-21",
       "title": "积木桌宠的三档陪伴、点按回应与到点提醒",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-011-pet-companion.md"
     },
     {
       "id": "D-20261221-012",
       "date": "2026-12-21",
       "title": "专注习惯的单次计划和轮间休息",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-012-focus-rhythm.md"
     },
     {
       "id": "D-20261221-013",
       "date": "2026-12-21",
       "title": "统计页的周月复盘和逐日核实",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-013-review.md"
     },
     {
       "id": "D-20261221-014",
       "date": "2026-12-21",
       "title": "展台建筑落成时间线与年度回放",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-014-replay.md"
     },
     {
       "id": "D-20261221-015",
       "date": "2026-12-21",
       "title": "习惯复盘分段对齐与按日间隔排期",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-015-interval.md"
     },
     {
       "id": "D-20261221-016",
       "date": "2026-12-21",
       "title": "习惯复盘的提醒建议复用晚间收尾时间滚轮",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-016-review-time-wheel.md"
     },
     {
       "id": "D-20261221-017",
       "date": "2026-12-21",
       "title": "双语项目首页简化与运行画面预览",
-      "status": "proposed",
+      "status": "approved",
       "owner": "Codex",
-      "reviewer": "pending",
+      "reviewer": "LeeCM",
       "file": "design/records/D-20261221-017-readme-preview.md"
+    },
+    {
+      "id": "D-20261226-001",
+      "date": "2026-12-26",
+      "title": "清理 UI 硬编码 rgba 阴影技术债、补守卫测试并同步设计规范漂移",
+      "status": "proposed",
+      "owner": "Antigravity",
+      "reviewer": "pending",
+      "file": "design/records/D-20261226-001-shadow-token-and-doc-sync.md"
+    },
+    {
+      "id": "D-20261228-001",
+      "date": "2026-12-28",
+      "title": "常驻桌面助手的提醒、窗口与低打扰反馈",
+      "status": "proposed",
+      "owner": "Droid",
+      "reviewer": "pending",
+      "file": "design/records/D-20261228-001-desktop-assistant.md"
+    },
+    {
+      "id": "D-20261229-001",
+      "date": "2026-12-29",
+      "title": "今日签到卡跨时段统一高度",
+      "status": "proposed",
+      "owner": "Droid",
+      "reviewer": "pending",
+      "file": "design/records/D-20261229-001-today-card-height.md"
+    },
+    {
+      "id": "D-20261229-002",
+      "date": "2026-12-29",
+      "title": "今日签到卡压缩为标题与共享操作区",
+      "status": "proposed",
+      "owner": "Droid",
+      "reviewer": "pending",
+      "file": "design/records/D-20261229-002-today-compact-actions.md"
     }
   ]
 }

@@ -24,6 +24,7 @@ vi.mock('@tauri-apps/api/window', () => ({
   LogicalPosition: class {}
 }))
 vi.mock('@tauri-apps/api/event', () => ({
+  emitTo: vi.fn(async () => {}),
   listen: async (name: string, fn: (e: { payload: unknown }) => void) => {
     native.events.set(name, fn)
     return () => native.events.delete(name)
@@ -244,4 +245,20 @@ it('拖动和点按分开，安静模式点按也回应，双击仍打开主窗'
   const frames = vi.mocked(paintPet).mock.calls.map(([, frame]) => frame)
   expect(frames.some((f) => f.blinking)).toBe(true)
   expect(frames.some((f) => f.pose?.turn)).toBe(false)
+})
+
+it('按压暂时压缩姿态，取消立即恢复，不留下点击或跳跃', async () => {
+  await act(async () => root.render(<PetWindow />))
+  const canvas = vi.mocked(HTMLCanvasElement.prototype.getContext).mock
+    .contexts[0] as HTMLCanvasElement
+  const fire = (type: string) =>
+    act(() => {
+      canvas.dispatchEvent(new MouseEvent(type, { button: 0 }))
+      vi.advanceTimersByTime(100)
+    })
+  fire('pointerdown')
+  expect(vi.mocked(paintPet).mock.calls.at(-1)?.[1].pose?.scaleY).toBeLessThan(1)
+  fire('pointercancel')
+  expect(vi.mocked(paintPet).mock.calls.at(-1)?.[1].pose?.scaleY).toBe(1)
+  expect(canvas.getContext('2d')!.fillText).not.toHaveBeenCalled()
 })

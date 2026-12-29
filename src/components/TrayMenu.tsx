@@ -1,12 +1,9 @@
-import { useEffect } from 'react'
+import { useQuickPanel } from './useQuickPanel'
+import { QuickMenu } from './QuickMenu'
+import { useMenuAppearance } from '../platform/useMenuAppearance'
 import { invoke } from '@tauri-apps/api/core'
-import { useAppStore } from '../store/appStore'
-import { loadSavedAppearance } from '../storage/appearance'
 import { useI18n } from '../i18n'
-import type { Language } from '../i18n'
-import type { Theme } from '../types'
 import logoUrl from '../assets/logo-mark.svg'
-import { isTauriRuntime } from '../platform/runtime'
 
 async function act(action: 'open' | 'quit' | 'close') {
   await invoke('tray_menu', { action })
@@ -16,63 +13,31 @@ async function act(action: 'open' | 'quit' | 'close') {
 export function TrayMenu() {
   const { t } = useI18n()
 
-  useEffect(() => {
-    // 1. 初始化读取本地持久化语言与主题（只读同步，不建立自动写回订阅）
-    let disposed = false
-    void loadSavedAppearance().then((saved) => {
-      if (disposed || !saved) return
-      useAppStore.setState((s) => ({
-        settings: { ...s.settings, ...saved },
-        hydrated: true
-      }))
-      document.documentElement.lang = saved.language
-      document.documentElement.dataset.theme = saved.theme
-    })
-
-    // 2. 跨窗口单向事件监听（仅接收主窗口广播，不反向回传）
-    let unlistenLang: (() => void) | undefined
-    let unlistenTheme: (() => void) | undefined
-    if (isTauriRuntime()) {
-      void import('@tauri-apps/api/event').then(async ({ listen }) => {
-        unlistenLang = await listen<Language>('language-changed', (event) => {
-          useAppStore.setState((s) => ({
-            settings: { ...s.settings, language: event.payload }
-          }))
-          if (typeof document !== 'undefined') {
-            document.documentElement.lang = event.payload
-          }
-        })
-        unlistenTheme = await listen<Theme>('theme-changed', (event) => {
-          useAppStore.setState((s) => ({
-            settings: { ...s.settings, theme: event.payload }
-          }))
-          if (typeof document !== 'undefined') {
-            document.documentElement.dataset.theme = event.payload
-          }
-        })
-      })
-    }
-
-    return () => {
-      disposed = true
-      unlistenLang?.()
-      unlistenTheme?.()
-    }
-  }, [])
+  useMenuAppearance()
+  const [quick, setQuick] = useQuickPanel()
 
   return (
     <div className="tray-menu-root" onClick={() => void act('close')}>
       <div className="tray-menu-card" onClick={(e) => e.stopPropagation()}>
-        <div className="tray-menu-head">
-          <img src={logoUrl} alt="" width={22} height={22} />
-          <span style={{ fontFamily: "'Rubik', sans-serif", fontWeight: 700 }}>BlockHabit</span>
-        </div>
-        <button className="tray-menu-item" onClick={() => void act('open')}>
-          {t.tray.openMain}
-        </button>
-        <button className="tray-menu-item quit" onClick={() => void act('quit')}>
-          {t.tray.quit}
-        </button>
+        {quick ? (
+          <QuickMenu target="tray-menu" back={() => setQuick(false)} />
+        ) : (
+          <>
+            <div className="tray-menu-head">
+              <img src={logoUrl} alt="" width={22} height={22} />
+              <span style={{ fontFamily: "'Rubik', sans-serif", fontWeight: 700 }}>BlockHabit</span>
+            </div>
+            <button className="tray-menu-item" onClick={() => setQuick(true)}>
+              {t.reminder.quick.title}
+            </button>
+            <button className="tray-menu-item" onClick={() => void act('open')}>
+              {t.tray.openMain}
+            </button>
+            <button className="tray-menu-item quit" onClick={() => void act('quit')}>
+              {t.tray.quit}
+            </button>
+          </>
+        )}
       </div>
     </div>
   )

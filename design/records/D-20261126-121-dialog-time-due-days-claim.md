@@ -2,13 +2,13 @@
 id: D-20261126-121
 date: 2026-11-26
 title: 习惯弹窗复用时间滚轮、指定星期只在该星期出现、全勤积木每天只领一次
-status: proposed
+status: approved
 owner: Claude Code
 surface: [today, habit-dialog]
 axioms: [A2, A6]
 files: [src/components/HabitDialog.tsx, src/pages/Today.tsx, src/logic/checkin.ts, src/logic/claimAndDue.test.ts]
 supersedes: []
-reviewer: pending
+reviewer: LeeCM
 ---
 
 ## 背景与问题
@@ -50,3 +50,4 @@ reviewer: pending
 
 - 2026-11-26 created（Claude Code），按三条反馈分别改控件复用、星期过滤与领取判定顺序。
 - 2026-11-26 verified（Claude Code）：`canClaimDay` 先判已领过（新增 4 例测试）；星期过滤新增 3 例测试；`npm test` 130 文件 / 1252 用例全绿。
+- 2026-12-26 人类审核通过（reviewer = LeeCM）：按维护者确认，status proposed → approved，正文未改。

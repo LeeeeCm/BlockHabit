@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react'
+import { memo, useMemo, type CSSProperties } from 'react'
 import { HabitRow } from '../../components/HabitRow'
 import { useI18n } from '../../i18n'
 import { currentStreakWithResilience } from '../../logic/streak'
@@ -52,23 +52,24 @@ export const TodayHabitSections = memo(function TodayHabitSections({
   // D-20261213-002：只有一个非空分组且是「任意时段」时不显示分组标题（标题与卡片内容重复）
   const nonEmpty = sections.filter(({ list }) => list.length > 0)
   const hideHeading = nonEmpty.length === 1 && nonEmpty[0].period === 'any'
-  return sections.map(({ period, list }) => {
-    if (list.length === 0) return null
-    return (
-      <section key={period} style={{ marginBottom: 20 }}>
-        {!hideHeading && (
-          <div
-            style={{
-              fontSize: 'var(--fs-small)',
-              color: 'var(--ink-2)',
-              letterSpacing: '0.14em',
-              margin: '4px 2px 10px'
-            }}
-          >
-            {t.today.periods[period]}
-          </div>
-        )}
-        <div className="habit-grid">
+  if (!nonEmpty.length) return null
+
+  // 标题独占 auto 行，所有时段的卡片共享等高的 1fr 行。
+  const rows = (columns: number) =>
+    nonEmpty
+      .map(
+        ({ list }) =>
+          `${hideHeading ? '' : 'auto '}repeat(${Math.ceil(list.length / columns)}, 1fr)`
+      )
+      .join(' ')
+  return (
+    <div
+      className="habit-grid"
+      style={{ '--habit-pairs': rows(2), '--habit-singles': rows(1) } as CSSProperties}
+    >
+      {nonEmpty.map(({ period, list }) => (
+        <section key={period}>
+          {!hideHeading && <div className="habit-period">{t.today.periods[period]}</div>}
           {list.map(({ habit, streak, done }) => (
             <HabitRow
               key={habit.id}
@@ -84,8 +85,8 @@ export const TodayHabitSections = memo(function TodayHabitSections({
               domId={`habit-${habit.id}`}
             />
           ))}
-        </div>
-      </section>
-    )
-  })
+        </section>
+      ))}
+    </div>
+  )
 })

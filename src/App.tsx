@@ -1,3 +1,5 @@
+import { useDelivery } from './platform/delivery'
+import { MenuBridge } from './app/MenuBridge'
 import { FocusRest } from './app/FocusRest'
 import { SelectionGroup } from './components/SelectionGroup'
 import { usePageTab } from './app/usePageTab'
@@ -98,7 +100,26 @@ export default function App() {
   }, [])
 
   // D-20261124-091：桌宠可见性与配置由主窗驱动；pet 窗口只负责绘制与交互。
-  const enablePet = useAppStore((s) => s.settings.enablePet !== false)
+  const enabledByUser = useAppStore((s) => s.settings.enablePet !== false)
+  const hiddenUntil = useDelivery((s) => s.hiddenUntil)
+  const quietUntil = useDelivery((s) => s.quietUntil)
+  useEffect(() => {
+    if (!quietUntil) return
+    const timer = window.setTimeout(
+      () => useDelivery.setState({ quietUntil: 0 }),
+      Math.max(0, quietUntil - Date.now())
+    )
+    return () => window.clearTimeout(timer)
+  }, [quietUntil])
+  const enablePet = enabledByUser && !hiddenUntil
+  useEffect(() => {
+    if (!hiddenUntil) return
+    const timer = window.setTimeout(
+      () => useDelivery.setState({ hiddenUntil: 0 }),
+      Math.max(0, hiddenUntil - Date.now())
+    )
+    return () => window.clearTimeout(timer)
+  }, [hiddenUntil])
   useEffect(() => {
     if (!inTauri) return
     // 窗口由 Tauri 配置创建；个别启动时序下首个 invoke 可能早于 pet 窗口就绪，补一次重试。
@@ -121,6 +142,20 @@ export default function App() {
     return () => {
       disposed = true
       void unlisten.then((fn) => fn()).catch(() => {})
+    }
+  }, [])
+  useEffect(() => {
+    if (!inTauri) return
+    let disposed = false
+    const reg = listen<string>('pet-pause', ({ payload }) => {
+      if (disposed) return
+      const until = Date.now() + 3600000
+      if (payload === 'hide') useDelivery.setState({ hiddenUntil: until })
+      if (payload === 'quiet') useDelivery.setState({ quietUntil: until })
+    })
+    return () => {
+      disposed = true
+      void reg.then((fn) => fn()).catch(() => {})
     }
   }, [])
   // 桌宠悬浮面板改动偏好：只接受已知字段，避免跨窗口事件改写其它设置。
@@ -340,6 +375,7 @@ export default function App() {
           onRequestClose={() => void handleWindowCloseRequest()}
         />
       )}
+      {inTauri && <MenuBridge />}
       {inTauri && <TraySync />}
       {inTauri && enablePet && (
         <PetSync day={day} total={activeHabits.length} unfinished={unfinished} />
